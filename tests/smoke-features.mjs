@@ -239,5 +239,29 @@ App.abrirEntidade('missao', misId);
 t('registro navega para missão (via casca Crônica)', App.state.tela === 'cronica' && App.state.params.sub === 'missoes', `tela=${App.state.tela} sub=${App.state.params.sub}`);
 App.fecharDrawer();
 
+// 12) Gerar Aventura Inicial: modal abre → gera (fallback sem IA) → preview editável → insere e liga entidades
+App.state.papel = 'mestre';
+App.navegar('visao-geral');
+const nLoc0 = App.state.campanha.locais.length, nNpc0 = App.state.campanha.npcs.length, nMis0 = App.state.campanha.missoes.length;
+w.DND.aventura.abrir(App);
+const avCorpo = w.document.getElementById('av-corpo');
+t('modal de "Gerar aventura" abre (config)', !!(avCorpo && w.document.getElementById('av-gerar')));
+if (avCorpo) {
+  w.document.getElementById('av-tam').value = 'enxuta';
+  w.document.getElementById('av-ia').checked = false; // força fallback determinístico
+  w.document.getElementById('av-gerar').click(); // fallback é síncrono → preview renderiza já
+  const inserirBtn = w.document.getElementById('av-inserir');
+  t('preview editável aparece após gerar (fallback)', !!(inserirBtn && w.document.getElementById('av-locais') && w.document.getElementById('av-npcs')));
+  // edita o nome do 1º local (oninput grava no rascunho)
+  const nomeLoc = w.document.querySelector('#av-locais [data-lk] [data-f="nome"]');
+  if (nomeLoc) { nomeLoc.value = 'Vila Editada'; nomeLoc.dispatchEvent(new w.Event('input')); }
+  if (inserirBtn) inserirBtn.click();
+  const c = App.state.campanha;
+  t('inserir adiciona locais/NPCs/missões num commit', c.locais.length > nLoc0 && c.npcs.length > nNpc0 && c.missoes.length > nMis0, `loc ${nLoc0}->${c.locais.length}`);
+  t('edição do preview persistiu (Vila Editada)', c.locais.some((l) => l.nome === 'Vila Editada'));
+  const npcG = c.npcs[c.npcs.length - 1];
+  t('NPC gerado fica ligado a um local real (ref resolvida)', !!npcG.localId && c.locais.some((l) => l.id === npcG.localId));
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

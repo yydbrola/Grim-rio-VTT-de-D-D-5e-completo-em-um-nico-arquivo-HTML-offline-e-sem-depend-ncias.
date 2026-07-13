@@ -411,6 +411,7 @@
               <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
             </span>
             <span class="espaco" style="flex:1"></span>
+            <button class="btn btn-sm btn-primary" id="vg-gerar-aventura" title="Gera uma aventura inicial (premissa, locais, NPCs, missões) e insere na campanha">${icon('sparkle')} Gerar aventura</button>
             <button class="btn btn-sm" id="vg-exportar-mundo" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
           </div>
         </div>
@@ -493,6 +494,7 @@
     bindBtn('#vg-novo-evento', () => editorEvento(App, null));
     el.querySelectorAll('[data-ed-evento]').forEach((b) => { b.onclick = () => editorEvento(App, b.dataset.edEvento); });
     bindBtn('#vg-exportar-mundo', () => exportarMundo(App));
+    bindBtn('#vg-gerar-aventura', () => { if (g.DND.aventura) g.DND.aventura.abrir(App); });
   }
 
   // ---- Editor de evento do calendário (roadmap #7) ----

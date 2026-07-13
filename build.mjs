@@ -44,6 +44,7 @@ const JS_FILES = [
   'src/gm/roteiro.js',
   'src/gm/session.js',
   'src/gm/tools.js',
+  'src/gm/aventura.js',
   'src/core/snapshots.js',
   'src/gm/timeline.js',
   'src/ui/help.js',

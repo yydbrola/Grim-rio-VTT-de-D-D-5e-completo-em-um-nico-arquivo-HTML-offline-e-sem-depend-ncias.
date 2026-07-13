@@ -399,6 +399,68 @@
       const erros = C.validarPc(pc);
       return erros.length ? 'validarPc: ' + erros[0] : true;
     });
+    add('Aventura: _aplicar insere entidades interligadas num só commit, sem tocar mecânica', () => {
+      const AV = g.DND.aventura;
+      if (!AV || !AV._aplicar) return 'módulo aventura ausente';
+      const c = S.novaCampanha('T'); c.meta.premissa = ''; // vazia p/ testar preenchimento
+      const draft = {
+        premissa: 'Uma sombra cobre o vale.', titulo: 'Teste',
+        locais: [{ _key: 'k1', nome: 'Vila', descricao: 'x', notas: '' }],
+        faccao: { nome: 'A Mão', objetivo: 'poder', tipo: 'guilda', atitude: 'neutra', notas: '' },
+        npcs: [{ _key: 'k2', nome: 'Bosk', papel: 'taverneiro', voz: '', segredos: 's', notas: 'n', localKey: 'k1', naFaccao: true }],
+        missoes: [{ _key: 'k3', titulo: 'O Sino', descricao: 'd', objetivos: ['achar'], recompensa: 'ouro', localKey: 'k1', npcKeys: ['k2'] }],
+      };
+      const res = AV._aplicar(c, draft);
+      if (res.locais !== 1 || res.npcs !== 1 || res.missoes !== 1) return 'contagem errada';
+      if (c.meta.premissa !== 'Uma sombra cobre o vale.') return 'premissa não preenchida';
+      const loc = c.locais[0], npc = c.npcs[0], fac = c.faccoes[0], mis = c.missoes[0];
+      if (npc.localId !== loc.id) return 'npc.localId não resolvido';
+      if (npc.faccaoId !== fac.id) return 'npc.faccaoId não resolvido';
+      if (mis.localId !== loc.id || mis.npcIds[0] !== npc.id) return 'refs da missão não resolvidas';
+      if (mis.objetivos[0].texto !== 'achar' || mis.objetivos[0].feito !== false) return 'objetivos mal-formados';
+      // mecânica intocada: statBlock == default da factory
+      const def = S.novoNpc();
+      if (JSON.stringify(npc.statBlock) !== JSON.stringify(def.statBlock)) return 'statBlock foi alterado (mecânica)';
+      return true;
+    });
+    add('Aventura: _aplicar não sobrescreve premissa existente e tolera refs quebradas', () => {
+      const AV = g.DND.aventura;
+      const c = S.novaCampanha('T'); c.meta.premissa = 'ORIGINAL';
+      AV._aplicar(c, { premissa: 'NOVA', locais: [], npcs: [{ _key: 'kx', nome: 'Solto', localKey: 'inexistente' }], missoes: [{ _key: 'km', titulo: 'M', npcKeys: ['zzz'], localKey: 'nada' }] });
+      if (c.meta.premissa !== 'ORIGINAL') return 'sobrescreveu premissa';
+      if (c.npcs[0].localId !== null) return 'localKey quebrado não virou null';
+      if (c.missoes[0].localId !== null || c.missoes[0].npcIds.length !== 0) return 'refs quebradas da missão não anuladas';
+      return true;
+    });
+    add('Aventura: _gerarFallback é determinístico e produz draft válido/interligado', () => {
+      const AV = g.DND.aventura;
+      const R = g.DND.prng;
+      const d1 = AV._gerarFallback(R.createRng(42), { tamanho: 'media', tema: 'pântano', tom: 'sombrio' });
+      const d2 = AV._gerarFallback(R.createRng(42), { tamanho: 'media', tema: 'pântano', tom: 'sombrio' });
+      if (JSON.stringify(d1) !== JSON.stringify(d2)) return 'não determinístico (mesma seed)';
+      if (!(d1.locais.length >= 1 && d1.npcs.length >= 1 && d1.missoes.length >= 1)) return 'draft incompleto';
+      if (!d1.premissa) return 'sem premissa';
+      // ao menos um NPC ligado a um local existente
+      const locKeys = {}; d1.locais.forEach((l) => { locKeys[l._key] = 1; });
+      const ligado = d1.npcs.some((n) => n.localKey && locKeys[n.localKey]);
+      return ligado ? true : 'nenhum NPC ligado a um local';
+    });
+    add('Aventura: _sanitizar clampa tamanho, enum de facção e descarta item sem nome', () => {
+      const AV = g.DND.aventura;
+      const raw = {
+        locais: [{ _key: 'k1', nome: 'A' }, { _key: 'k2', nome: 'B' }, { _key: 'k3', nome: 'C' }, { _key: 'k4', nome: '' }],
+        faccao: { nome: 'F', tipo: 'inventado', atitude: 'furiosa' },
+        npcs: [{ _key: 'n1', nome: 'X', localKey: 'k1' }, { _key: 'n2', nome: '' }],
+        missoes: [{ _key: 'm1', titulo: 'Q', localKey: 'kZ', npcKeys: ['n1', 'nZ'] }],
+      };
+      const d = AV._sanitizar(raw, { locais: 2, npcs: 5, missoes: 3 });
+      if (d.locais.length !== 2) return 'não clampou locais (ou não descartou vazio)';
+      if (d.faccao.tipo !== 'guilda' || d.faccao.atitude !== 'neutra') return 'enum de facção não clampado';
+      if (d.npcs.length !== 1) return 'não descartou npc sem nome';
+      if (d.missoes[0].localKey !== null) return 'ref de local inválida não anulada';
+      if (d.missoes[0].npcKeys.length !== 1 || d.missoes[0].npcKeys[0] !== 'n1') return 'npcKeys inválido não filtrado';
+      return true;
+    });
     add('resolverRecurso aceita dado (dX) para recursos com valor de dado', () => {
       // valor 'd8' deve retornar 'd8' (recurso de superioridade etc.)
       const r = C.derivar(S.novoPersonagem()); // só garante que deriva sem erro
