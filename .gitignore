@@ -1,0 +1,12 @@
+# Dependências (reinstaláveis via npm install)
+node_modules/
+
+# Artefatos temporários dos scripts de screenshot/depuração
+dist/_*.html
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# NOTA: dist/index.html É versionado de propósito — é o entregável (app offline em 1 arquivo).

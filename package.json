@@ -1,0 +1,21 @@
+{
+  "name": "dnd-vtt",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "fuse.js": "^6.6.2",
+    "jsdom": "^29.1.1",
+    "lz-string": "^1.5.0"
+  }
+}

@@ -1,0 +1,96 @@
+// build.mjs — concatena e inlina css/js/dados em dist/index.html
+// Se o resultado passar de ~2MB, emite irmãos .js clássicos (window.DND_DATA.*)
+// e injeta <script src> — nunca fetch, nunca type="module" (§3.1).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const exists = (p) => fs.existsSync(path.join(ROOT, p));
+
+const CSS_FILES = ['src/css/main.css'];
+
+// Ordem importa: vendor → core → dados → módulos → shell por último (bootstrap).
+const JS_FILES = [
+  'vendor/lz-string.min.js',
+  'vendor/fuse.min.js',
+  'src/core/prng.js',
+  'src/core/dice.js',
+  'src/core/state.js',
+  'src/core/undo.js',
+  'src/core/storage.js',
+  'src/core/uiutil.js',
+  'src/core/icons.js',
+  'src/core/entidades.js',
+  'data/srd.classes.js',
+  'data/srd.races.js',
+  'data/srd.backgrounds.js',
+  'data/srd.spells.js',
+  'data/srd.equipment.js',
+  'data/srd.monsters.js',
+  'data/srd.monsters.extra.js',
+  'data/srd.world.js',
+  'data/tables.js',
+  'src/char/calc.js',
+  'src/char/avatar.js',
+  'src/char/wizard.js',
+  'src/char/sheet.js',
+  'src/compendium/index.js',
+  'src/ai/provider.js',
+  'src/ai/ui.js',
+  'src/gm/campaign.js',
+  'src/gm/maps.js',
+  'src/gm/roteiro.js',
+  'src/gm/session.js',
+  'src/gm/tools.js',
+  'src/core/snapshots.js',
+  'src/gm/timeline.js',
+  'src/ui/help.js',
+  'src/ui/diagnostics.js',
+  'src/ui/palette.js',
+  'src/ui/quickroll.js',
+  'src/ui/shell.js',
+];
+
+// Blocos de dados elegíveis a virar irmãos se o HTML passar de ~2MB.
+const SPLITTABLE = new Set(['data/srd.monsters.js', 'data/srd.monsters.extra.js', 'data/srd.spells.js']);
+const SIZE_LIMIT = 2 * 1024 * 1024;
+
+const present = JS_FILES.filter((f) => {
+  if (exists(f)) return true;
+  console.warn(`[build] AVISO: ${f} ausente — pulado.`);
+  return false;
+});
+
+const css = CSS_FILES.filter(exists).map(read).join('\n');
+
+function assemble(inlineFiles, siblingFiles) {
+  const scripts = inlineFiles
+    .map((f) => `<script>/* ==== ${f} ==== */\n${read(f)}\n</script>`)
+    .join('\n');
+  const siblingTags = siblingFiles
+    .map((f) => `<script src="${path.basename(f).replace(/\.js$/, '')}.js"></script>`)
+    .join('\n');
+  return read('src/template.html')
+    .replace('/*__CSS__*/', () => css)
+    .replace('<!--__SIBLINGS__-->', () => siblingTags)
+    .replace('<!--__SCRIPTS__-->', () => scripts);
+}
+
+fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
+let html = assemble(present, []);
+let siblings = [];
+if (Buffer.byteLength(html) > SIZE_LIMIT) {
+  siblings = present.filter((f) => SPLITTABLE.has(f));
+  const inline = present.filter((f) => !SPLITTABLE.has(f));
+  html = assemble(inline, siblings);
+  for (const f of siblings) {
+    fs.copyFileSync(path.join(ROOT, f), path.join(ROOT, 'dist', path.basename(f)));
+  }
+}
+fs.writeFileSync(path.join(ROOT, 'dist/index.html'), html);
+console.log(
+  `[build] dist/index.html: ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB` +
+    (siblings.length ? ` + irmãos: ${siblings.map((s) => path.basename(s)).join(', ')}` : ' (autocontido)')
+);

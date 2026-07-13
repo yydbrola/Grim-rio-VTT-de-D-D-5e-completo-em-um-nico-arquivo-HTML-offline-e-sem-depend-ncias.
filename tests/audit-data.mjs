@@ -1,0 +1,142 @@
+// Auditoria dos dados SRD contra os mínimos do §13 e contratos do calc.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const g = { window: undefined };
+const ctx = vm.createContext(globalThis === undefined ? {} : { console, Math, JSON, Date, Array, Object, String, Number, parseInt, parseFloat });
+
+function load(f) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+}
+// vendor/lz-string primeiro: o bestiário estendido é armazenado comprimido (base64) e
+// descomprime no load via g.LZString — sem isso o array volta vazio (fallback) e a contagem falha.
+['vendor/lz-string.min.js','data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f))).forEach(load);
+const D = vm.runInContext('globalThis.DND_DATA', ctx);
+
+let fails = 0;
+const check = (nome, cond, det) => {
+  if (cond) console.log('PASS', nome);
+  else { console.log('FAIL', nome, det || ''); fails++; }
+};
+
+// Classes
+const cls = D.classes || {};
+check('12 classes', Object.keys(cls).length === 12, Object.keys(cls).join(','));
+for (const [id, c] of Object.entries(cls)) {
+  check(`classe ${id}: dadoVida/salvaguardas/asiNiveis`, c.dadoVida >= 6 && Array.isArray(c.salvaguardas) && c.salvaguardas.length === 2 && Array.isArray(c.asiNiveis));
+  if (c.conjuracao) {
+    const cj = c.conjuracao;
+    if (cj.truquesConhecidos) check(`classe ${id}: truques[20]`, cj.truquesConhecidos.length === 20);
+    if (cj.magiasConhecidas) check(`classe ${id}: conhecidas[20]`, cj.magiasConhecidas.length === 20);
+  }
+}
+check('guerreiro asiNiveis = [4,6,8,12,14,16,19]', JSON.stringify(cls.guerreiro?.asiNiveis) === '[4,6,8,12,14,16,19]');
+check('ladino asiNiveis = [4,8,10,12,16,19]', JSON.stringify(cls.ladino?.asiNiveis) === '[4,8,10,12,16,19]');
+check('18 perícias', (D.pericias || []).length === 18);
+
+// Raças
+const racas = Array.isArray(D.racas) ? D.racas : Object.values(D.racas || {});
+check('9 raças', racas.length === 9, racas.map(r => r.id).join(','));
+check('anão pvBonusPorNivel=1', racas.find(r => r.id === 'anao')?.pvBonusPorNivel === 1);
+
+// Antecedentes
+const ants = Array.isArray(D.antecedentes) ? D.antecedentes : Object.values(D.antecedentes || {});
+check('6 antecedentes', ants.length === 6);
+for (const a of ants) check(`antecedente ${a.id}: tabelas 8/6/6/6`, a.tracos?.length >= 8 && a.ideais?.length >= 6 && a.vinculos?.length >= 6 && a.defeitos?.length >= 6);
+
+// Magias
+const mg = D.magias || [];
+const conta = (cl, ci) => mg.filter(s => s.circulo === ci && (s.classes || []).includes(cl)).length;
+console.log('  magias total:', mg.length);
+console.log('  mago 0..3:', [0,1,2,3].map(c => conta('mago', c)).join('/'));
+console.log('  clerigo 0..3:', [0,1,2,3].map(c => conta('clerigo', c)).join('/'));
+check('mago círc.0 ≥ 13', conta('mago', 0) >= 13, conta('mago', 0));
+check('mago círc.1 ≥ 24', conta('mago', 1) >= 24, conta('mago', 1));
+check('mago círc.2 ≥ 24', conta('mago', 2) >= 24, conta('mago', 2));
+check('mago círc.3 ≥ 18', conta('mago', 3) >= 18, conta('mago', 3));
+check('clerigo círc.0 ≥ 7', conta('clerigo', 0) >= 7, conta('clerigo', 0));
+check('clerigo círc.1 ≥ 13', conta('clerigo', 1) >= 13, conta('clerigo', 1));
+check('clerigo círc.2 ≥ 15', conta('clerigo', 2) >= 15, conta('clerigo', 2));
+check('clerigo círc.3 ≥ 16', conta('clerigo', 3) >= 16, conta('clerigo', 3));
+check('magias têm nomeOriginal', mg.every(s => s.nomeOriginal));
+check('magiasMeta presente', !!D.magiasMeta);
+
+// Equipamento
+const eq = D.equipamento || {};
+check('armaduras ≥ 13 (12+escudo)', (eq.armaduras || []).length >= 13, (eq.armaduras || []).length);
+check('armas ≥ 20', (eq.armas || []).length >= 20, (eq.armas || []).length);
+check('pacotes ≥ 6', (eq.pacotes || []).length >= 6, (eq.pacotes || []).length);
+check('armadura couro caBase=11 somaDes', eq.armaduras?.find(a => a.id === 'couro')?.caBase === 11);
+
+// Monstros
+const ms = D.monstros || [];
+const crNum = (cr) => cr === '1/8' ? 0.125 : cr === '1/4' ? 0.25 : cr === '1/2' ? 0.5 : parseFloat(cr);
+const f = { baixo: 0, medio: 0, alto: 0, epico: 0 };
+const tipos = new Set();
+for (const m of ms) {
+  const n = crNum(m.cr);
+  if (n <= 1) f.baixo++; else if (n <= 4) f.medio++; else if (n <= 10) f.alto++; else f.epico++;
+  tipos.add(m.tipo);
+}
+console.log('  monstros:', ms.length, 'CR0-1:', f.baixo, 'CR2-4:', f.medio, 'CR5-10:', f.alto, 'CR11+:', f.epico, 'tipos:', tipos.size, [...tipos].join(','));
+check('≥24 monstros', ms.length >= 24, ms.length);
+check('CR 0–1 ≥ 8', f.baixo >= 8);
+check('CR 2–4 ≥ 8', f.medio >= 8);
+check('CR 5–10 ≥ 5', f.alto >= 5);
+check('CR 11+ ≥ 3', f.epico >= 3);
+check('≥6 tipos', tipos.size >= 6);
+for (const m of ms) {
+  const l = m.lore || {};
+  if (!(l.descricao && l.ecologia && l.comportamento && l.taticas && Array.isArray(l.ganchos) && l.fraseMestre)) {
+    check(`monstro ${m.id}: lore completo`, false); break;
+  }
+}
+check('monstros têm lore completo', ms.every(m => m.lore && m.lore.descricao && m.lore.ecologia && m.lore.comportamento && m.lore.taticas && m.lore.fraseMestre));
+check('monstros têm nomeOriginal/xp/atributos', ms.every(m => m.nomeOriginal && typeof m.xp === 'number' && m.atributos && m.atributos.for));
+
+// Bestiário expandido (pipeline): integridade das ações e ids
+check('bestiário ampliado (≥300 no total após pipeline)', ms.length >= 300, ms.length);
+const idsDup = (() => { const seen = new Set(); for (const m of ms) { if (seen.has(m.id)) return m.id; seen.add(m.id); } return null; })();
+check('ids de monstro únicos', idsDup === null, idsDup ? 'duplicado: ' + idsDup : '');
+let acaoRuim = null;
+for (const m of ms) {
+  for (const a of (m.acoes || []).concat(m.acoesLendarias || [])) {
+    if (a.tipo === 'ataque') {
+      if (typeof a.bonus !== 'number') { acaoRuim = `${m.id}/${a.nome}: bonus não numérico`; break; }
+      if (a.dano != null && !/^\d+d\d+([+-]\d+)?$/.test(a.dano)) { acaoRuim = `${m.id}/${a.nome}: dano malformado "${a.dano}"`; break; }
+    }
+  }
+  if (acaoRuim) break;
+}
+check('ações de ataque: bonus numérico e dano bem-formado', acaoRuim === null, acaoRuim || '');
+const autoTrad = ms.filter(m => m.autoTraduzido).length;
+console.log('  monstros com prosa autoTraduzido (badge):', autoTrad);
+check('todo monstro tem token válido (id p/ svg)', ms.every(m => m.id && m.arte), '');
+
+// Tabelas GM
+const T = D.tabelas || {};
+check('tabelas: nomes/tavernas/rumores/loot/encontrosPorBioma', !!(T.nomes && T.tavernas && T.rumores && T.loot && T.encontrosPorBioma));
+const idsMonstros = new Set(ms.map(m => m.id));
+let refsRuins = [];
+for (const [bioma, faixas] of Object.entries(T.encontrosPorBioma || {})) {
+  for (const [faixa, ids] of Object.entries(faixas)) {
+    for (const id of ids) if (!idsMonstros.has(id)) refsRuins.push(`${bioma}/${faixa}/${id}`);
+  }
+}
+check('encontrosPorBioma referencia só ids existentes', refsRuins.length === 0, refsRuins.slice(0, 5).join(' '));
+check('7 biomas em encontrosPorBioma', Object.keys(T.encontrosPorBioma || {}).length >= 7, Object.keys(T.encontrosPorBioma || {}).join(','));
+
+// Proibições
+for (const fpath of ['data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f)))) {
+  const src = fs.readFileSync(path.join(ROOT, fpath), 'utf8');
+  check(`${fpath}: sem Math.random`, !/Math\.random\s*\(/.test(src));
+  check(`${fpath}: sem </` + 'script> literal', !src.includes('</' + 'script>'));
+}
+const nVerificar = JSON.stringify(D).match(/verificar/g);
+console.log('  campos "verificar":', nVerificar ? nVerificar.length : 0);
+
+console.log(fails === 0 ? '\nAUDITORIA OK' : `\n${fails} FALHAS`);
+process.exit(fails === 0 ? 0 : 1);

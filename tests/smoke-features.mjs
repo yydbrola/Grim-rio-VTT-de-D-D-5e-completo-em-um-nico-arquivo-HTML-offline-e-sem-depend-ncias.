@@ -1,0 +1,243 @@
+// Teste funcional das features novas (jsdom): gerador de panteão salva em
+// deidades; editor de facção mostra sliders de reputação por PC.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM, VirtualConsole } from 'jsdom';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+let html = fs.readFileSync(path.join(ROOT, 'dist', 'index.html'), 'utf8');
+html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, src) => {
+  const p = path.join(ROOT, 'dist', src);
+  return fs.existsSync(p) ? `<script>${fs.readFileSync(p, 'utf8')}</script>` : m;
+});
+const vc = new VirtualConsole();
+vc.on('jsdomError', (e) => console.error('[jsdom]', e.message));
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
+const w = dom.window;
+if (!w.matchMedia) w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+await new Promise((r) => setTimeout(r, 300));
+const App = w.App, S = w.DND.state;
+let fails = 0;
+const t = (n, c, d) => { if (c) console.log('PASS', n); else { console.log('FAIL', n, d || ''); fails++; } };
+
+App.garantirCampanha();
+App.commit('seed', (c) => {
+  const pc = S.novoPersonagem(); pc.identidade.nome = 'Kira'; pc.racas = ['humano']; pc.classes = [{ classe: 'ladino', nivel: 3 }];
+  c.personagens.push(pc);
+  const f = { id: S.uid('fac'), nome: 'Guilda das Sombras', objetivo: 'x', atitude: 'neutra', tipo: 'guilda', poder: { influencia: 50, recursos: 'modesto', alcance: 'local' }, hierarquia: [], reputacao: {}, deidadeId: null, localBaseId: null, notas: '' };
+  c.faccoes.push(f);
+});
+App.state.pcAtualId = App.state.campanha.personagens[0].id;
+
+// 1) Gerador de panteão
+App.state.papel = 'mestre';
+App.navegar('ferramentas');
+let card = w.document.querySelector('[data-card="panteon"]');
+t('card do gerador de panteão existe', !!card, 'nenhum [data-card=panteon]');
+if (card) {
+  const btn = card.querySelector('[data-gerar="panteon"]');
+  t('botão gerar panteão existe', !!btn);
+  if (btn) {
+    btn.click();
+    const res = card.querySelector('[data-resultado="panteon"]');
+    t('gerou resultado de panteão', res && res.textContent.trim().length > 0);
+    const salvar = card.querySelector('[data-salvar-panteon]') || w.document.querySelector('[data-salvar-panteon]');
+    t('botão salvar panteão existe', !!salvar);
+    if (salvar) {
+      const antes = App.state.campanha.deidades.length;
+      salvar.click();
+      const depois = App.state.campanha.deidades.length;
+      t('salvar panteão adiciona deidades', depois > antes, `antes=${antes} depois=${depois}`);
+    }
+  }
+}
+
+// 2) Editor de facção com reputação
+App.navegar('visao-geral');
+// abre a seção de facções e o editor da primeira facção
+const fid = App.state.campanha.faccoes[0].id;
+if (w.DND.telas['visao-geral']) {
+  // chama editorFaccao indiretamente pelo botão de editar
+  App.render();
+  let edBtn = w.document.querySelector(`[data-ed-faccao="${fid}"]`);
+  if (!edBtn) { // a seção pode estar fechada (details) — força abrir
+    const det = w.document.querySelector('#sec-faccoes');
+    if (det) det.open = true;
+    App.render();
+    edBtn = w.document.querySelector(`[data-ed-faccao="${fid}"]`);
+  }
+  t('botão editar facção existe', !!edBtn);
+  if (edBtn) {
+    edBtn.click();
+    const sliders = w.document.querySelectorAll('#fc-reputacao [data-rep]');
+    t('editor de facção mostra slider de reputação por PC', sliders.length === 1, `sliders=${sliders.length}`);
+    if (sliders.length) {
+      const s = sliders[0];
+      s.value = '75';
+      s.dispatchEvent(new w.Event('input'));
+      const salvar = w.document.querySelector('#fc-salvar');
+      salvar.click();
+      const f = App.state.campanha.faccoes.find((x) => x.id === fid);
+      const pcId = App.state.campanha.personagens[0].id;
+      t('reputação persiste após salvar', f.reputacao[pcId] === 75, JSON.stringify(f.reputacao));
+    }
+  }
+}
+
+// 3) Card de reputação aparece na ficha do PC
+App.state.papel = 'jogador';
+App.navegar('ficha', { sub: 'historia' });
+const temRep = /Reputação com facções/.test(w.document.querySelector('.conteudo').innerHTML);
+t('ficha mostra card de reputação com facções', temRep);
+
+// 4) Calendário: criar evento
+App.state.papel = 'mestre';
+App.navegar('visao-geral');
+let det = w.document.querySelector('#sec-eventos'); if (det) { det.open = true; App.render(); }
+let novoEv = w.document.querySelector('#vg-novo-evento');
+t('botão novo evento existe', !!novoEv);
+if (novoEv) {
+  novoEv.click();
+  const tit = w.document.querySelector('#ev-titulo');
+  t('drawer de evento abre', !!tit);
+  if (tit) {
+    tit.value = 'Festival da Colheita';
+    w.document.querySelector('#ev-dia').value = '5';
+    w.document.querySelector('#ev-mes').value = '9';
+    w.document.querySelector('#ev-salvar').click();
+    const evs = (App.state.campanha.meta.calendario.eventos || []);
+    t('evento persiste no calendário', evs.some((e) => e.titulo === 'Festival da Colheita'), JSON.stringify(evs));
+  }
+}
+
+// 5) Exportar mundo: modal + geração de markdown
+App.navegar('visao-geral');
+const expBtn = w.document.querySelector('#vg-exportar-mundo');
+t('botão exportar mundo existe', !!expBtn);
+if (expBtn) {
+  expBtn.click();
+  const opt = w.document.querySelector('[data-exp="md-jogador"]');
+  t('modal de exportar mundo abre com opções', !!opt);
+}
+
+// 6) Mapa político: cria e abre o editor
+App.commit('mapa politico', (c) => {
+  const mp = S.novoMapa('Reino de Teste', null, null, null, null, 'politico');
+  mp.politico.marcadores.push({ id: 'mm1', x: 200, y: 150, refTipo: 'livre', refId: null, rotulo: 'Capital', icone: '🏰' });
+  c.mapas.push(mp);
+});
+const mpId = App.state.campanha.mapas.find((m) => m.tipoMapa === 'politico').id;
+App.state.papel = 'mestre';
+App.navegar('mapas', { abrir: mpId });
+const temToolbar = w.document.querySelector('[data-ferp="territorio"]');
+const temSvgPol = /viewBox/.test((w.document.querySelector('#mp-holder') || {}).innerHTML || '');
+t('editor de mapa político abre com ferramentas', !!temToolbar);
+t('editor político renderiza SVG', temSvgPol);
+
+// 7) Integração: hub de Local com refChips + clique delegado navega de verdade
+App.commit('seed integração', (c) => {
+  const mapa = S.novoMapa('Cripta do Hub', 'masmorra', 10, 10, 3); c.mapas.push(mapa);
+  const loc = S.novoLocal(); loc.nome = 'Vila Hub'; loc.mapaId = mapa.id; c.locais.push(loc);
+  const npc = S.novoNpc(); npc.nome = 'Ferreiro Hub'; npc.localId = loc.id; c.npcs.push(npc);
+});
+const locHub = App.state.campanha.locais.find((l) => l.nome === 'Vila Hub');
+App.state.papel = 'mestre';
+App.navegar('visao-geral', { abrir: locHub.id, tipo: 'local' });
+await new Promise((r) => setTimeout(r, 50)); // consumirAbrir abre o drawer via setTimeout(0)
+const drawerLocal = w.document.getElementById('drawer');
+t('deep-link {abrir,tipo:local} abre o editor de local', !!(drawerLocal && /Editar local/.test(drawerLocal.textContent || '')));
+const chipNpc = drawerLocal && drawerLocal.querySelector('[data-ref-abrir][data-ref-tipo="npc"]');
+const chipMapa = drawerLocal && drawerLocal.querySelector('[data-ref-abrir][data-ref-tipo="mapa"]');
+t('hub do local mostra chips de NPC e Mapa', !!(chipNpc && chipMapa));
+if (chipNpc) {
+  chipNpc.click(); // clique DELEGADO (listener no document) → abrirEntidade → navegar
+  t('clicar no chip de NPC navega para a tela npcs', App.state.tela === 'npcs', `tela=${App.state.tela}`);
+  await new Promise((r) => setTimeout(r, 50));
+  const drawerNpc = w.document.getElementById('drawer');
+  const nomeInput = drawerNpc && drawerNpc.querySelector('#np-nome');
+  t('editor do NPC abre após o clique no chip', !!(nomeInput && nomeInput.value === 'Ferreiro Hub'), nomeInput ? `value=${nomeInput.value}` : 'sem drawer/#np-nome');
+  App.fecharDrawer();
+}
+
+// 8) Testes contra a morte: tracker aparece a 0 PV, marca bolinha, e curar zera (5e)
+App.state.papel = 'jogador';
+const pcMorteId = App.state.campanha.personagens[0].id;
+App.commit('zera PV p/ teste', (c) => { const p = c.personagens.find((x) => x.id === pcMorteId); p.pv.max = 10; p.pv.atual = 0; p.testesMorte = { sucessos: 0, falhas: 0 }; });
+App.state.pcAtualId = pcMorteId;
+App.navegar('ficha', { sub: 'combate' });
+const dot = w.document.querySelector('[data-tm="suc"][data-i="0"]');
+t('tracker de morte aparece a 0 PV', !!dot);
+if (dot) {
+  dot.click();
+  const p = App.state.campanha.personagens.find((x) => x.id === pcMorteId);
+  t('marcar bolinha registra 1 sucesso', p.testesMorte.sucessos === 1, JSON.stringify(p.testesMorte));
+  const cura = w.document.querySelector('#pv-cura'); w.document.querySelector('#pv-delta').value = '5';
+  cura.click();
+  const p2 = App.state.campanha.personagens.find((x) => x.id === pcMorteId);
+  t('curar de 0 PV zera os testes de morte', p2.testesMorte.sucessos === 0 && p2.pv.atual === 5, JSON.stringify(p2.testesMorte) + ' pv=' + p2.pv.atual);
+}
+
+// 9) Dano em área: marca 2 combatentes e aplica num único commit
+App.state.papel = 'mestre';
+App.commit('encontro p/ área', (c) => {
+  const en = S.novoEncontro(); en.ativo = true;
+  en.combatentes = [
+    { id: 'ga1', nome: 'Goblin A', tipo: 'monstro', refId: 'goblin', iniciativa: 12, pv: 7, pvMax: 7, pvTemp: 0, ca: 15, condicoes: [], concentracao: false, notas: '' },
+    { id: 'ga2', nome: 'Goblin B', tipo: 'monstro', refId: 'goblin', iniciativa: 9, pv: 7, pvMax: 7, pvTemp: 0, ca: 15, condicoes: [], concentracao: false, notas: '' },
+  ];
+  c.encontros.push(en);
+});
+App.navegar('sessao');
+const sels = w.document.querySelectorAll('[data-sel]');
+t('checkboxes de dano em área presentes (2)', sels.length === 2, 'sels=' + sels.length);
+if (sels.length === 2) {
+  sels.forEach((s) => { s.checked = true; });
+  w.document.querySelector('#ses-area-val').value = '5';
+  w.document.querySelector('#ses-area-full').click();
+  const en = App.state.campanha.encontros.find((e) => e.ativo);
+  t('dano em área atinge ambos num commit (7→2)', en.combatentes.every((cb) => cb.pv === 2), en.combatentes.map((c) => c.pv).join(','));
+}
+
+// 10) Integração Fase C: missao.npcIds (toggle no editor) + grafo com aresta de missão + nó clicável
+App.state.papel = 'mestre';
+App.commit('seed missão+npcs', (c) => {
+  const n1 = S.novoNpc(); n1.nome = 'Barão Corvo'; c.npcs.push(n1);
+  const n2 = S.novoNpc(); n2.nome = 'Espiã Vera'; c.npcs.push(n2);
+  const mis = S.novaMissao(); mis.titulo = 'O Selo Roubado'; mis.npcIds = [n1.id, n2.id]; c.missoes.push(mis);
+});
+const misId = App.state.campanha.missoes.find((m) => m.titulo === 'O Selo Roubado').id;
+App.navegar('missoes', { abrir: misId });
+await new Promise((r) => setTimeout(r, 30));
+let drMis = w.document.getElementById('drawer');
+const chipsNpc = drMis ? drMis.querySelectorAll('[data-ms-npc]') : [];
+const marcados = drMis ? drMis.querySelectorAll('[data-ms-npc][aria-pressed="true"]').length : 0;
+t('editor de missão mostra NPCs envolvidos (2 marcados)', chipsNpc.length >= 2 && marcados === 2, `chips=${chipsNpc.length} marcados=${marcados}`);
+App.fecharDrawer();
+// grafo: aresta de missão (dashed accent) + nó clicável → abre NPC
+App.navegar('npcs');
+const grBtn = w.document.querySelector('#npc-grafo');
+if (grBtn) {
+  grBtn.click();
+  const ov = w.document.getElementById('modal-overlay');
+  const svg = ov && ov.querySelector('svg');
+  const dashed = svg ? svg.querySelectorAll('line[stroke-dasharray]').length : 0;
+  t('grafo desenha aresta de missão (tracejada)', dashed >= 1, `dashed=${dashed}`);
+  const no = ov && ov.querySelector('[data-npc]');
+  if (no) {
+    no.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+    const foiNpcs = App.state.tela === 'npcs';
+    await new Promise((r) => setTimeout(r, 40)); // editorNpc abre via setTimeout(0)
+    t('clicar num nó do grafo abre o NPC', foiNpcs && !!w.document.querySelector('#np-nome'), `tela=${App.state.tela}`);
+    App.fecharDrawer();
+  }
+  else { t('nó do grafo presente', false); }
+} else { t('botão do grafo presente', false); }
+
+// 11) Roteamento do registro (usado pela paleta): missão agora cai na casca Crônica (sub missoes)
+App.abrirEntidade('missao', misId);
+t('registro navega para missão (via casca Crônica)', App.state.tela === 'cronica' && App.state.params.sub === 'missoes', `tela=${App.state.tela} sub=${App.state.params.sub}`);
+App.fecharDrawer();
+
+console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
+process.exit(fails ? 1 : 0);

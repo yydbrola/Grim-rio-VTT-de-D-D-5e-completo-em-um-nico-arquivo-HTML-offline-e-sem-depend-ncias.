@@ -1,0 +1,1118 @@
+/* Ficha de personagem (§9): subtabs Combate/Magias/Inventário/História/
+   Aparência, rolagens com vantagem, descanso, level-up, impressão dedicada. */
+(function (g) {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  g.DND = g.DND || {};
+  const U = () => g.DND.ui;
+  const C = () => g.DND.calc;
+  const D = () => g.DND_DATA || {};
+
+  const CONDICOES = ['agarrado', 'amedrontado', 'atordoado', 'caído', 'cego', 'enfeitiçado', 'envenenado', 'exausto', 'incapacitado', 'invisível', 'paralisado', 'petrificado', 'surdo'];
+
+  function pcOuVazio(App) {
+    const pc = App.pcAtual();
+    return pc;
+  }
+
+  // Botão de rolagem com menu vantagem/desvantagem via clique+shift/alt.
+  function btnRolar(rotulo, expr, extra) {
+    const { esc } = U();
+    return `<button class="btn btn-sm" data-rolar="${esc(expr)}" data-rotulo="${esc(rotulo)}" title="Clique: normal · Shift: vantagem · Alt: desvantagem" ${extra || ''}>${esc(rotulo)}</button>`;
+  }
+  function bindRolagens(el, App) {
+    el.querySelectorAll('[data-rolar]').forEach((b) => {
+      b.onclick = (e) => {
+        const vant = e.shiftKey ? 'adv' : e.altKey ? 'dis' : null;
+        App.rolarDado(b.dataset.rolar, { vantagem: vant, rotulo: b.dataset.rotulo });
+      };
+    });
+  }
+
+  // ===== Subtab: Combate =====
+  // ===== Testes contra a Morte (5e): 3 sucessos estabiliza, 3 falhas morre =====
+  function bolinhasMorte(tipo, n) {
+    let s = '';
+    for (let i = 0; i < 3; i++) s += `<button type="button" class="tm-bolinha" data-tm="${tipo}" data-i="${i}" aria-label="${tipo === 'suc' ? 'Sucesso' : 'Falha'} ${i + 1}" style="width:22px;height:22px;border:2px solid var(--border);border-radius:50%;background:${i < n ? (tipo === 'suc' ? 'var(--ok)' : 'var(--err)') : 'transparent'};cursor:pointer;margin:0 2px;vertical-align:middle"></button>`;
+    return s;
+  }
+  function blocoTestesMorte(pc) {
+    const tm = pc.testesMorte || { sucessos: 0, falhas: 0 };
+    return `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">
+      <div class="card-titulo" style="margin:0"><h3 style="color:var(--err)">☠ Testes contra a Morte</h3>
+        <span><button class="btn btn-sm" id="tm-rolar">${icon('d20')} Rolar 1d20</button>
+        <button class="btn btn-sm btn-ghost" id="tm-reset" title="Zerar" aria-label="Zerar testes contra a morte">${icon('restore')}</button></span></div>
+      <div class="linha" style="gap:16px;flex-wrap:wrap;margin-top:4px">
+        <span><b style="color:var(--ok)">Sucessos</b> ${bolinhasMorte('suc', tm.sucessos)}</span>
+        <span><b style="color:var(--err)">Falhas</b> ${bolinhasMorte('fal', tm.falhas)}</span>
+      </div>
+      <p class="ajuda-inline">3 sucessos: estável. 3 falhas: morre. 20 natural: 1 PV e de pé. 1 natural: 2 falhas.</p>
+    </div>`;
+  }
+  function setMorte(App, pcId, fn, msg, tipoToast) {
+    App.commit('Testes contra a morte', (c) => {
+      const p = c.personagens.find((x) => x.id === pcId);
+      if (!p) return;
+      p.testesMorte = p.testesMorte || { sucessos: 0, falhas: 0 };
+      fn(p);
+    });
+    if (msg) App.toast(msg, tipoToast || '');
+  }
+  function bindTestesMorte(el, pc, App) {
+    el.querySelectorAll('[data-tm]').forEach((b) => {
+      b.onclick = () => {
+        const tipo = b.dataset.tm, i = parseInt(b.dataset.i, 10);
+        setMorte(App, pc.id, (p) => {
+          const chave = tipo === 'suc' ? 'sucessos' : 'falhas';
+          const atual = p.testesMorte[chave] || 0;
+          p.testesMorte[chave] = (atual === i + 1) ? i : i + 1;
+        });
+      };
+    });
+    const rr = el.querySelector('#tm-rolar');
+    if (rr) rr.onclick = () => {
+      const r = App.rolarDado('1d20', { rotulo: 'Teste contra a morte' });
+      if (!r || r.erro) return;
+      const nat = r.total;
+      if (nat === 20) {
+        setMorte(App, pc.id, (p) => { p.testesMorte = { sucessos: 0, falhas: 0 }; p.pv.atual = Math.max(1, p.pv.atual || 0); }, '❡ 20 natural! Recupera 1 PV e volta a ficar de pé.', 'ok');
+        return;
+      } else if (nat === 1) {
+        setMorte(App, pc.id, (p) => { p.testesMorte.falhas = Math.min(3, (p.testesMorte.falhas || 0) + 2); });
+      } else if (nat >= 10) {
+        setMorte(App, pc.id, (p) => { p.testesMorte.sucessos = Math.min(3, (p.testesMorte.sucessos || 0) + 1); });
+      } else {
+        setMorte(App, pc.id, (p) => { p.testesMorte.falhas = Math.min(3, (p.testesMorte.falhas || 0) + 1); });
+      }
+      const p2 = App.state.campanha.personagens.find((x) => x.id === pc.id);
+      const tm = p2 ? p2.testesMorte : null;
+      if (tm && tm.sucessos >= 3) setMorte(App, pc.id, (p) => { p.testesMorte = { sucessos: 0, falhas: 0 }; }, '✓ Estabilizado (3 sucessos).', 'ok');
+      else if (tm && tm.falhas >= 3) App.toast('☠ 3 falhas — o personagem morreu.', 'erro');
+    };
+    const rz = el.querySelector('#tm-reset');
+    if (rz) rz.onclick = () => setMorte(App, pc.id, (p) => { p.testesMorte = { sucessos: 0, falhas: 0 }; });
+  }
+
+  function subCombate(pc, d, App) {
+    const { esc, tip } = U();
+    const pvAtual = pc.pv.atual == null ? d.pvMax : pc.pv.atual;
+    const pct = Math.max(0, Math.min(100, (pvAtual / d.pvMax) * 100));
+    return `
+      <div class="grid-2">
+        <div class="coluna">
+          <div class="card">
+            <div class="card-titulo"><h3>Pontos de Vida ${tip('A 0 PV você cai inconsciente. PV temporário absorve dano primeiro e não acumula.')}</h3>
+              <b style="font-size:1.3rem">${pvAtual}${pc.pv.temp ? ' <span style="color:var(--info)">+' + pc.pv.temp + '</span>' : ''} / ${d.pvMax}</b></div>
+            <div class="pv-barra" role="progressbar" aria-valuenow="${pvAtual}" aria-valuemax="${d.pvMax}"><div style="width:${pct}%"></div></div>
+            <div class="linha" style="margin-top:10px">
+              <input type="number" id="pv-delta" value="1" min="1" style="width:80px" aria-label="Quantidade">
+              <button class="btn btn-sm btn-danger" id="pv-dano">− Dano</button>
+              <button class="btn btn-sm" id="pv-cura">+ Cura</button>
+              <button class="btn btn-sm" id="pv-temp">+ Temp</button>
+            </div>
+            <div class="coluna" style="gap:8px;margin-top:10px">
+              <div class="linha" style="gap:8px;align-items:center">
+                <button class="btn btn-sm" id="desc-curto">${icon('moon')} Descanso curto</button>
+                <button class="btn btn-sm" id="desc-longo">${icon('bed')} Descanso longo</button>
+                <span class="badge" style="white-space:nowrap">Dados de Vida: ${d.nivelTotal - (pc.pv.dadosVidaGastos || 0)}/${d.nivelTotal} ${d.dadosVida.map((x) => x.dado).join('+')}</span>
+              </div>
+              <div class="grid-2" style="gap:8px">
+                <span class="ajuda-inline">Curto (1h): gaste Dados de Vida para curar (1 dado + mod. CON cada).</span>
+                <span class="ajuda-inline">Longo (8h): PV cheios, espaços de magia e recursos de volta.</span>
+              </div>
+            </div>
+            ${pvAtual <= 0 ? blocoTestesMorte(pc) : ''}
+          </div>
+          <div class="grid-3" style="gap:8px">
+            <div class="atributo-caixa"><div class="nome">CA ${tip('Classe de Armadura: ' + d.caFonte)}</div><div class="modif">${d.ca}</div></div>
+            <div class="atributo-caixa"><div class="nome">Iniciativa</div><div class="modif">${C().fmtMod(d.iniciativa)}</div></div>
+            <div class="atributo-caixa"><div class="nome">Desloc.</div><div class="modif" style="font-size:1.1rem">${d.deslocamento} m</div></div>
+          </div>
+          <div class="card">
+            <h3>Atributos & Salvaguardas ${tip('Clique para rolar. Shift = vantagem, Alt = desvantagem. ● = proficiente.')}</h3>
+            <div class="grid-3" style="gap:8px">
+              ${C().ATRIBUTOS.map((a) => `
+                <div class="atributo-caixa">
+                  <div class="nome">${C().NOME_ATRIBUTO[a]}</div>
+                  <div class="modif">${C().fmtMod(d.mods[a])}</div>
+                  <div class="valor">${d.atributos[a]}</div>
+                  ${btnRolar('Teste', '1d20' + (d.mods[a] >= 0 ? '+' : '') + d.mods[a], `data-rotulo="Teste de ${C().NOME_ATRIBUTO[a]}"`)}
+                  ${btnRolar((d.savesProf.includes(a) ? '● ' : '') + 'Save ' + C().fmtMod(d.saves[a]), '1d20' + (d.saves[a] >= 0 ? '+' : '') + d.saves[a], `data-rotulo="Salvaguarda de ${C().NOME_ATRIBUTO[a]}"`)}
+                </div>`).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-titulo"><h3>Condições</h3>
+              <label class="linha" style="gap:6px;font-size:.85rem"><input type="checkbox" id="pc-insp" ${pc.inspiracao ? 'checked' : ''}> Inspiração ${tip('Gaste para ter vantagem em uma rolagem — recompensa do mestre por bom roleplay.')}</label></div>
+            <div class="linha">
+              ${CONDICOES.map((cd) => `<button class="badge ${pc.condicoes.includes(cd) ? 'badge-cond' : ''}" data-cond="${cd}" style="cursor:pointer">${cd}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="coluna">
+          <div class="card">
+            <h3>Perícias ${tip('1d20 + modificador do atributo + proficiência (●) se treinado.')}</h3>
+            <table class="tabela"><tbody>
+              ${(D().pericias || []).map((p) => `
+                <tr><td>${d.proficientes.includes(p.id) ? '●' : '○'} ${esc(p.nome)} <span style="color:var(--ink-faint)">(${p.atributo.toUpperCase()})</span></td>
+                <td style="text-align:right">${btnRolar(C().fmtMod(d.pericias[p.id]), '1d20' + (d.pericias[p.id] >= 0 ? '+' : '') + d.pericias[p.id], `data-rotulo="${esc(p.nome)}"`)}</td></tr>`).join('')}
+            </tbody></table>
+            <p class="ajuda-inline">Percepção passiva: <b>${d.percepcaoPassiva}</b></p>
+          </div>
+          ${(() => {
+            const sc2 = d.subclassePrimaria;
+            const oi = sc2 && sc2.opcoesInternas;
+            if (!oi) return '';
+            const nv2 = pc.classes[0].nivel || 1;
+            const qtd = (function (o, n) { if (!Array.isArray(o.escolheQtd)) return o.escolheQtd || 0; let q = 0; for (let i = 0; i < n && i < o.escolheQtd.length; i++) if (o.escolheQtd[i] != null) q = o.escolheQtd[i]; return q; })(oi, nv2);
+            if (qtd < 1) return '';
+            const escolhidas = ((pc.escolhasSubclasse || {})[oi.categoria] || []);
+            const ops = escolhidas.map((id2) => (oi.opcoes || []).find((o) => o.id === id2)).filter(Boolean);
+            return `<div class="card"><h3>${esc(sc2.nome)} — ${esc(oi.rotulo)} <span class="badge">${escolhidas.length}/${qtd}</span>
+              <button class="btn btn-sm" id="btn-escolhas-sub" style="float:right">${escolhidas.length < qtd ? 'Escolher' : 'Trocar'}</button></h3>
+              ${ops.length ? ops.map((op) => `<p style="margin:4px 0"><b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<br><span class="ajuda-inline">${esc(op.resumo || '')}</span></p>`).join('') : '<p class="estado-erro">Pendente: escolha para completar a ficha.</p>'}
+            </div>`;
+          })()}
+          ${d.recursos.length ? `<div class="card"><h3>Recursos</h3>
+            ${d.recursos.map((r) => `
+              <div class="linha" style="justify-content:space-between;padding:4px 0">
+                <span>${esc(r.nome)} <span class="badge">${r.recupera === 'curto' ? 'desc. curto' : 'desc. longo'}</span></span>
+                <span class="linha" style="gap:4px">
+                  <button class="btn btn-sm" data-rec-usa="${esc(r.nome)}" ${r.gastos >= r.max ? 'disabled' : ''}>usar</button>
+                  <b>${r.max === Infinity ? '∞' : (r.max - r.gastos) + '/' + r.max}</b>
+                </span>
+              </div>`).join('')}
+          </div>` : ''}
+          <div class="card">
+            <div class="card-titulo"><h3>Nível ${d.nivelTotal}</h3>
+              <button class="btn btn-sm" id="btn-levelup" ${d.nivelTotal >= 20 ? 'disabled' : ''}>${icon('arrowup')} Subir de nível</button></div>
+            <p class="ajuda-inline">${esc(d.classePrimaria ? d.classePrimaria.nome : '')} ${pc.classes[0] && pc.classes[0].subclasse && d.classePrimaria ? (function () { const sc = C().getSubclasse(d.classePrimaria, pc.classes[0].subclasse); return sc ? '· ' + esc(sc.nome) : ''; })() : ''}
+              ${(d.resistencias || []).length ? `<br><span class="ajuda-inline">Resistências: ${d.resistencias.map((r) => esc(r)).join(', ')}</span>` : ''}${(d.sentidos || []).length ? `<span class="ajuda-inline"> · Sentidos: ${d.sentidos.map((x) => esc(x)).join(', ')}</span>` : ''}${d.profExtras && (d.profExtras.armaduras.length || d.profExtras.armas.length || d.profExtras.ferramentas.length) ? `<span class="ajuda-inline"> · Prof. da subclasse: ${[...d.profExtras.armaduras, ...d.profExtras.armas, ...d.profExtras.ferramentas].map((x) => esc(x)).join(', ')}</span>` : ''} · Proficiência +${d.prof}</p>
+            ${(d.classePrimaria && d.classePrimaria.features || []).filter((f) => f.nivel <= (pc.classes[0] ? pc.classes[0].nivel : 1)).slice(-4).map((f) => `<p style="font-size:.88rem"><b>${esc(f.nome)}</b> <span style="color:var(--ink-faint)">(nv ${f.nivel})</span><br>${esc(f.resumo || '')}</p>`).join('')}
+          </div>
+          <div class="card">
+            <h3>Log de rolagens</h3>
+            ${(pc.logRolagens || []).slice(0, 8).map((l) => `<p style="font-size:.82rem;font-family:var(--font-mono);margin:2px 0"><span style="color:var(--ink-faint)">${esc(l.rotulo)}:</span> ${esc(l.resultado)}</p>`).join('') || '<p class="ajuda-inline">Nenhuma rolagem ainda — clique numa perícia ou salvaguarda.</p>'}
+          </div>
+        </div>
+      </div>`;
+  }
+  function bindCombate(el, pc, d, App) {
+    const be = el.querySelector('#btn-escolhas-sub');
+    if (be) be.onclick = () => dialogoEscolherOpcoes(pc, App, null);
+
+    bindRolagens(el, App);
+    const delta = () => Math.max(1, parseInt(el.querySelector('#pv-delta').value, 10) || 1);
+    el.querySelector('#pv-dano').onclick = () => App.commit('Dano', (c) => {
+      const p = c.personagens.find((x) => x.id === pc.id);
+      let dmg = delta();
+      if (p.pv.temp > 0) { const abs = Math.min(p.pv.temp, dmg); p.pv.temp -= abs; dmg -= abs; }
+      p.pv.atual = Math.max(0, (p.pv.atual == null ? d.pvMax : p.pv.atual) - dmg);
+    });
+    el.querySelector('#pv-cura').onclick = () => App.commit('Cura', (c) => {
+      const p = c.personagens.find((x) => x.id === pc.id);
+      const antes = (p.pv.atual == null ? d.pvMax : p.pv.atual);
+      p.pv.atual = Math.min(d.pvMax, antes + delta());
+      if (antes <= 0 && p.pv.atual > 0) p.testesMorte = { sucessos: 0, falhas: 0 }; // regra 5e: recuperar PV zera
+    });
+    el.querySelector('#pv-temp').onclick = () => App.commit('PV temporário', (c) => {
+      const p = c.personagens.find((x) => x.id === pc.id);
+      p.pv.temp = Math.max(p.pv.temp || 0, delta()); // não acumula: fica o maior
+    });
+    el.querySelector('#desc-curto').onclick = () => {
+      const disp = d.nivelTotal - (pc.pv.dadosVidaGastos || 0);
+      if (disp <= 0) { App.toast('Sem Dados de Vida disponíveis — faça um descanso longo.', 'erro'); return; }
+      App.modal(`
+        <div class="modal-titulo"><h2>${icon('moon')} Descanso curto</h2></div>
+        <p>Gaste Dados de Vida para recuperar PV (cada um cura 1${d.dadosVida[0] ? d.dadosVida[0].dado : 'd8'} ${C().fmtMod(d.mods.con)}).</p>
+        <label class="campo"><span class="rotulo">Dados a gastar (disponíveis: ${disp})</span>
+          <input type="number" id="dc-qtd" min="0" max="${disp}" value="1"></label>
+        <div class="linha" style="justify-content:flex-end">
+          <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+          <button class="btn btn-primary" id="dc-ok">Descansar</button>
+        </div>`, (m) => {
+        m.querySelector('#dc-ok').onclick = () => {
+          const qtd = Math.max(0, Math.min(disp, parseInt(m.querySelector('#dc-qtd').value, 10) || 0));
+          App.fecharModal();
+          App.commit('Descanso curto', (c) => {
+            const p = c.personagens.find((x) => x.id === pc.id);
+            const estava0 = (p.pv.atual != null && p.pv.atual <= 0);
+            const r = C().descansoCurto(p, qtd);
+            if (estava0 && p.pv.atual > 0) p.testesMorte = { sucessos: 0, falhas: 0 };
+            setTimeout(() => App.toast(`${icon('moon')} Recuperou ${r.curado} PV (rolagens: ${r.rolagens.map((x) => x.dado + '→' + x.total).join(', ') || '—'}). Recursos de descanso curto restaurados.`, 'ok'), 50);
+          });
+        };
+      });
+    };
+    el.querySelector('#desc-longo').onclick = () => App.confirmar('Descanso longo', 'Descansar 8 horas? PV cheios, espaços de magia e recursos restaurados, metade dos Dados de Vida de volta.', () => {
+      App.commit('Descanso longo', (c) => {
+        C().descansoLongo(c.personagens.find((x) => x.id === pc.id));
+      });
+      App.toast(icon('bed') + ' Descanso longo completo — tudo restaurado.', 'ok');
+    }, 'Descansar');
+    el.querySelectorAll('[data-cond]').forEach((b) => {
+      b.onclick = () => App.commit('Condição ' + b.dataset.cond, (c) => {
+        const p = c.personagens.find((x) => x.id === pc.id);
+        p.condicoes = p.condicoes.includes(b.dataset.cond) ? p.condicoes.filter((x) => x !== b.dataset.cond) : p.condicoes.concat([b.dataset.cond]);
+      });
+    });
+    const insp = el.querySelector('#pc-insp');
+    if (insp) insp.onchange = () => App.commit('Inspiração', (c) => {
+      c.personagens.find((x) => x.id === pc.id).inspiracao = insp.checked;
+    });
+    el.querySelectorAll('[data-rec-usa]').forEach((b) => {
+      b.onclick = () => App.commit('Usar ' + b.dataset.recUsa, (c) => {
+        const p = c.personagens.find((x) => x.id === pc.id);
+        p.recursosGastos = p.recursosGastos || {};
+        p.recursosGastos[b.dataset.recUsa] = (p.recursosGastos[b.dataset.recUsa] || 0) + 1;
+      });
+    });
+    const lu = el.querySelector('#btn-levelup');
+    if (lu) lu.onclick = () => dialogoLevelUp(pc, d, App);
+    bindTestesMorte(el, pc, App); // tracker de morte (só existe no DOM quando PV ≤ 0)
+  }
+
+  // Level-up assistido (§9): PV, ASI nos níveis certos, features novas.
+  function dialogoLevelUp(pc, d, App) {
+    const { esc } = U();
+    const cl = d.classePrimaria;
+    if (!cl) return;
+    const nvNovo = (pc.classes[0].nivel || 1) + 1;
+    const ehAsi = (cl.asiNiveis || []).includes(nvNovo);
+    const subs = C().subclassesDe(cl);
+    const nivelSub = subs.length ? (subs[0].nivelEscolha || 3) : null;
+    // Pede escolha ao ATINGIR o nível — ou depois, se ainda estiver sem subclasse.
+    const pedirSub = subs.length > 0 && !pc.classes[0].subclasse && nvNovo >= nivelSub;
+    const featsNovas = (cl.features || []).filter((f) => f.nivel === nvNovo);
+    const scAtual = pc.classes[0].subclasse ? C().getSubclasse(cl, pc.classes[0].subclasse) : null;
+    const featsSub = scAtual ? (scAtual.features || []).filter((f) => f.nivel === nvNovo) : [];
+    const mediapv = Math.floor(cl.dadoVida / 2) + 1;
+    App.modal(`
+      <div class="modal-titulo"><h2>${icon('arrowup')} Nível ${nvNovo} de ${esc(cl.nome)}</h2></div>
+      <h3>Pontos de vida</h3>
+      <div class="linha">
+        <button class="btn" id="lu-media">Média (+${mediapv} ${C().fmtMod(d.mods.con)} CON)</button>
+        <button class="btn" id="lu-rolar">${icon('d20')} Rolar 1d${cl.dadoVida}</button>
+      </div>
+      <p class="ajuda-inline" id="lu-pv-res"></p>
+      ${ehAsi ? `
+        <h3 style="margin-top:12px">Melhoria de Atributo (ASI)</h3>
+        <p class="ajuda-inline">+2 num atributo, ou +1 em dois (máx. 20). Talentos são a alternativa avançada — nesta versão, aplique como homebrew via overrides.</p>
+        <div class="linha">
+          ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:4px">${a.toUpperCase()} <select data-lu-asi="${a}"><option>0</option><option>1</option><option>2</option></select></label>`).join('')}
+        </div>
+        <p class="ajuda-inline" id="lu-asi-res">Distribua exatamente 2 pontos.</p>` : ''}
+      ${featsNovas.concat(featsSub).length ? `<h3 style="margin-top:12px">Novidades do nível</h3>${featsNovas.concat(featsSub).map((f) => `<p><b>${esc(f.nome)}</b>: ${esc(f.resumo || '')}</p>`).join('')}` : ''}
+      ${pedirSub ? `
+        <h3 style="margin-top:12px">Subclasse <span class="badge">nível ${nivelSub}+</span></h3>
+        <div class="coluna" style="gap:6px">${subs.map((sc) => `
+          <button class="btn" data-lu-sub="${sc.id}" style="text-align:left;display:block">
+            <b>${esc(sc.nome)}</b>${sc.nomeOriginal ? ` <span class="ajuda-inline">(${esc(sc.nomeOriginal)})</span>` : ''}<br>
+            <span class="ajuda-inline">${(sc.features || []).filter((f) => f.nivel <= nvNovo).map((f) => esc(f.nome)).join(' · ') || ''}</span>
+          </button>`).join('')}</div>
+        <p class="ajuda-inline" id="lu-sub-res">Escolha uma subclasse para confirmar o nível.</p>` : ''}
+      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+        <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+        <button class="btn btn-primary" id="lu-ok" disabled>Confirmar nível ${nvNovo}</button>
+      </div>`, (m) => {
+      let pvGanho = null;
+      let subEscolhida = null;
+      const ok = m.querySelector('#lu-ok');
+      const res = m.querySelector('#lu-pv-res');
+      const valida = () => {
+        let asiOk = true;
+        if (ehAsi) {
+          const soma = Array.from(m.querySelectorAll('[data-lu-asi]')).reduce((s, sel) => s + parseInt(sel.value, 10), 0);
+          asiOk = soma === 2;
+          m.querySelector('#lu-asi-res').textContent = soma === 2 ? '✓ 2 pontos distribuídos.' : `Distribua exatamente 2 pontos (atual: ${soma}).`;
+        }
+        const subOk = !pedirSub || subEscolhida != null;
+        ok.disabled = !(pvGanho != null && asiOk && subOk);
+      };
+      m.querySelectorAll('[data-lu-sub]').forEach((b) => {
+        b.onclick = () => {
+          const sc = subs.find((x) => x.id === b.dataset.luSub);
+          if (!sc) return;
+          // Abre o detalhe com Voltar/Confirmar (UX de seleção).
+          g.DND.sheetUI.dialogoDetalheSubclasse(cl, sc, {
+            nivelAtual: nvNovo,
+            jaSelecionada: subEscolhida === sc.id,
+            onConfirmar: (id) => {
+              subEscolhida = id;
+              m.querySelectorAll('[data-lu-sub]').forEach((x) => x.classList.toggle('btn-primary', x.dataset.luSub === id));
+              const sr = m.querySelector('#lu-sub-res');
+              if (sr) sr.textContent = '\u2713 ' + sc.nome + ' escolhida.';
+              valida();
+            },
+          });
+        };
+      });
+      m.querySelector('#lu-media').onclick = () => { pvGanho = { modo: 'media', valor: mediapv }; res.textContent = `PV pela média: +${mediapv} ${C().fmtMod(d.mods.con)} de CON.`; valida(); };
+      m.querySelector('#lu-rolar').onclick = () => {
+        const r = g.DND.dice.roll('1d' + cl.dadoVida, {});
+        pvGanho = { modo: 'rolado', valor: r.total };
+        res.textContent = `🎲 Rolou ${r.total} no d${cl.dadoVida} ${C().fmtMod(d.mods.con)} de CON.`;
+        valida();
+      };
+      m.querySelectorAll('[data-lu-asi]').forEach((sel) => { sel.onchange = valida; });
+      ok.onclick = () => {
+        const asiVals = {};
+        if (ehAsi) m.querySelectorAll('[data-lu-asi]').forEach((sel) => { const v = parseInt(sel.value, 10); if (v) asiVals[sel.dataset.luAsi] = v; });
+        App.fecharModal();
+        App.commit('Nível ' + nvNovo, (c) => {
+          const p = c.personagens.find((x) => x.id === pc.id);
+          p.classes[0].nivel = nvNovo;
+          if (pvGanho.modo === 'rolado') {
+            p.pv.modoPv = 'rolado';
+            p.pvRolados = p.pvRolados || [];
+            while (p.pvRolados.length < nvNovo - 1) p.pvRolados.push(Math.floor((C().getClasse(p.classes[0].classe).dadoVida) / 2) + 1);
+            p.pvRolados[nvNovo - 2] = pvGanho.valor;
+          }
+          if (ehAsi && Object.keys(asiVals).length) {
+            p.melhorias = p.melhorias || [];
+            p.melhorias.push({ nivel: nvNovo, tipo: 'asi', valores: asiVals });
+          }
+          if (pedirSub && subEscolhida) p.classes[0].subclasse = subEscolhida;
+          const dd = C().derivar(p);
+          p.pv.max = dd.pvMax;
+          p.pv.atual = Math.min(dd.pvMax, (p.pv.atual || 0) + (pvGanho.valor + dd.mods.con));
+        });
+        App.toast(`${icon('party')} Agora você é nível ${nvNovo}!`, 'ok');
+        // F1: conjurador ganha acesso a magias/truques novos — abre o gerenciador.
+        setTimeout(() => {
+          const c2 = App.state.campanha;
+          const p2 = c2 && c2.personagens.find((x) => x.id === pc.id);
+          if (!p2) return;
+          const d2 = C().derivar(p2);
+          if (!d2.conjuracao) return;
+          const antes = d.conjuracao || { truques: 0, conhecidasMax: 0 };
+          const dep = d2.conjuracao;
+          const dT = (dep.truques || 0) - (antes.truques || 0);
+          const dM = (dep.conhecidasMax != null && antes.conhecidasMax != null) ? dep.conhecidasMax - antes.conhecidasMax : 0;
+          const partes = [];
+          if (dT > 0) partes.push(`+${dT} truque${dT > 1 ? 's' : ''}`);
+          if (dM > 0) partes.push(`+${dM} magia${dM > 1 ? 's' : ''} conhecida${dM > 1 ? 's' : ''}`);
+          const aviso = partes.length ? `Nível ${nvNovo}: você ganhou ${partes.join(' e ')}. Escolha abaixo.`
+            : `Nível ${nvNovo}: confira novos círculos e ajuste seu repertório.`;
+          dialogoGerenciarMagias(p2, App, aviso);
+        }, 400);
+        // Escolhas internas: se o nível novo dá direito a mais opções, abrir o seletor.
+        setTimeout(() => {
+          const c3 = App.state.campanha;
+          const p3 = c3 && c3.personagens.find((x) => x.id === pc.id);
+          if (!p3) return;
+          const cl3 = C().getClasse(p3.classes[0] && p3.classes[0].classe);
+          const sc3 = p3.classes[0] && p3.classes[0].subclasse ? C().getSubclasse(cl3, p3.classes[0].subclasse) : null;
+          const oi3 = sc3 && sc3.opcoesInternas;
+          if (!oi3) return;
+          const qtd3 = qtdOpcoesNoNivel(oi3, nvNovo);
+          const tem3 = ((p3.escolhasSubclasse || {})[oi3.categoria] || []).length;
+          if (qtd3 > tem3) dialogoEscolherOpcoes(p3, App, `Nível ${nvNovo}: você pode escolher ${qtd3 - tem3} ${oi3.rotulo} a mais.`);
+        }, 800);
+      };
+    });
+  }
+
+  // ===== Gerenciar magias (F1): mesmo contrato do passo Magias do wizard,
+  // operando no PC vivo via commit. Chamado pela ficha e pelo level-up. =====
+  // ===== Escolhas internas da subclasse (totens, auras, manobras...) =====
+  function qtdOpcoesNoNivel(oi, nivel) {
+    if (!oi) return 0;
+    if (!Array.isArray(oi.escolheQtd)) return oi.escolheQtd || 0;
+    let q = 0;
+    for (let i = 0; i < nivel && i < oi.escolheQtd.length; i++) if (oi.escolheQtd[i] != null) q = oi.escolheQtd[i];
+    return q;
+  }
+  function dialogoEscolherOpcoes(pc, App, aviso) {
+    const { esc } = U();
+    const cl = C().getClasse(pc.classes[0] && pc.classes[0].classe);
+    const sc = pc.classes[0] && pc.classes[0].subclasse ? C().getSubclasse(cl, pc.classes[0].subclasse) : null;
+    const oi = sc && sc.opcoesInternas;
+    if (!oi) { App.toast('Sua subclasse não tem escolhas internas.', 'erro'); return; }
+    const nv = pc.classes[0].nivel || 1;
+    const qtd = qtdOpcoesNoNivel(oi, nv);
+    const sel = ((pc.escolhasSubclasse || {})[oi.categoria] || []).slice(); // cópia local; commit no fim
+    const corpo = () => `
+      ${aviso ? `<p class="ajuda-inline">${aviso}</p>` : ''}
+      <p><b>${esc(sc.nome)}</b> — escolha ${qtd} ${esc(oi.rotulo)}: <span class="badge">${sel.length}/${qtd}</span></p>
+      <div class="coluna" style="gap:6px">${(oi.opcoes || []).map((op) => `
+        <button class="btn ${sel.includes(op.id) ? 'btn-primary' : ''}" data-eo="${op.id}" style="text-align:left;display:block">
+          <b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<br>
+          <span class="ajuda-inline">${esc(op.resumo || '')}</span>
+        </button>`).join('')}</div>
+      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:12px">
+        <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+        <button class="btn btn-primary" id="eo-ok">Salvar</button>
+      </div>`;
+    App.modal(`<div class="modal-titulo"><h2>${icon('sparkle')} ${esc(oi.rotulo)}</h2></div><div id="eo-corpo">${corpo()}</div>`, (m) => {
+      const bind = () => {
+        m.querySelectorAll('[data-eo]').forEach((b) => {
+          b.onclick = () => {
+            const id = b.dataset.eo;
+            const i = sel.indexOf(id);
+            if (i >= 0) sel.splice(i, 1);
+            else {
+              if (sel.length >= qtd) { App.toast(`Limite de ${qtd} ${oi.rotulo}. Desmarque uma para trocar.`, 'erro'); return; }
+              sel.push(id);
+            }
+            m.querySelector('#eo-corpo').innerHTML = corpo(); bind();
+          };
+        });
+        const ok = m.querySelector('#eo-ok');
+        if (ok) ok.onclick = () => {
+          App.fecharModal();
+          App.commit(oi.rotulo + ' atualizadas', (c) => {
+            const p = c.personagens.find((x) => x.id === pc.id);
+            p.escolhasSubclasse = p.escolhasSubclasse || {};
+            p.escolhasSubclasse[oi.categoria] = sel.slice();
+          });
+        };
+      };
+      bind();
+    });
+  }
+
+  // ===== Detalhe de subclasse (UX de seleção) =====
+  // Mostra descrição completa (features por nível + o que concede) com Voltar/Confirmar.
+  // opts: { nivelAtual, jaSelecionada, onVoltar, onConfirmar }
+  function dialogoDetalheSubclasse(cl, sc, opts) {
+    const { esc } = U();
+    opts = opts || {};
+    const nvAtual = opts.nivelAtual || 1;
+    const badge = (txt) => `<span class="badge">${esc(txt)}</span>`;
+    const tagsPapel = (sc.tags && sc.tags.papel || []).map((p) => badge(p)).join(' ');
+    const complex = sc.tags && sc.tags.complexidade
+      ? badge('★'.repeat(sc.tags.complexidade)) : '';
+    // Features agrupadas por nível.
+    const feats = (sc.features || []).slice().sort((a, b) => a.nivel - b.nivel);
+    const featHtml = feats.map((f) => {
+      const futura = f.nivel > nvAtual;
+      return `<div style="padding:6px 0;border-bottom:1px solid var(--border)${futura ? ';opacity:.6' : ''}">
+        <b>${esc(f.nome)}</b> <span class="badge">nível ${f.nivel}${futura ? ' — futuro' : ''}</span>
+        ${f.resumo ? `<br><span class="ajuda-inline">${esc(f.resumo)}</span>` : ''}</div>`;
+    }).join('');
+    // O que concede mecanicamente (quando os campos existirem).
+    const concede = [];
+    if (sc.proficiencias) {
+      const ps = [];
+      if ((sc.proficiencias.pericias || []).length) ps.push((sc.proficiencias.pericias.length) + ' perícia(s)');
+      if ((sc.proficiencias.salvaguardas || []).length) ps.push('salvaguardas');
+      if ((sc.proficiencias.armaduras || []).length) ps.push('armaduras');
+      if ((sc.proficiencias.armas || []).length) ps.push('armas');
+      if (ps.length) concede.push('Proficiências: ' + ps.join(', '));
+    }
+    if ((sc.magiasBonus || []).length) concede.push('Magias sempre preparadas');
+    if (sc.conjuracaoSubclasse) concede.push('Conjuração parcial (1/3)');
+    if ((sc.recursos || []).length) concede.push('Recurso próprio: ' + sc.recursos.map((r) => esc(r.nome)).join(', '));
+    if (sc.opcoesInternas) {
+      const oi = sc.opcoesInternas;
+      const qtd = Array.isArray(oi.escolheQtd) ? oi.escolheQtd[nvAtual - 1] : oi.escolheQtd;
+      concede.push(`Escolhe ${qtd || '?'} ${oi.rotulo || 'opções'}`);
+    }
+    const concedeHtml = concede.length
+      ? `<h3 style="margin-top:12px">O que esta subclasse concede</h3><ul style="margin:4px 0 0 18px">${concede.map((c) => `<li>${c}</li>`).join('')}</ul>`
+      : '';
+
+    App.modal(`
+      <div class="modal-titulo"><h2>${icon('wizard')} ${esc(sc.nome)}</h2></div>
+      <p class="ajuda-inline">${sc.nomeOriginal ? esc(sc.nomeOriginal) + ' · ' : ''}${esc(cl.nome)} ${sc.fonte ? '· ' + badge(sc.fonte) : ''} ${tagsPapel} ${complex}</p>
+      ${sc.descricao ? `<p class="lore">${esc(sc.descricao)}</p>` : ''}
+      <h3 style="margin-top:12px">Características</h3>
+      ${featHtml || '<p class="ajuda-inline">Sem características detalhadas nesta versão.</p>'}
+      ${concedeHtml}
+      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:14px">
+        <button class="btn" id="det-voltar">← Voltar</button>
+        <button class="btn btn-primary" id="det-confirmar">${opts.jaSelecionada ? 'Confirmar' : 'Escolher esta subclasse'}</button>
+      </div>`, (m) => {
+      m.querySelector('#det-voltar').onclick = () => { App.fecharModal(); if (opts.onVoltar) setTimeout(opts.onVoltar, 40); };
+      m.querySelector('#det-confirmar').onclick = () => { App.fecharModal(); if (opts.onConfirmar) opts.onConfirmar(sc.id); };
+    });
+  }
+
+  function dialogoGerenciarMagias(pc, App, aviso) {
+    const { esc } = U();
+    const d = C().derivar(pc);
+    const cj = d.conjuracao;
+    if (!cj) { App.toast('Sua classe não conjura magias neste nível.', 'erro'); return; }
+    const clId = pc.classes[0] && pc.classes[0].classe;
+    const magias = (D().magias || []).filter((m) => (m.classes || []).includes(clId));
+    const maxCirc = cj.slots ? cj.slots.reduce((mx, sl, i) => (sl > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
+    const sel = pc.magias.conhecidas.slice(); // cópia local; commit no fim (§7)
+    const contagem = () => {
+      const t = sel.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo === 0; }).length;
+      const mg = sel.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo > 0; }).length;
+      return { t, mg };
+    };
+    const corpo = () => {
+      const c = contagem();
+      return `
+      ${aviso ? `<p class=\"ajuda-inline\">${aviso}</p>` : ''}
+      <p><b>Truques</b>: <span id=\"gm-ct\">${c.t}</span>/${cj.truques || 0} · <b>Magias</b>: <span id=\"gm-cm\">${c.mg}</span>${cj.conhecidasMax != null ? '/' + cj.conhecidasMax : ''} ${cj.preparada ? `(prepare até ${cj.preparadasMax}/dia na ficha)` : ''}</p>
+      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((c2) => c2 <= maxCirc).map((circ) => {
+        const doCirc = magias.filter((m) => m.circulo === circ);
+        if (!doCirc.length) return '';
+        return `<h3 style=\"margin-top:12px\">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
+          <div class=\"linha\">${doCirc.map((m) => `<button class=\"btn btn-sm ${sel.includes(m.id) ? 'btn-primary' : ''}\" data-gm-magia=\"${m.id}\" title=\"${esc(m.resumo || '')}\">${esc(m.nome)}</button>`).join('')}</div>`;
+      }).join('')}
+      <div class=\"linha\" style=\"justify-content:flex-end;margin-top:12px\">
+        <button class=\"btn\" onclick=\"App.fecharModal()\">Cancelar</button>
+        <button class=\"btn btn-primary\" id=\"gm-ok\">Salvar magias</button>
+      </div>`;
+    };
+    App.modal(`<div class=\"modal-titulo\"><h2>${icon('sparkle')} Gerenciar magias</h2></div><div id=\"gm-corpo\">${corpo()}</div>`, (m) => {
+      const bind = () => {
+        m.querySelectorAll('[data-gm-magia]').forEach((b) => {
+          b.onclick = () => {
+            const id = b.dataset.gmMagia;
+            const mg = magias.find((x) => x.id === id);
+            const i = sel.indexOf(id);
+            if (i >= 0) sel.splice(i, 1);
+            else {
+              const c = contagem();
+              const limite = mg.circulo === 0 ? (cj.truques || 0) : (cj.conhecidasMax != null ? cj.conhecidasMax : Infinity);
+              const atual = mg.circulo === 0 ? c.t : c.mg;
+              if (atual >= limite && !pc.homebrew) { App.toast(mg.circulo === 0 ? `Limite de ${limite} truques neste nível.` : `Limite de ${limite} magias conhecidas neste nível.`, 'erro'); return; }
+              sel.push(id);
+            }
+            m.querySelector('#gm-corpo').innerHTML = corpo();
+            bind();
+          };
+        });
+        const ok = m.querySelector('#gm-ok');
+        if (ok) ok.onclick = () => {
+          App.fecharModal();
+          App.commit('Magias atualizadas', (c) => {
+            const p = c.personagens.find((x) => x.id === pc.id);
+            p.magias.conhecidas = sel.slice();
+            p.magias.preparadas = (p.magias.preparadas || []).filter((id) => sel.includes(id));
+          });
+        };
+      };
+      bind();
+    });
+  }
+
+  // ===== Subtab: Magias =====
+  function subMagias(pc, d, App) {
+    const { esc, tip } = U();
+    const cj = d.conjuracao;
+    if (!cj) return U().estadoVazio('🗡️', 'Sem conjuração', 'Sua classe não conjura magias neste nível.', `<button class="btn" onclick="App.navegar('ficha',{sub:'combate'})">Voltar ao combate</button>`);
+    const magias = (D().magias || []);
+    const conhecidas = pc.magias.conhecidas.map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
+    const bonus = (d.magiasBonus || []).map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
+    const gastos = pc.magias.slotsGastos || {};
+    return `
+      <div class="card" style="margin-bottom:12px">
+        <div class="linha" style="justify-content:space-between">
+          <span>CD <b>${cj.cd}</b> · Ataque mágico <b>${C().fmtMod(cj.ataque)}</b> ${btnRolar('🎲 Ataque mágico', '1d20+' + cj.ataque, `data-rotulo="Ataque mágico"`)}</span>
+          ${cj.preparada ? `<span>Preparadas: <b>${pc.magias.preparadas.length}/${cj.preparadasMax}</b> ${tip('Após cada descanso longo você pode trocar quais magias estão preparadas.')}</span>` : ''}
+          <button class="btn btn-sm" id="btn-gerenciar-magias">${icon('sparkle')} Gerenciar magias</button>
+        </div>
+        ${bonus.length ? `<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
+          <b>${d.subclassePrimaria ? esc(d.subclassePrimaria.nome) : 'Subclasse'} — sempre preparadas</b> ${tip('Concedidas pela subclasse; não contam no seu limite de magias conhecidas e não podem ser removidas.')}<br>
+          ${bonus.map((mg) => `<span class="badge" title="${esc(mg.resumo || '')}">${esc(mg.nome)} (${mg.circulo === 0 ? 'truque' : mg.circulo + 'º'})</span>`).join(' ')}
+        </div>` : ''}
+        ${cj.slots ? `<div class="linha" style="margin-top:8px">${cj.slots.map((s, i) => {
+          if (s <= 0) return '';
+          const usados = gastos[i + 1] || 0;
+          return `<span class="badge" style="font-size:.85rem">${i + 1}º: ${'●'.repeat(Math.max(0, s - usados))}${'○'.repeat(usados)}
+            <button class="btn btn-sm btn-ghost" data-slot-usa="${i + 1}" ${usados >= s ? 'disabled' : ''} title="gastar espaço">−</button>
+            <button class="btn btn-sm btn-ghost" data-slot-volta="${i + 1}" ${usados <= 0 ? 'disabled' : ''} title="recuperar espaço">+</button></span>`;
+        }).join('')}</div>` : ''}
+        ${cj.slotsPacto ? `<div class="linha" style="margin-top:8px"><span class="badge">Pacto: ${cj.slotsPacto.slots}× espaços de ${cj.slotsPacto.circulo}º círculo
+          <button class="btn btn-sm btn-ghost" data-slot-usa="pacto" ${(gastos.pacto || 0) >= cj.slotsPacto.slots ? 'disabled' : ''}>−</button>
+          <span>${(cj.slotsPacto.slots - (gastos.pacto || 0))} livres</span></span></div>` : ''}
+      </div>
+      ${!conhecidas.length ? U().estadoVazio(icon('sparkle'), 'Nenhuma magia escolhida', 'Use o botão “Gerenciar magias” acima para escolher truques e magias da sua classe.', '') : ''}
+      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((circ) => {
+        const doCirc = conhecidas.filter((m) => m.circulo === circ);
+        if (!doCirc.length) return '';
+        return `<h3 style="margin-top:12px">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
+          ${doCirc.map((m) => `
+            <div class="linha" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0">
+              <span>${cj.preparada && circ > 0 ? `<input type="checkbox" data-prep="${m.id}" ${pc.magias.preparadas.includes(m.id) ? 'checked' : ''} aria-label="preparada"> ` : ''}
+                <button class="btn btn-ghost btn-sm" data-ver-magia="${m.id}" style="font-weight:700">${esc(m.nome)}</button>
+                ${m.concentracao ? '<span class="badge">C</span>' : ''}${m.ritual ? '<span class="badge">R</span>' : ''}</span>
+              <span style="color:var(--ink-faint);font-size:.82rem">${esc(m.tempo || '')} · ${esc(m.alcance || '')}</span>
+            </div>`).join('')}`;
+      }).join('')}`;
+  }
+  function bindMagias(el, pc, d, App) {
+    const bg = el.querySelector('#btn-gerenciar-magias');
+    if (bg) bg.onclick = () => dialogoGerenciarMagias(pc, App, null);
+    bindRolagens(el, App);
+    const magias = D().magias || [];
+    el.querySelectorAll('[data-slot-usa]').forEach((b) => {
+      b.onclick = () => App.commit('Gastar espaço de magia', (c) => {
+        const p = c.personagens.find((x) => x.id === pc.id);
+        p.magias.slotsGastos = p.magias.slotsGastos || {};
+        p.magias.slotsGastos[b.dataset.slotUsa] = (p.magias.slotsGastos[b.dataset.slotUsa] || 0) + 1;
+      });
+    });
+    el.querySelectorAll('[data-slot-volta]').forEach((b) => {
+      b.onclick = () => App.commit('Recuperar espaço de magia', (c) => {
+        const p = c.personagens.find((x) => x.id === pc.id);
+        p.magias.slotsGastos[b.dataset.slotVolta] = Math.max(0, (p.magias.slotsGastos[b.dataset.slotVolta] || 0) - 1);
+      });
+    });
+    el.querySelectorAll('[data-prep]').forEach((cb) => {
+      cb.onchange = () => {
+        const max = d.conjuracao.preparadasMax;
+        if (cb.checked && pc.magias.preparadas.length >= max && !pc.homebrew) {
+          App.toast(`Você prepara no máximo ${max} magias por dia.`, 'erro');
+          cb.checked = false;
+          return;
+        }
+        App.commit('Preparar magia', (c) => {
+          const p = c.personagens.find((x) => x.id === pc.id);
+          p.magias.preparadas = cb.checked ? p.magias.preparadas.concat([cb.dataset.prep]) : p.magias.preparadas.filter((x) => x !== cb.dataset.prep);
+        });
+      };
+    });
+    el.querySelectorAll('[data-ver-magia]').forEach((b) => {
+      b.onclick = () => {
+        const m = magias.find((x) => x.id === b.dataset.verMagia);
+        if (!m) return;
+        const { esc } = U();
+        App.drawer(U().nomeBi(m), `
+          <p class="subtipo" style="font-style:italic;color:var(--ink-dim)">${m.circulo === 0 ? 'Truque' : m.circulo + 'º círculo'} de ${esc(m.escola || '')}${m.ritual ? ' (ritual)' : ''}</p>
+          <p><b>Tempo:</b> ${esc(m.tempo || '')} · <b>Alcance:</b> ${esc(m.alcance || '')}<br>
+          <b>Componentes:</b> ${esc(m.componentes || '')}<br>
+          <b>Duração:</b> ${esc(m.duracao || '')}${m.concentracao ? ' (concentração)' : ''}</p>
+          <p>${esc(m.resumo || '')}</p>
+          ${m.dano ? `<p><b>Dano:</b> ${esc(m.dano)}${m.salvaguarda ? ' · <b>Salvaguarda:</b> ' + esc(m.salvaguarda) : ''}</p>` : ''}
+          ${m.emNivelSuperior ? `<p><b>Em nível superior:</b> ${esc(m.emNivelSuperior)}</p>` : ''}
+          ${m.dano && /\d+d\d+/.test(m.dano) ? `<button class="btn" data-rolar="${m.dano.match(/\d+d\d+(?:\+\d+)?/)[0]}" data-rotulo="${esc(m.nome)}">${icon('d20')} Rolar dano</button>` : ''}`,
+          (dr) => bindRolagens(dr, App));
+      };
+    });
+  }
+
+  // ===== Subtab: Inventário =====
+  // Linha de "pacote" (descrição "(a) X ou (b) Y", "kit e 4 azagaias") não é item contável:
+  // nunca mostra ×N e tem a qtd travada. Cobre a flag nova + saves legados por heurística.
+  function ehLinhaPacote(it) {
+    if (!it) return false;
+    if (it.pacote) return true;
+    const n = String(it.nome || '');
+    return / ou |\(a\)|\(b\)/.test(n) || n.length > 40;
+  }
+
+  function subInventario(pc, d, App) {
+    const { esc, tip } = U();
+    const eq = D().equipamento || {};
+    return `
+      <div class="grid-2">
+        <div class="coluna">
+          <div class="card">
+            <div class="card-titulo"><h3>Equipamento</h3>
+              <button class="btn btn-sm" id="inv-add">${icon('plus')} Adicionar</button></div>
+            ${pc.equipamento.length ? `<table class="tabela"><tbody>
+              ${pc.equipamento.map((it, i) => `<tr><td>${esc(it.nome)}</td><td style="width:70px">${ehLinhaPacote(it) ? '<span class="ajuda-inline" title="pacote inicial (não contável)">pacote</span>' : `<input type="number" data-inv-qtd="${i}" value="${it.qtd || 1}" min="0" style="min-height:36px;padding:4px 8px;text-align:center">`}</td><td style="width:44px"><button class="btn btn-sm btn-ghost" data-inv-del="${i}" aria-label="remover">${icon('trash')}</button></td></tr>`).join('')}
+            </tbody></table>` : U().estadoVazio(icon('backpack'), 'Mochila vazia', 'Adicione itens ou reabra a criação para pegar o pacote da classe.')}
+          </div>
+          <div class="card">
+            <h3>Armadura equipada ${tip('Muda sua CA automaticamente. Armadura pesada ignora DES; média soma até +2.')}</h3>
+            <div class="linha">
+              <select id="inv-arm" aria-label="Armadura">
+                <option value="">Sem armadura</option>
+                ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${pc.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? '+DES' + (a.maxDes ? ' máx' + a.maxDes : '') : ''})</option>`).join('')}
+              </select>
+              <label class="linha" style="gap:6px"><input type="checkbox" id="inv-escudo" ${pc.armadura.escudo ? 'checked' : ''}> Escudo</label>
+            </div>
+            <p class="ajuda-inline">CA atual: <b>${d.ca}</b> (${esc(d.caFonte)})</p>
+          </div>
+        </div>
+        <div class="coluna">
+          <div class="card">
+            <h3>Moedas ${tip('10 PC = 1 PP · 10 PP = 1 PO · 10 PO = 1 PL. Eletro (PE) vale 5 PP.')}</h3>
+            <div class="linha">
+              ${['pc', 'pp', 'pe', 'po', 'pl'].map((mo) => `<label class="campo" style="width:80px"><span class="rotulo">${mo.toUpperCase()}</span><input type="number" data-moeda="${mo}" value="${pc.moedas[mo] || 0}" min="0"></label>`).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <h3>Armas de referência ${tip('Tabela SRD — o dano soma FOR (corpo a corpo) ou DES (distância/acuidade).')}</h3>
+            <table class="tabela"><thead><tr><th>Arma</th><th>Dano</th><th></th></tr></thead><tbody>
+              ${(eq.armas || []).slice(0, 12).map((a) => {
+                const usaDes = (a.propriedades || []).some((p) => /acuidade/i.test(p)) || a.tipo === 'distancia' || a.tipo === 'à distância';
+                const modAtq = usaDes ? Math.max(d.mods.des, d.mods.for) : d.mods.for;
+                const dmgBase = (a.dano.match(/\d+d\d+/) || ['1d6'])[0];
+                return `<tr><td>${esc(a.nome)}</td><td>${esc(a.dano)} ${esc(a.tipoDano || '')}</td>
+                  <td>${btnRolar('atq ' + C().fmtMod(modAtq + d.prof), '1d20+' + (modAtq + d.prof), `data-rotulo="Ataque: ${esc(a.nome)}"`)}
+                  ${btnRolar('dano', dmgBase + (modAtq >= 0 ? '+' + modAtq : String(modAtq)), `data-rotulo="Dano: ${esc(a.nome)}"`)}</td></tr>`;
+              }).join('')}
+            </tbody></table>
+          </div>
+        </div>
+      </div>`;
+  }
+  function bindInventario(el, pc, d, App) {
+    bindRolagens(el, App);
+    el.querySelector('#inv-add').onclick = () => {
+      App.modal(`
+        <div class="modal-titulo"><h2>Adicionar item</h2></div>
+        <label class="campo"><span class="rotulo">Nome</span><input type="text" id="ni-nome" list="ni-lista" placeholder="Corda de cânhamo (15 m)">
+        <datalist id="ni-lista">${((D().equipamento || {}).itensGerais || []).map((i) => `<option value="${U().esc(i.nome)}">`).join('')}</datalist></label>
+        <label class="campo"><span class="rotulo">Quantidade</span><input type="number" id="ni-qtd" value="1" min="1"></label>
+        <div class="linha" style="justify-content:flex-end">
+          <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+          <button class="btn btn-primary" id="ni-ok">Adicionar</button>
+        </div>`, (m) => {
+        m.querySelector('#ni-ok').onclick = () => {
+          const nome = m.querySelector('#ni-nome').value.trim();
+          if (!nome) { App.toast('Dê um nome ao item.', 'erro'); return; }
+          const qtd = Math.max(1, parseInt(m.querySelector('#ni-qtd').value, 10) || 1);
+          App.fecharModal();
+          App.commit('Adicionar item', (c) => {
+            c.personagens.find((x) => x.id === pc.id).equipamento.push({ nome, qtd });
+          });
+        };
+      });
+    };
+    el.querySelectorAll('[data-inv-del]').forEach((b) => {
+      b.onclick = () => App.commit('Remover item', (c) => {
+        c.personagens.find((x) => x.id === pc.id).equipamento.splice(parseInt(b.dataset.invDel, 10), 1);
+      });
+    });
+    el.querySelectorAll('[data-inv-qtd]').forEach((inp) => {
+      inp.onchange = () => App.commit('Quantidade', (c) => {
+        c.personagens.find((x) => x.id === pc.id).equipamento[parseInt(inp.dataset.invQtd, 10)].qtd = Math.max(0, parseInt(inp.value, 10) || 0);
+      });
+    });
+    el.querySelectorAll('[data-moeda]').forEach((inp) => {
+      inp.onchange = () => App.commit('Moedas', (c) => {
+        c.personagens.find((x) => x.id === pc.id).moedas[inp.dataset.moeda] = Math.max(0, parseInt(inp.value, 10) || 0);
+      });
+    });
+    el.querySelector('#inv-arm').onchange = (e) => App.commit('Armadura', (c) => {
+      c.personagens.find((x) => x.id === pc.id).armadura.armaduraId = e.target.value || null;
+    });
+    el.querySelector('#inv-escudo').onchange = (e) => App.commit('Escudo', (c) => {
+      c.personagens.find((x) => x.id === pc.id).armadura.escudo = e.target.checked;
+    });
+  }
+
+  // ===== Subtab: História =====
+  function subHistoria(pc, d, App) {
+    const { esc } = U();
+    const ant = pc.identidade.antecedente ? C().getAntecedente(pc.identidade.antecedente) : null;
+    const h = pc.historia;
+    return `
+      <div class="grid-2">
+        <div class="coluna">
+          <div class="card">
+            <h3>${ant ? esc(U().nomeBi(ant)) : 'Sem antecedente'}</h3>
+            ${ant ? `<p>${esc(ant.descricao || '')}</p><p><b>${esc(ant.caracteristica ? ant.caracteristica.nome : '')}</b>: ${esc(ant.caracteristica ? ant.caracteristica.resumo : '')}</p>` : ''}
+          </div>
+          <div class="card">
+            <h3>Personalidade</h3>
+            ${[['tracos', 'Traço'], ['ideais', 'Ideal'], ['vinculos', 'Vínculo'], ['defeitos', 'Defeito']].map(([k, r]) => `<p><b>${r}:</b> ${esc((h[k] || [])[0] || '—')}</p>`).join('')}
+          </div>
+          ${reputacaoCard(pc, App, esc)}
+        </div>
+        <div class="coluna">
+          <div class="card">
+            <h3>História</h3>
+            <textarea data-hist-back rows="8">${esc(h.backstory || '')}</textarea>
+          </div>
+          <div class="card">
+            <h3>Anotações</h3>
+            <textarea data-hist-notas rows="6" placeholder="NPCs que conheci, dívidas, pistas...">${esc(pc.anotacoes || '')}</textarea>
+          </div>
+        </div>
+      </div>`;
+  }
+  // Card read-only de reputação com facções (§ roadmap #3). O valor é definido
+  // pelo mestre no editor de facção; aqui o jogador apenas consulta.
+  function reputacaoCard(pc, App, esc) {
+    const c = App.state.campanha;
+    const faccoes = (c && c.faccoes || []).filter((f) => f.reputacao && f.reputacao[pc.id] != null && f.reputacao[pc.id] !== 0);
+    if (!faccoes.length) return '';
+    const rotulo = (v) => {
+      v = +v || 0;
+      if (v <= -60) return ['Inimigo jurado', 'badge-cond'];
+      if (v <= -20) return ['Hostil', 'badge-cond'];
+      if (v < 20) return ['Neutro', ''];
+      if (v < 60) return ['Amigável', 'badge-acento'];
+      return ['Aliado', 'badge-acento'];
+    };
+    return `<div class="card"><h3>Reputação com facções</h3>
+      ${faccoes.map((f) => {
+        const v = parseInt(f.reputacao[pc.id], 10) || 0;
+        const [txt, cls] = rotulo(v);
+        return `<div class="linha" style="justify-content:space-between;padding:3px 0">
+          <span>${esc(f.nome)}</span>
+          <span class="badge ${cls}">${v > 0 ? '+' + v : v} · ${txt}</span></div>`;
+      }).join('')}
+      <p class="ajuda-inline">Definido pelo mestre. Vai de −100 (inimigo jurado) a +100 (aliado de confiança).</p></div>`;
+  }
+
+  function bindHistoria(el, pc, d, App) {
+    const back = el.querySelector('[data-hist-back]');
+    back.onchange = () => App.commit('Editar história', (c) => {
+      c.personagens.find((x) => x.id === pc.id).historia.backstory = back.value;
+    });
+    const notas = el.querySelector('[data-hist-notas]');
+    notas.onchange = () => App.commit('Editar anotações', (c) => {
+      c.personagens.find((x) => x.id === pc.id).anotacoes = notas.value;
+    });
+  }
+
+  // ===== Subtab: Aparência =====
+  // (Subtab "Aparência" removida — avatares agora são só iniciais.)
+
+  // ===== Impressão dedicada (§12/§20 — fallback de PDF) =====
+  function fichaImpressao(pc, d) {
+    const { esc } = U();
+    const raca = d.raca;
+    const cl = d.classePrimaria;
+    const magias = (D().magias || []);
+    const todasPericias = (D().pericias || []);
+    const NA = C().NOME_ATRIBUTO;
+    const fm = C().fmtMod;
+    const ATR = C().ATRIBUTOS;
+    // IDs → nomes (o wizard grava ids; a folha mostra nomes, como a aba História).
+    const antObj = pc.identidade.antecedente ? C().getAntecedente(pc.identidade.antecedente) : null;
+    const antNome = antObj ? U().nomeBi(antObj) : (pc.identidade.antecedente || '—');
+    const alinObj = (D().alinhamentos || []).find((al) => al.id === pc.identidade.alinhamento);
+    const alinNome = alinObj ? alinObj.nome : (pc.identidade.alinhamento || '—');
+
+    // Classe e nível por extenso (multiclasse)
+    const classeNivel = (pc.classes || []).map((e) => {
+      const c = C().getClasse(e.classe);
+      return (c ? c.nome : e.classe) + ' ' + (e.nivel || 1);
+    }).join(' / ') || '—';
+
+    // Perícias: TODAS listadas, marcando proficiência (como na ficha oficial)
+    const linhasPericia = todasPericias.map((p) => {
+      const prof = d.proficientes.includes(p.id);
+      const val = d.pericias[p.id];
+      return `<div class="pf-lin${prof ? ' pf-lin-prof' : ''}"><span class="pf-bola${prof ? ' on' : ''}"></span>`
+        + `<span class="pf-val">${val != null ? fm(val) : '—'}</span>`
+        + `<span class="pf-nome">${prof ? '<b>' + esc(p.nome) + '</b>' : esc(p.nome)} <em>(${p.atributo.toUpperCase()})</em></span></div>`;
+    }).join('');
+
+    // Salvaguardas: todas as seis, marcando proficiência
+    const linhasSave = ATR.map((a) => {
+      const prof = d.savesProf.includes(a);
+      return `<div class="pf-lin"><span class="pf-bola${prof ? ' on' : ''}"></span>`
+        + `<span class="pf-val">${fm(d.saves[a])}</span>`
+        + `<span class="pf-nome">${esc(NA[a])}</span></div>`;
+    }).join('');
+
+    // Blocos de atributo (valor grande + modificador)
+    const blocosAtr = ATR.map((a) => `
+      <div class="atr-bloco">
+        <div class="atr-nome">${esc(NA[a])}</div>
+        <div class="atr-mod">${fm(d.mods[a])}</div>
+        <div class="atr-val">${d.atributos[a]}</div>
+      </div>`).join('');
+
+    // Magias agrupadas por círculo (0 = truques, 1..9)
+    const idsVistos = new Set();
+    const todasMagias = [];
+    [...(pc.magias.conhecidas || []), ...(d.magiasBonus || [])].forEach((id) => {
+      if (idsVistos.has(id)) return;
+      idsVistos.add(id);
+      const m = magias.find((x) => x.id === id);
+      if (m) todasMagias.push(m);
+    });
+    let blocoMagias = '';
+    if (d.conjuracao && todasMagias.length) {
+      const porCirculo = {};
+      todasMagias.forEach((m) => { const nv = (m.circulo != null ? m.circulo : 0); (porCirculo[nv] = porCirculo[nv] || []).push(m); });
+      const slots = d.conjuracao.slots || [];
+      const circulos = Object.keys(porCirculo).map(Number).sort((a, b) => a - b);
+      blocoMagias = `
+        <div class="pf-secao pf-magias">
+          <div class="pf-secao-tit">Magias</div>
+          <div class="mg-cab">
+            <span><b>Habilidade-chave:</b> ${esc((NA[d.conjuracao.atributo] || d.conjuracao.atributo))}</span>
+            <span><b>CD do TR:</b> ${d.conjuracao.cd}</span>
+            <span><b>Bônus de ataque:</b> ${fm(d.conjuracao.ataque)}</span>
+          </div>
+          ${circulos.map((nv) => {
+            const nome = nv === 0 ? 'Truques' : `${nv}º Círculo`;
+            const tot = nv > 0 && slots[nv - 1] ? ` <span class="mg-slots">(${slots[nv - 1]} espaços)</span>` : '';
+            return `<div class="mg-circulo"><div class="mg-circulo-tit">${nome}${tot}</div>`
+              + porCirculo[nv].map((m) => `<div class="mg-item">${esc(m.nome)}</div>`).join('')
+              + `</div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    // História / personalidade
+    const h = pc.historia || {};
+    const linhaTexto = (rot, arr) => {
+      const v = Array.isArray(arr) ? (arr[0] || '') : (arr || '');
+      return v ? `<div class="pf-txt"><b>${rot}:</b> ${esc(v)}</div>` : '';
+    };
+
+    // Idiomas e proficiências
+    const idiomas = (pc.idiomas || []).join(', ');
+    const profExtras = [];
+    if (d.profExtras) {
+      if (d.profExtras.armaduras && d.profExtras.armaduras.length) profExtras.push('Armaduras: ' + d.profExtras.armaduras.join(', '));
+      if (d.profExtras.armas && d.profExtras.armas.length) profExtras.push('Armas: ' + d.profExtras.armas.join(', '));
+      if (d.profExtras.ferramentas && d.profExtras.ferramentas.length) profExtras.push('Ferramentas: ' + d.profExtras.ferramentas.join(', '));
+    }
+
+    // Moedas
+    const moedas = ['pl', 'po', 'pe', 'pp', 'pc'].map((m) => `${pc.moedas[m] || 0} ${m.toUpperCase()}`).join(' · ');
+
+    return `
+      <div class="print-ficha so-imprimir">
+
+        <!-- Cabeçalho -->
+        <div class="pf-cabecalho">
+          <div class="pf-nome-grande">
+            <div class="pf-rot">Nome do Personagem</div>
+            <div class="pf-nome-txt">${esc(pc.identidade.nome || 'Personagem')}</div>
+          </div>
+          <div class="pf-ident">
+            <div><span class="pf-rot">Classe e Nível</span><span class="pf-lin-val">${esc(classeNivel)}</span></div>
+            <div><span class="pf-rot">Raça</span><span class="pf-lin-val">${raca ? esc(raca.nome) : '—'}</span></div>
+            <div><span class="pf-rot">Antecedente</span><span class="pf-lin-val">${esc(antNome)}</span></div>
+            <div><span class="pf-rot">Tendência</span><span class="pf-lin-val">${esc(alinNome)}</span></div>
+            <div><span class="pf-rot">Jogador</span><span class="pf-lin-val">${esc(pc.identidade.jogador || '—')}</span></div>
+            <div><span class="pf-rot">Subclasse</span><span class="pf-lin-val">${d.subclassePrimaria ? esc(d.subclassePrimaria.nome) : '—'}</span></div>
+          </div>
+        </div>
+
+        <!-- Corpo em 3 colunas -->
+        <div class="pf-grade">
+
+          <!-- COLUNA 1: atributos, salvaguardas, perícias -->
+          <div class="pf-col pf-col1">
+            <div class="pf-atributos">${blocosAtr}</div>
+            <div class="pf-secao">
+              <div class="pf-secao-tit">Testes de Resistência</div>
+              ${linhasSave}
+            </div>
+            <div class="pf-secao">
+              <div class="pf-secao-tit">Perícias</div>
+              ${linhasPericia}
+            </div>
+            <div class="pf-passiva"><b>${d.percepcaoPassiva}</b> Sabedoria Passiva (Percepção)</div>
+          </div>
+
+          <!-- COLUNA 2: combate, equipamento -->
+          <div class="pf-col pf-col2">
+            <div class="pf-combate">
+              <div class="pf-cx"><div class="pf-cx-val">${d.ca}</div><div class="pf-cx-rot">Classe de Armadura</div></div>
+              <div class="pf-cx"><div class="pf-cx-val">${fm(d.iniciativa)}</div><div class="pf-cx-rot">Iniciativa</div></div>
+              <div class="pf-cx"><div class="pf-cx-val">${d.deslocamento}m</div><div class="pf-cx-rot">Deslocamento</div></div>
+              <div class="pf-cx"><div class="pf-cx-val">+${d.prof}</div><div class="pf-cx-rot">Proficiência</div></div>
+            </div>
+            <div class="pf-pv">
+              <div class="pf-pv-linha"><b>Pontos de Vida</b><span>${pc.pv.atual != null ? pc.pv.atual : d.pvMax} / ${d.pvMax}</span></div>
+              <div class="pf-pv-linha pf-pv-sub"><span>Dados de Vida</span><span>${(d.dadosVida || []).map((dv) => dv.total + dv.dado).join(', ') || '—'}</span></div>
+              <div class="pf-pv-linha pf-pv-sub"><span>Testes contra a Morte</span><span>${(() => { const tm = pc.testesMorte || { sucessos: 0, falhas: 0 }; const dot = (n) => '●●●◯◯◯'.slice(3 - Math.max(0, Math.min(3, n)), 6 - Math.max(0, Math.min(3, n))); return dot(tm.sucessos) + ' / ' + dot(tm.falhas); })()}</span></div>
+            </div>
+            ${d.resistencias && d.resistencias.length ? `<div class="pf-secao"><div class="pf-secao-tit">Resistências</div><div class="pf-txt">${d.resistencias.map(esc).join(', ')}</div></div>` : ''}
+            ${d.sentidos && d.sentidos.length ? `<div class="pf-secao"><div class="pf-secao-tit">Sentidos</div><div class="pf-txt">${d.sentidos.map(esc).join(', ')}</div></div>` : ''}
+            <div class="pf-secao">
+              <div class="pf-secao-tit">Equipamento</div>
+              <div class="pf-txt">${(pc.equipamento || []).map((i) => esc(i.nome) + (!ehLinhaPacote(i) && i.qtd > 1 ? ' ×' + i.qtd : '')).join(' · ') || '—'}</div>
+              <div class="pf-txt pf-moedas">${moedas}</div>
+            </div>
+          </div>
+
+          <!-- COLUNA 3: personalidade, história -->
+          <div class="pf-col pf-col3">
+            <div class="pf-secao">
+              <div class="pf-secao-tit">Personalidade</div>
+              ${linhaTexto('Traços', h.tracos)}
+              ${linhaTexto('Ideais', h.ideais)}
+              ${linhaTexto('Vínculos', h.vinculos)}
+              ${linhaTexto('Defeitos', h.defeitos)}
+              ${!(h.tracos || [])[0] && !(h.ideais || [])[0] && !(h.vinculos || [])[0] && !(h.defeitos || [])[0] ? '<div class="pf-txt pf-vazio">—</div>' : ''}
+            </div>
+            <div class="pf-secao">
+              <div class="pf-secao-tit">Idiomas e Proficiências</div>
+              <div class="pf-txt">${idiomas ? esc(idiomas) : ''}${idiomas && profExtras.length ? ' · ' : ''}${profExtras.map(esc).join(' · ') || (idiomas ? '' : '—')}</div>
+            </div>
+            ${h.backstory ? `<div class="pf-secao"><div class="pf-secao-tit">História</div><div class="pf-txt pf-historia">${esc(h.backstory)}</div></div>` : ''}
+          </div>
+        </div>
+
+        ${blocoMagias}
+
+        <p class="print-rodape">Gerado pelo Grimório · SRD 5.1 · CC-BY-4.0</p>
+      </div>`;
+  }
+
+  // ===== Tour de 20s (§5) =====
+  function tour(App) {
+    App.modal(`
+      <div class="modal-titulo"><h2>${icon('party')} Sua ficha está pronta!</h2></div>
+      <p>Um tour de 20 segundos:</p>
+      <p>${icon('d20')} <b>Rolar dados:</b> clique em qualquer perícia, salvaguarda ou ataque — Shift = vantagem, Alt = desvantagem. Tecla <kbd>R</kbd> rola qualquer expressão.</p>
+      <p>${icon('sparkle')} <b>Magias:</b> aba Magias — contadores de espaços, CD e detalhes de cada magia.</p>
+      <p>${icon('moon')} <b>Descansar:</b> na aba Combate, botões de descanso curto (cura com Dados de Vida) e longo (restaura tudo).</p>
+      <p>${icon('save')} <b>Guardar:</b> menu ${icon('gear')} → Exportar (JSON para backup) ou imprimir a ficha em PDF.</p>
+      <div class="linha" style="justify-content:flex-end"><button class="btn btn-primary" onclick="App.fecharModal()">Entendi, vamos jogar!</button></div>`);
+  }
+
+  // ===== Tela =====
+  g.DND.telas = g.DND.telas || {};
+  g.DND.telas.ficha = {
+    titulo: 'Ficha',
+    render(el, App) {
+      const { esc } = U();
+      const c = App.state.campanha;
+      const pc = pcOuVazio(App);
+      if (!pc) {
+        el.innerHTML = U().estadoVazio(icon('wizard'), 'Nenhum personagem ainda', 'Crie seu primeiro herói — o modo Guiado te leva pela mão.',
+          `<button class="btn btn-primary" onclick="App.navegar('criar')">${icon('plus')} Criar personagem</button>`);
+        return;
+      }
+      const d = C().derivar(pc);
+      const sub = App.state.params.sub || 'combate';
+      const subs = [['combate', icon('sword') + ' Combate'], ['magias', icon('sparkle') + ' Magias'], ['inventario', icon('backpack') + ' Inventário'], ['historia', icon('scroll') + ' História']];
+      el.innerHTML = `
+        <div class="linha nao-imprimir" style="justify-content:space-between;margin-bottom:12px">
+          <div class="linha">
+            ${g.DND.avatar.iniciais(pc.identidade.nome, 56)}
+            <div>
+              <h1 style="margin:0">${esc(pc.identidade.nome || 'Sem nome')}</h1>
+              <span style="color:var(--ink-dim);font-size:.88rem">${d.raca ? g.DND.icons.raca(d.raca.id) + ' ' + esc(d.raca.nome) : ''} ${d.classePrimaria ? g.DND.icons.classe(d.classePrimaria.id) + ' ' + esc(d.classePrimaria.nome) : ''} nv ${d.nivelTotal}</span>
+            </div>
+            ${c.personagens.length > 1 ? `<select id="troca-pc" aria-label="Trocar personagem">${c.personagens.map((p) => `<option value="${p.id}" ${p.id === pc.id ? 'selected' : ''}>${esc(p.identidade.nome || '(sem nome)')}</option>`).join('')}</select>` : ''}
+          </div>
+          <div class="linha">
+            <button class="btn btn-sm" onclick="window.print()">${icon('print')} Ficha em PDF</button>
+            <button class="btn btn-sm" onclick="App.abrirSaveHub()">${icon('save')} Salvar / Carregar</button>
+            <button class="btn btn-sm btn-danger" id="pc-apagar">${icon('trash',{label:'Apagar'})}</button>
+          </div>
+        </div>
+        <div class="linha nao-imprimir" style="margin-bottom:12px">
+          ${subs.map(([id, r]) => `<button class="btn btn-sm ${sub === id ? 'btn-primary' : ''}" onclick="App.navegar('ficha',{sub:'${id}'})">${r}</button>`).join('')}
+        </div>
+        <div id="ficha-corpo" class="nao-imprimir"></div>
+        ${fichaImpressao(pc, d)}`;
+      const corpo = el.querySelector('#ficha-corpo');
+      const mapa = {
+        combate: [subCombate, bindCombate], magias: [subMagias, bindMagias],
+        inventario: [subInventario, bindInventario], historia: [subHistoria, bindHistoria],
+      };
+      const [renderFn, bindFn] = mapa[sub] || mapa.combate;
+      corpo.innerHTML = renderFn(pc, d, App);
+      bindFn(corpo, pc, d, App);
+      const troca = el.querySelector('#troca-pc');
+      if (troca) troca.onchange = () => { App.state.pcAtualId = troca.value; App.renderConteudo(); };
+      el.querySelector('#pc-apagar').onclick = () => App.confirmar('Apagar personagem',
+        `Apagar "${pc.identidade.nome || 'sem nome'}" para sempre? Exporte antes se quiser backup.`, () => {
+          App.commit('Apagar personagem', (cc) => {
+            cc.personagens = cc.personagens.filter((p) => p.id !== pc.id);
+          });
+          App.state.pcAtualId = null;
+        }, 'Apagar');
+      if (App.state.params.tour) {
+        App.state.params.tour = false;
+        setTimeout(() => tour(App), 300);
+      }
+    },
+  };
+  g.DND.sheetUI = { dialogoDetalheSubclasse };
+})(typeof window !== 'undefined' ? window : globalThis);

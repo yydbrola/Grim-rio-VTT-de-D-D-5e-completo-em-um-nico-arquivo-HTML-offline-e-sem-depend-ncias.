@@ -1,0 +1,3 @@
+# Normaliza fins de linha para LF (o build concatena os fontes; consistência importa).
+* text=auto eol=lf
+*.png binary
