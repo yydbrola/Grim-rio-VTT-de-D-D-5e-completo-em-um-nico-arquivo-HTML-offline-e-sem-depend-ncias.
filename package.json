@@ -1,21 +1,33 @@
 {
   "name": "dnd-vtt",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Grimório — mesa virtual de D&D 5e completa em um único arquivo HTML offline, sem servidor e sem dependências. Um experimento de orquestração multi-modelo de IA.",
+  "main": "build.mjs",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.mjs",
+    "test": "node tests/harness.mjs && node tests/unit.mjs && node tests/audit-data.mjs && node tests/smoke-icons.mjs && node tests/smoke-nav.mjs && node tests/smoke-editors.mjs && node tests/smoke-features.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "dnd",
+    "d&d",
+    "5e",
+    "vtt",
+    "srd",
+    "tabletop",
+    "offline",
+    "single-file"
+  ],
+  "author": "Yvens Yan",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "fuse.js": "^6.6.2",
-    "jsdom": "^29.1.1",
     "lz-string": "^1.5.0"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
   }
 }
