@@ -2,6 +2,8 @@
 
 **Uma mesa virtual (VTT) de D&D 5e completa em um único arquivo HTML — offline, sem servidor e sem dependências.**
 
+> Construída como um experimento de **orquestração de múltiplos modelos de IA** — especificada, arquitetada e validada por mim, com o código gerado por diferentes modelos Claude conforme a etapa. Detalhes em [Como foi construído](#-como-foi-construído--orquestração-multi-modelo).
+
 Abra o `dist/index.html` com um duplo-clique e pronto: fichas, compêndio, mapas, combate e a campanha inteira funcionam **100% no navegador**, sem instalar nada e sem conexão. Tudo em **português do Brasil**.
 
 ---
@@ -32,7 +34,27 @@ Salvamento local automático, save/carregamento em um arquivo JSON (`grimorio-sa
 | Magias | 152 |
 | Perícias / Biomas de mapa | 18 / 7 |
 | Tamanho do app | ~1,3 MB (arquivo único, autocontido) |
-| Testes (Quality Gate) | 64 asserções + smokes, todos verdes |
+| Código-fonte modular | ~17.900 linhas (compiladas em 1 HTML) |
+| Testes | 64 asserções de Quality Gate + 7 suítes, todas verdes |
+
+## 🧠 Como foi construído — orquestração multi-modelo
+
+Este projeto é um experimento de **orquestração de agentes de IA**. Não foi digitado do zero no sentido tradicional — foi **especificado, delegado, validado e curado** por mim, usando modelos diferentes para etapas diferentes do processo.
+
+| Etapa | Modelo | Entregou |
+|---|---|---|
+| **PRD & Arquitetura** | Fable | Fluxo, regras de negócio, schema versionado, ordem de build modular fase-a-fase |
+| **Código estrutural** | Opus 4.8 | Matemática 5e (rolagem, atributos, CD), geração procedural de mapas (BSP, autômato celular, ruído), busca fuzzy (Fuse.js), grafo do roteiro |
+| **Design & conteúdo** | Sonnet 5 | Design system "Grimório Brutalista" (UI/UX) + redação de lore (monstros, magias, classes SRD, equipamento) |
+| **Texto em massa** | Haiku | Lore estendida do bestiário, tabelas de mundo, nomes, tavernas, rumores, clima, loot, ganchos |
+| **Refinamento visual** | Claude Design | Consistência dos tokens de design, ajustes de layout e responsividade |
+
+**Minha contribuição:**
+
+- **Arquitetura do sistema** — o que cada módulo faz, como se relacionam e a ordem de construção.
+- **Domínio de D&D 5e** — 12 classes, 32 subclasses, tabelas SRD exatas, sistema de rolagem determinístico (PRNG, sem `Math.random`).
+- **Direção visual** — o estilo brutalista (pergaminho + tinta sépia, cantos retos, sombras duras) foi decisão estética 100% minha.
+- **Quality Assurance** — 64 asserções de Quality Gate + 7 suítes de teste automatizadas; cada módulo testado, quebrado, corrigido e aprovado manualmente.
 
 ## Como usar
 

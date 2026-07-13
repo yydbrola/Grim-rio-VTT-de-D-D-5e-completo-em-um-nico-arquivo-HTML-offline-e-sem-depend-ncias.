@@ -650,6 +650,8 @@
   function renderLivre(el, App) {
     const { esc, campo } = U();
     const d = C().derivar(draft);
+    const clLv = draft.classes[0] ? C().getClasse(draft.classes[0].classe) : null;
+    const subsLv = clLv ? C().subclassesDe(clLv) : [];
     el.innerHTML = `
       <div class="grid-2">
         <div class="coluna">
@@ -660,6 +662,7 @@
               ${campo('Classe', `<select id="lv-classe"><option value="">—</option>${classesLista().map((c2) => `<option value="${c2.id}" ${draft.classes[0] && draft.classes[0].classe === c2.id ? 'selected' : ''}>${esc(c2.nome)}</option>`).join('')}</select>`)}
               ${campo('Nível', `<input type="number" id="lv-nivel" min="1" max="20" value="${draft.classes[0] ? draft.classes[0].nivel : 1}" style="width:80px">`)}
             </div>
+            ${subsLv.length ? `<div class="linha">${campo('Subclasse', `<select id="lv-subclasse"><option value="">— escolher —</option>${subsLv.map((sc) => `<option value="${sc.id}" ${draft.classes[0] && draft.classes[0].subclasse === sc.id ? 'selected' : ''}>${esc(sc.nome)}</option>`).join('')}</select>`, 'Disponível a partir do nível ' + (subsLv[0].nivelEscolha || 3) + '.')}</div>` : ''}
             <div class="linha">
               ${campo('Antecedente', `<select id="lv-ant"><option value="">—</option>${antecedentes().map((a) => `<option value="${a.id}" ${draft.identidade.antecedente === a.id ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select>`)}
               ${campo('Alinhamento', `<select id="lv-alin"><option value="">—</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>`)}
@@ -710,6 +713,12 @@
       rerender(App);
     });
     on('#lv-nivel', 'onchange', (e) => { if (draft.classes[0]) { draft.classes[0].nivel = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1)); rerender(App); } });
+    on('#lv-subclasse', 'onchange', (e) => {
+      if (!draft.classes[0]) return;
+      if (draft.classes[0].subclasse !== e.target.value) draft.escolhasSubclasse = {}; // troca de subclasse zera escolhas internas
+      draft.classes[0].subclasse = e.target.value || null;
+      rerender(App);
+    });
     on('#lv-ant', 'onchange', (e) => { draft.identidade.antecedente = e.target.value || null; });
     on('#lv-alin', 'onchange', (e) => { draft.identidade.alinhamento = e.target.value; });
     on('#lv-homebrew', 'onchange', (e) => { draft.homebrew = e.target.checked; });
