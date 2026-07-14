@@ -479,7 +479,7 @@
     const cl = classeDraft();
     if (!cl) return '<p class="estado-erro">Escolha uma classe antes.</p>';
     const eq = D().equipamento || {};
-    const modoEq = draft._modoEquip || null; // nenhum modo é obrigatório
+    const modoEq = draft._modoEquip || 'comprar'; // loja visível de cara; nada é adicionado sem clique (pacote é opt-in)
     const dCalc = C().derivar(draft);
     const mochila = (draft.equipamento || []);
     const armSel = (eq.armaduras || []).find((a) => a.id === draft.armadura.armaduraId) || null;

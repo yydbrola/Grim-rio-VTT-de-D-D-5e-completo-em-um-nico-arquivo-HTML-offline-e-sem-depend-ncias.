@@ -309,6 +309,7 @@ w.document.querySelector('[data-passo="4"]').click(); // tab Equipamento
 {
   const d0 = w.DND.wizard._getDraft();
   t('equipamento NÃO auto-preenche o pacote', (d0.equipamento || []).length === 0 && !d0._modoEquip);
+  t('loja visível por padrão (sem precisar de clique)', !!w.document.getElementById('eq-loja'));
   const btnComprar = w.document.getElementById('eq-comprar');
   t('modo Comprar existe', !!btnComprar);
   if (btnComprar) {
@@ -410,6 +411,39 @@ w.DND.wizard._reset();
     if (okBtn2) okBtn2.click();
     const salvo2 = App.state.campanha.personagens.find((p) => p.id === pcC.id);
     t('salvar grava as preparadas do dia', (salvo2.magias.preparadas || []).length === 4, 'prep=' + (salvo2.magias.preparadas || []).length);
+  }
+}
+
+// 17) BUG level-up + subclasse: o detalhe destrói o modal → deve REABRIR e o nível ser aplicado
+{
+  const pcM = w.DND.state.novoPersonagem();
+  pcM.classes = [{ classe: 'monge', nivel: 2, subclasse: null }];
+  pcM.racas = ['humano'];
+  pcM.identidade.nome = 'Monge Teste';
+  App.commit('seed monge', (c) => { c.personagens.push(pcM); });
+  App.state.pcAtualId = pcM.id;
+  App.navegar('ficha', { sub: 'combate' });
+  const btnLU = w.document.getElementById('btn-levelup');
+  t('ficha tem botão Subir de nível', !!btnLU);
+  if (btnLU) {
+    btnLU.click();
+    w.document.getElementById('lu-media').click(); // PV pela média
+    const subBtn = w.document.querySelector('[data-lu-sub="sombra-monge"]') || w.document.querySelector('[data-lu-sub]');
+    t('level-up nv3 do monge oferece subclasses', !!subBtn);
+    if (subBtn) {
+      const alvoSub = subBtn.dataset.luSub;
+      subBtn.click(); // abre o DETALHE (destrói o modal do level-up)
+      const conf = w.document.getElementById('det-confirmar');
+      t('detalhe da subclasse abriu', !!conf);
+      if (conf) conf.click(); // confirma → deve REABRIR o level-up com estado preservado
+      const res = w.document.getElementById('lu-sub-res');
+      t('modal do level-up REABRE com a subclasse marcada', !!(res && res.textContent.includes('escolhida')));
+      const okLU = w.document.getElementById('lu-ok');
+      t('PV escolhido sobreviveu à reabertura (Confirmar habilitado)', !!(okLU && !okLU.disabled));
+      if (okLU && !okLU.disabled) okLU.click();
+      const salvo = App.state.campanha.personagens.find((p) => p.id === pcM.id);
+      t('nível FOI atribuído (2→3) com a subclasse gravada', salvo.classes[0].nivel === 3 && salvo.classes[0].subclasse === alvoSub, `nv=${salvo.classes[0].nivel} sub=${salvo.classes[0].subclasse}`);
+    }
   }
 }
 

@@ -287,7 +287,10 @@
     const scAtual = pc.classes[0].subclasse ? C().getSubclasse(cl, pc.classes[0].subclasse) : null;
     const featsSub = scAtual ? (scAtual.features || []).filter((f) => f.nivel === nvNovo) : [];
     const mediapv = Math.floor(cl.dadoVida / 2) + 1;
-    App.modal(`
+    // Estado FORA do modal: o detalhe de subclasse abre outro App.modal (que destrói
+    // este) — ao confirmar/voltar, reabrimos o modal do level-up com tudo preservado.
+    const st = { pvGanho: null, subEscolhida: null, asi: {} };
+    const abrirModal = () => App.modal(`
       <div class="modal-titulo"><h2>${icon('arrowup')} Nível ${nvNovo} de ${esc(cl.nome)}</h2></div>
       <div class="card">
         <h3 style="margin-top:0">${icon('heart')} Pontos de vida <span class="badge" id="lu-st-pv">pendente</span></h3>
@@ -295,14 +298,14 @@
           <button class="btn" id="lu-media">Média: +${mediapv} ${C().fmtMod(d.mods.con)} CON</button>
           <button class="btn" id="lu-rolar">${icon('d20')} Rolar 1d${cl.dadoVida} ${C().fmtMod(d.mods.con)} CON</button>
         </div>
-        <p class="ajuda-inline" id="lu-pv-res">Escolha como ganhar PV neste nível.</p>
+        <p class="ajuda-inline" id="lu-pv-res">${st.pvGanho ? (st.pvGanho.modo === 'media' ? `PV pela média: +${st.pvGanho.valor} ${C().fmtMod(d.mods.con)} de CON.` : `🎲 Rolou ${st.pvGanho.valor} no d${cl.dadoVida} ${C().fmtMod(d.mods.con)} de CON.`) : 'Escolha como ganhar PV neste nível.'}</p>
       </div>
       ${ehAsi ? `
       <div class="card">
         <h3 style="margin-top:0">${icon('arrowup')} Melhoria de Atributo (ASI) <span class="badge" id="lu-st-asi">pendente</span></h3>
         <p class="ajuda-inline">+2 num atributo, ou +1 em dois (máx. 20). Talentos são a alternativa avançada — nesta versão, aplique como homebrew via overrides.</p>
         <div class="linha">
-          ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:4px">${a.toUpperCase()} <select data-lu-asi="${a}"><option>0</option><option>1</option><option>2</option></select></label>`).join('')}
+          ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:4px">${a.toUpperCase()} <select data-lu-asi="${a}">${[0, 1, 2].map((v) => `<option ${((st.asi[a] || 0) === v) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
         </div>
         <p class="ajuda-inline" id="lu-asi-res">Distribua exatamente 2 pontos.</p>
       </div>` : ''}
@@ -315,11 +318,11 @@
       <div class="card">
         <h3 style="margin-top:0">${icon('target')} Subclasse <span class="badge">nível ${nivelSub}+</span> <span class="badge" id="lu-st-sub">pendente</span></h3>
         <div class="coluna" style="gap:6px">${subs.map((sc) => `
-          <button class="btn" data-lu-sub="${sc.id}" style="text-align:left;display:block">
+          <button class="btn ${st.subEscolhida === sc.id ? 'btn-primary' : ''}" data-lu-sub="${sc.id}" style="text-align:left;display:block">
             <b>${esc(sc.nome)}</b>${sc.nomeOriginal ? ` <span class="ajuda-inline">(${esc(sc.nomeOriginal)})</span>` : ''}<br>
             <span class="ajuda-inline">${(sc.features || []).filter((f) => f.nivel <= nvNovo).map((f) => esc(f.nome)).join(' · ') || ''}</span>
           </button>`).join('')}</div>
-        <p class="ajuda-inline" id="lu-sub-res">Escolha uma subclasse para confirmar o nível.</p>
+        <p class="ajuda-inline" id="lu-sub-res">${st.subEscolhida ? '✓ ' + esc((subs.find((x) => x.id === st.subEscolhida) || {}).nome || '') + ' escolhida.' : 'Escolha uma subclasse para confirmar o nível.'}</p>
       </div>` : ''}
       <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap">
         <span class="ajuda-inline" id="lu-resumo"></span>
@@ -328,32 +331,32 @@
           <button class="btn btn-primary" id="lu-ok" disabled>Confirmar nível ${nvNovo}</button>
         </span>
       </div>`, (m) => {
-      let pvGanho = null;
-      let subEscolhida = null;
       const ok = m.querySelector('#lu-ok');
       const res = m.querySelector('#lu-pv-res');
       const setSt = (id, feito) => { const el2 = m.querySelector(id); if (el2) { el2.textContent = feito ? '✓ feito' : 'pendente'; el2.classList.toggle('badge-ok', !!feito); } };
+      const lerAsi = () => { const v2 = {}; m.querySelectorAll('[data-lu-asi]').forEach((sel) => { const v = parseInt(sel.value, 10); if (v) v2[sel.dataset.luAsi] = v; }); return v2; };
       const valida = () => {
         let asiOk = true;
         let asiVals = {};
         if (ehAsi) {
-          m.querySelectorAll('[data-lu-asi]').forEach((sel) => { const v = parseInt(sel.value, 10); if (v) asiVals[sel.dataset.luAsi] = v; });
+          asiVals = lerAsi();
+          st.asi = asiVals;
           const soma = Object.values(asiVals).reduce((s, v) => s + v, 0);
           asiOk = soma === 2;
           m.querySelector('#lu-asi-res').textContent = soma === 2 ? '✓ 2 pontos distribuídos.' : `Distribua exatamente 2 pontos (atual: ${soma}).`;
           setSt('#lu-st-asi', asiOk);
         }
-        const subOk = !pedirSub || subEscolhida != null;
-        setSt('#lu-st-pv', pvGanho != null);
+        const subOk = !pedirSub || st.subEscolhida != null;
+        setSt('#lu-st-pv', st.pvGanho != null);
         if (pedirSub) setSt('#lu-st-sub', subOk);
         // Resumo do que será aplicado
         const partes = [];
-        if (pvGanho != null) partes.push(`PV +${pvGanho.valor} ${C().fmtMod(d.mods.con)} CON`);
+        if (st.pvGanho != null) partes.push(`PV +${st.pvGanho.valor} ${C().fmtMod(d.mods.con)} CON`);
         if (ehAsi && asiOk) partes.push('ASI ' + Object.entries(asiVals).map(([a, v]) => `+${v} ${a.toUpperCase()}`).join(' '));
-        if (pedirSub && subEscolhida) { const sc = subs.find((x) => x.id === subEscolhida); if (sc) partes.push(sc.nome); }
+        if (pedirSub && st.subEscolhida) { const sc = subs.find((x) => x.id === st.subEscolhida); if (sc) partes.push(sc.nome); }
         const rs = m.querySelector('#lu-resumo');
         if (rs) rs.textContent = partes.length ? `Nível ${nvNovo} → ${partes.join(' · ')}` : '';
-        ok.disabled = !(pvGanho != null && asiOk && subOk);
+        ok.disabled = !(st.pvGanho != null && asiOk && subOk);
       };
       m.querySelectorAll('[data-lu-sub]').forEach((b) => {
         b.onclick = () => {
@@ -362,28 +365,25 @@
           // Abre o detalhe com Voltar/Confirmar (UX de seleção).
           g.DND.sheetUI.dialogoDetalheSubclasse(cl, sc, {
             nivelAtual: nvNovo,
-            jaSelecionada: subEscolhida === sc.id,
-            onConfirmar: (id) => {
-              subEscolhida = id;
-              m.querySelectorAll('[data-lu-sub]').forEach((x) => x.classList.toggle('btn-primary', x.dataset.luSub === id));
-              const sr = m.querySelector('#lu-sub-res');
-              if (sr) sr.textContent = '\u2713 ' + sc.nome + ' escolhida.';
-              valida();
-            },
+            jaSelecionada: st.subEscolhida === sc.id,
+            onConfirmar: (id) => { st.subEscolhida = id; abrirModal(); },
+            onVoltar: () => abrirModal(),
           });
         };
       });
-      m.querySelector('#lu-media').onclick = () => { pvGanho = { modo: 'media', valor: mediapv }; res.textContent = `PV pela média: +${mediapv} ${C().fmtMod(d.mods.con)} de CON.`; valida(); };
+      m.querySelector('#lu-media').onclick = () => { st.pvGanho = { modo: 'media', valor: mediapv }; res.textContent = `PV pela média: +${mediapv} ${C().fmtMod(d.mods.con)} de CON.`; valida(); };
       m.querySelector('#lu-rolar').onclick = () => {
         const r = g.DND.dice.roll('1d' + cl.dadoVida, {});
-        pvGanho = { modo: 'rolado', valor: r.total };
+        st.pvGanho = { modo: 'rolado', valor: r.total };
         res.textContent = `🎲 Rolou ${r.total} no d${cl.dadoVida} ${C().fmtMod(d.mods.con)} de CON.`;
         valida();
       };
       m.querySelectorAll('[data-lu-asi]').forEach((sel) => { sel.onchange = valida; });
+      valida(); // re-hidrata badges/resumo ao reabrir (após o detalhe de subclasse)
       ok.onclick = () => {
-        const asiVals = {};
-        if (ehAsi) m.querySelectorAll('[data-lu-asi]').forEach((sel) => { const v = parseInt(sel.value, 10); if (v) asiVals[sel.dataset.luAsi] = v; });
+        const asiVals = ehAsi ? lerAsi() : {};
+        const pvGanho = st.pvGanho;
+        const subEscolhida = st.subEscolhida;
         App.fecharModal();
         App.commit('Nível ' + nvNovo, (c) => {
           const p = c.personagens.find((x) => x.id === pc.id);
@@ -440,6 +440,7 @@
         }, 800);
       };
     });
+    abrirModal();
   }
 
   // ===== Gerenciar magias (F1): mesmo contrato do passo Magias do wizard,
