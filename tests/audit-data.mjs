@@ -13,7 +13,7 @@ function load(f) {
 }
 // vendor/lz-string primeiro: o bestiário estendido é armazenado comprimido (base64) e
 // descomprime no load via g.LZString — sem isso o array volta vazio (fallback) e a contagem falha.
-['vendor/lz-string.min.js','data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.spells.extra.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f))).forEach(load);
+['vendor/lz-string.min.js','data/srd.classes.js','data/srd.classes.extra.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.spells.extra.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f))).forEach(load);
 const D = vm.runInContext('globalThis.DND_DATA', ctx);
 
 let fails = 0;
@@ -34,6 +34,24 @@ for (const [id, c] of Object.entries(cls)) {
   }
 }
 check('guerreiro asiNiveis = [4,6,8,12,14,16,19]', JSON.stringify(cls.guerreiro?.asiNiveis) === '[4,6,8,12,14,16,19]');
+
+// SUBCLASSES COMPLETAS (srd.classes.extra.js): 105 no total, elenco cheio por classe
+const totSub = Object.values(cls).reduce((s, c) => s + (c.subclasses || []).length, 0);
+check('105 subclasses no total', totSub === 105, totSub);
+for (const [id, c] of Object.entries(cls)) {
+  const subs = c.subclasses || [];
+  check(`classe ${id}: ≥7 subclasses`, subs.length >= 7, subs.length);
+  const subIds = new Set();
+  let subRuim = null;
+  for (const s of subs) {
+    if (subIds.has(s.id)) { subRuim = 'id duplicado: ' + s.id; break; }
+    subIds.add(s.id);
+    if (!(s.nome && s.nomeOriginal && s.descricao && s.tags && Array.isArray(s.features) && s.features.length >= 3 && s.nivelEscolha >= 1)) { subRuim = s.id + ' incompleto'; break; }
+  }
+  check(`classe ${id}: subclasses íntegras (ids únicos, features≥3, tags)`, subRuim === null, subRuim || '');
+}
+const mb = (cls.guerreiro?.subclasses || []).find((s) => s.id === 'mestre-batalha');
+check('Mestre de Batalha tem ≥8 manobras (opcoesInternas)', !!(mb && mb.opcoesInternas && (mb.opcoesInternas.opcoes || []).length >= 8), mb ? (mb.opcoesInternas?.opcoes || []).length : 'ausente');
 check('ladino asiNiveis = [4,8,10,12,16,19]', JSON.stringify(cls.ladino?.asiNiveis) === '[4,8,10,12,16,19]');
 check('18 perícias', (D.pericias || []).length === 18);
 

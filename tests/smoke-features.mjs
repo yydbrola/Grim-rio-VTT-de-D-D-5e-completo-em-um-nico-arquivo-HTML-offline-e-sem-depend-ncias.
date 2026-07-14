@@ -299,5 +299,46 @@ if (wzCorpo) {
 }
 w.DND.wizard._reset();
 
+// 14) Equipamento-loja: pacote NÃO auto-preenche; ouro manual; compra debita e entra na mochila
+w.DND.wizard._reset();
+App.navegar('criar');
+w.document.querySelector('[data-raca="humano"]').click();
+w.document.querySelector('[data-passo="1"]').click();
+w.document.querySelector('[data-classe="guerreiro"]').click();
+w.document.querySelector('[data-passo="4"]').click(); // tab Equipamento
+{
+  const d0 = w.DND.wizard._getDraft();
+  t('equipamento NÃO auto-preenche o pacote', (d0.equipamento || []).length === 0 && !d0._modoEquip);
+  const btnComprar = w.document.getElementById('eq-comprar');
+  t('modo Comprar existe', !!btnComprar);
+  if (btnComprar) {
+    btnComprar.click();
+    const ouroIn = w.document.getElementById('eq-ouro-in');
+    t('ouro é editável (input manual)', !!ouroIn);
+    if (ouroIn) {
+      ouroIn.value = '50';
+      ouroIn.dispatchEvent(new w.Event('change'));
+      t('ouro manual grava no draft', w.DND.wizard._getDraft().moedas.po === 50);
+    }
+    // compra uma clava (1 pp) — deve debitar e entrar na mochila
+    const comprarClava = w.document.querySelector('[data-comprar="clava"]');
+    t('loja lista itens compráveis', !!comprarClava);
+    if (comprarClava) {
+      comprarClava.click();
+      const d1 = w.DND.wizard._getDraft();
+      const naMochila = (d1.equipamento || []).some((i) => i.nome === 'Clava');
+      const saldo = (d1.moedas.po || 0) * 100 + (d1.moedas.pp || 0) * 10 + (d1.moedas.pc || 0);
+      t('compra entra na mochila e debita o preço', naMochila && saldo === 4990, `saldo=${saldo}`);
+    }
+  }
+  // agora o pacote: clicar preenche
+  const btnPacote = w.document.getElementById('eq-pacote');
+  if (btnPacote) {
+    btnPacote.click();
+    t('clicar no Pacote preenche o kit da classe', (w.DND.wizard._getDraft().equipamento || []).some((i) => i.pacote));
+  }
+}
+w.DND.wizard._reset();
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

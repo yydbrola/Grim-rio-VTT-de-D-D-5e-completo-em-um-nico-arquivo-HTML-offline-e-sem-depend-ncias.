@@ -17,6 +17,8 @@
   let magiaFoco = null;   // magia em exibição no painel de detalhe do passo Magias
   let magiaBusca = '';    // filtro de texto do passo Magias
   let magiaCirc = null;   // filtro de círculo (null = todos)
+  let lojaCat = 'armas';  // categoria ativa da loja de equipamento
+  let lojaBusca = '';     // filtro de texto da loja
 
   const PASSOS = [
     { id: 'raca', rotulo: 'Raça' },
@@ -258,7 +260,10 @@
           };
         });
       } else {
-        sub.innerHTML = `<p class="ajuda-inline">A subclasse (${subs.length ? U().esc(subs.map((x) => x.nome).join(' / ')) : '—'}) é escolhida no nível ${nivelSub}.</p>`;
+        sub.innerHTML = subs.length
+          ? `<p style="margin:8px 0 4px"><b>Subclasses</b> <span class="badge">escolha no nível ${nivelSub}</span></p>
+             <p class="ajuda-inline">No nível ${nivelSub} você escolhe entre: ${subs.map((x) => `<span class="badge">${U().esc(x.nome)}</span>`).join(' ')}</p>`
+          : `<p class="ajuda-inline">Esta classe não possui subclasses cadastradas.</p>`;
       }
     }
   }
@@ -434,35 +439,105 @@
     });
   }
 
+  // ---- Equipamento: helpers de preço (1 po = 10 pp = 100 pc) ----
+  function precoEmPC(preco) {
+    const m = /^([\d.,]+)\s*(po|pp|pc)/i.exec(String(preco || '').trim());
+    if (!m) return 0;
+    const v = parseFloat(m[1].replace(',', '.'));
+    return Math.round(v * (m[2].toLowerCase() === 'po' ? 100 : m[2].toLowerCase() === 'pp' ? 10 : 1));
+  }
+  function saldoPC() { const mo = draft.moedas || {}; return (mo.po || 0) * 100 + (mo.pp || 0) * 10 + (mo.pc || 0); }
+  function gravarSaldoPC(pc) {
+    draft.moedas.po = Math.floor(pc / 100);
+    draft.moedas.pp = Math.floor((pc % 100) / 10);
+    draft.moedas.pc = pc % 10;
+  }
+  function fmtPreco(pcTotal) {
+    const po = Math.floor(pcTotal / 100), pp = Math.floor((pcTotal % 100) / 10), pc = pcTotal % 10;
+    return [po ? po + ' po' : '', pp ? pp + ' pp' : '', pc ? pc + ' pc' : ''].filter(Boolean).join(' ') || '0 po';
+  }
+  // Catálogo da loja por categoria → itens uniformes {id, nome, stat, preco, tipoLoja}
+  function itensLoja() {
+    const eq = D().equipamento || {};
+    const { esc } = U();
+    if (lojaCat === 'armas') return (eq.armas || []).map((a) => ({ id: a.id, nome: a.nome, preco: a.preco, stat: `${a.dano || '—'} ${a.tipoDano || ''} · ${a.categoria}${(a.propriedades || []).length ? ' · ' + a.propriedades.join(', ') : ''}`, tipoLoja: 'arma' }));
+    if (lojaCat === 'armaduras') return (eq.armaduras || []).map((a) => ({ id: a.id, nome: a.nome, preco: a.preco, stat: `CA ${a.caBase}${a.somaDes ? ' + DES' + (a.maxDes ? ' (máx ' + a.maxDes + ')' : '') : ''} · ${a.tipo}${a.furtividadeDesv ? ' · furtividade c/ desv.' : ''}`, tipoLoja: 'armadura' }));
+    if (lojaCat === 'pacotes') return (eq.pacotes || []).map((p) => ({ id: p.id || p.nome, nome: p.nome, preco: p.preco, stat: (p.itens || []).slice(0, 4).join(', ') + ((p.itens || []).length > 4 ? '…' : ''), tipoLoja: 'pacote', itens: p.itens }));
+    return (eq.itensGerais || []).map((i) => ({ id: i.id, nome: i.nome, preco: i.preco, stat: (i.notas || '').slice(0, 70), tipoLoja: 'item' }));
+  }
+  function itemLojaHtml(it) {
+    const { esc } = U();
+    return `<div class="wz-loja-item"><div style="flex:1;min-width:0"><b>${esc(it.nome)}</b><span class="wz-item-sub">${esc(it.stat || '')}</span></div><span class="badge">${esc(it.preco || '—')}</span><button class="btn btn-sm" data-comprar="${esc(String(it.id))}" title="Comprar">${icon('plus', { label: 'Comprar ' + it.nome })}</button></div>`;
+  }
+  function lojaFiltrada() {
+    const q = lojaBusca.trim().toLowerCase();
+    return itensLoja().filter((i) => !q || i.nome.toLowerCase().includes(q));
+  }
+
   function passoEquipamento(App) {
     const { esc, tip } = U();
     const cl = classeDraft();
     if (!cl) return '<p class="estado-erro">Escolha uma classe antes.</p>';
     const eq = D().equipamento || {};
-    const modoEq = draft._modoEquip || 'pacote';
+    const modoEq = draft._modoEquip || null; // nenhum modo é obrigatório
     const dCalc = C().derivar(draft);
+    const mochila = (draft.equipamento || []);
+    const armSel = (eq.armaduras || []).find((a) => a.id === draft.armadura.armaduraId) || null;
+    const forFinal = dCalc.atributos ? dCalc.atributos.for : 10;
+    const cats = [['armas', 'Armas'], ['armaduras', 'Armaduras'], ['aventura', 'Aventura'], ['pacotes', 'Pacotes']];
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Todo aventureiro começa equipado. Escolha um dos dois caminhos: ${tip('O pacote é a escolha padrão; comprar dá liberdade, mas exige conhecer os preços.')}</p>
+      <p class="ajuda-inline" style="margin-bottom:12px">Todo aventureiro começa equipado — pelo kit pronto da classe ou comprando item a item. ${tip('O pacote é rápido e equilibrado; a loja dá controle total. Você também pode anotar itens próprios na mochila.')}</p>
       <div class="grid-2" style="margin-bottom:4px">
         <button class="opcao-cartao" aria-pressed="${modoEq === 'pacote'}" id="eq-pacote" style="margin-bottom:0">
-          <b>${icon('chest')} Pacote da classe</b> <span class="badge badge-acento">recomendado</span>
-          <br><span class="ajuda-inline">Rápido e equilibrado — o kit pronto de ${esc(cl.nome)} entra direto no inventário.</span>
+          <b>${icon('chest')} Pacote da classe</b>
+          <br><span class="ajuda-inline">O kit pronto de ${esc(cl.nome)} entra direto na mochila.</span>
         </button>
-        <button class="opcao-cartao" aria-pressed="${modoEq === 'ouro'}" id="eq-ouro" style="margin-bottom:0">
-          <b>${icon('coin')} Ouro inicial</b> <span class="badge">${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '—')}</span>
-          <br><span class="ajuda-inline">Role o ouro e compre item a item depois, na aba Inventário da ficha.</span>
+        <button class="opcao-cartao" aria-pressed="${modoEq === 'comprar'}" id="eq-comprar" style="margin-bottom:0">
+          <b>${icon('coin')} Comprar itens</b> <span class="badge">${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '—')}</span>
+          <br><span class="ajuda-inline">Defina (ou role) o ouro inicial e monte seu equipamento na loja.</span>
         </button>
       </div>
       ${modoEq === 'pacote' ? `
         <div class="card"><h3>O que vem no pacote — ${esc(cl.nome)}</h3>
           <ul>${((cl.equipInicial && cl.equipInicial.opcoes) || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
           <p class="ajuda-inline">Linhas com (a)/(b) são opções — ajuste qual ficou depois, na aba Inventário.</p>
-        </div>` : `
-        <div class="card"><h3>Ouro inicial</h3>
-          <div class="linha"><button class="btn" id="rolar-ouro">${icon('d20')} Rolar ${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '5d4 × 10 po')}</button>
-          <b id="ouro-res">${draft.moedas.po ? draft.moedas.po + ' po' : ''}</b></div>
-          <p class="ajuda-inline">Compre itens na aba Inventário depois — armaduras: ${(eq.armaduras || []).slice(0, 4).map((a) => esc(a.nome)).join(', ')}…</p>
-        </div>`}
+        </div>` : ''}
+      ${modoEq === 'comprar' ? `
+        <div class="card">
+          <div class="linha" style="align-items:center">
+            <label class="linha" style="gap:6px;align-items:center"><b>Ouro:</b>
+              <input type="number" id="eq-ouro-in" min="0" value="${draft.moedas.po || 0}" style="width:110px" aria-label="Ouro em peças de ouro"> po
+            </label>
+            <button class="btn btn-sm" id="rolar-ouro">${icon('d20')} Rolar ${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '5d4 × 10 po')}</button>
+            <span class="badge badge-acento">saldo: ${fmtPreco(saldoPC())}</span>
+          </div>
+        </div>
+        <div class="wz-master" style="margin-top:8px">
+          <div class="wz-mg-esq" style="min-width:0">
+            <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:6px">
+            <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+              ${cats.map(([id, r]) => `<button class="btn btn-sm ${lojaCat === id ? 'btn-primary' : ''}" data-lojacat="${id}">${r}</button>`).join('')}
+            </div>
+            <div class="wz-mg-listawrap"><div class="wz-lista wz-loja" id="eq-loja">
+              ${lojaFiltrada().map(itemLojaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
+            </div></div>
+          </div>
+          <div class="wz-detalhe">
+            <div class="card">
+              <h3>${icon('backpack')} Mochila <span class="badge">${mochila.reduce((s, i) => s + (i.qtd || 1), 0)} itens</span></h3>
+              ${mochila.length ? mochila.map((i, idx) => `
+                <div class="wz-loja-item">
+                  <div style="flex:1;min-width:0"><b>${esc(i.nome)}</b>${i.pacote ? ' <span class="badge">pacote</span>' : ''}${i.custom ? ' <span class="badge">seu</span>' : ''}</div>
+                  ${!i.pacote ? `<button class="btn btn-sm" data-eq-menos="${idx}" aria-label="Diminuir">−</button><span>×${i.qtd || 1}</span><button class="btn btn-sm" data-eq-mais="${idx}" aria-label="Aumentar">+</button>` : ''}
+                  <button class="btn btn-sm btn-ghost" data-eq-remover="${idx}" aria-label="Remover">${icon('trash', { label: 'Remover' })}</button>
+                </div>`).join('') : '<p class="ajuda-inline">Vazia — compre na loja ao lado ou adicione um item seu.</p>'}
+              <div class="linha" style="margin-top:8px">
+                <input type="text" id="eq-cust-nome" placeholder="Item próprio (ex.: mapa da vila)" style="flex:1;min-width:140px" aria-label="Item personalizado">
+                <button class="btn btn-sm" id="eq-cust-add">${icon('plus')} Adicionar</button>
+              </div>
+            </div>
+          </div>
+        </div>` : ''}
       <div class="card" style="margin-top:12px">
         <h3>Armadura equipada <span class="badge badge-acento">CA resultante: ${dCalc.ca}</span> ${tip('A armadura define sua CA. Sem armadura: 10 + DES (bárbaro e monge têm cálculos próprios).')}</h3>
         <div class="linha">
@@ -472,34 +547,104 @@
           </select>
           <label class="linha" style="gap:6px"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo (+2)</label>
         </div>
-        <p class="ajuda-inline" style="margin-top:6px">A CA acima recalcula na hora ao trocar a armadura ou o escudo.</p>
+        ${armSel ? `
+        <p style="margin:8px 0 0">
+          <span class="badge">${esc(armSel.tipo)}</span>
+          <span class="badge">CA base ${armSel.caBase}${armSel.somaDes ? ' + DES' + (armSel.maxDes ? ' (máx +' + armSel.maxDes + ')' : '') : ' (DES não soma)'}</span>
+          ${armSel.forcaMin ? `<span class="badge ${forFinal < armSel.forcaMin ? 'badge-err' : ''}">exige FOR ${armSel.forcaMin}${forFinal < armSel.forcaMin ? ' — você tem ' + forFinal + '!' : ''}</span>` : ''}
+          ${armSel.furtividadeDesv ? '<span class="badge badge-err">desvantagem em Furtividade</span>' : '<span class="badge badge-ok">não atrapalha Furtividade</span>'}
+          <span class="badge">${armSel.peso} kg</span>
+          <span class="badge">${esc(armSel.preco || '')}</span>
+        </p>
+        <p class="ajuda-inline" style="margin-top:4px">${armSel.tipo === 'leve' ? 'Leve: some toda a sua DES — ideal para ágeis e furtivos.' : armSel.tipo === 'media' ? 'Média: soma DES até +2 — equilíbrio entre proteção e mobilidade.' : 'Pesada: CA fixa e alta, ignora DES — o tanque clássico.'}</p>` : `
+        <p class="ajuda-inline" style="margin-top:6px">Sem armadura: CA 10 + modificador de DES. Leves somam toda a DES; médias até +2; pesadas têm CA fixa (e as maiores exigem Força mínima).</p>`}
       </div>`;
   }
   function bindEquipamento(el, App) {
     const cl = classeDraft();
-    const setModo = (m) => { draft._modoEquip = m; rerender(App); };
+    if (!cl) return;
+    // Modos: NENHUM é obrigatório — o pacote só entra quando clicado.
     const bp = el.querySelector('#eq-pacote');
     if (bp) bp.onclick = () => {
-      setModoEquipPacote();
-      setModo('pacote');
-    };
-    const bo = el.querySelector('#eq-ouro');
-    if (bo) bo.onclick = () => setModo('ouro');
-    function setModoEquipPacote() {
-      // pacote:true — linhas de equipInicial são descrições de pacote ("(a) X ou (b) Y"), não itens contáveis.
+      draft._modoEquip = 'pacote';
+      // pacote:true — linhas de equipInicial são descrições ("(a) X ou (b) Y"), não itens contáveis.
       draft.equipamento = ((cl.equipInicial && cl.equipInicial.opcoes) || []).map((o) => ({ nome: o, qtd: 1, pacote: true }));
-    }
-    if (draft._modoEquip !== 'ouro' && !draft.equipamento.length && cl) setModoEquipPacote();
+      rerender(App);
+    };
+    const bc = el.querySelector('#eq-comprar');
+    if (bc) bc.onclick = () => {
+      draft._modoEquip = 'comprar';
+      draft.equipamento = (draft.equipamento || []).filter((i) => !i.pacote); // sai o kit, ficam compras/itens seus
+      rerender(App);
+    };
+    // Ouro EDITÁVEL (grava direto; o saldo exibido atualiza no próximo rerender/compra)
+    const ouroIn = el.querySelector('#eq-ouro-in');
+    if (ouroIn) ouroIn.onchange = () => { draft.moedas.po = Math.max(0, parseInt(ouroIn.value, 10) || 0); draft.moedas.pp = 0; draft.moedas.pc = 0; rerender(App); };
     const ro = el.querySelector('#rolar-ouro');
     if (ro) ro.onclick = () => {
       const expr = ((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '5d4').match(/(\d+d\d+)/);
       const mult = /×\s*10|x\s*10/.test((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '') ? 10 : 1;
       const r = g.DND.dice.roll(expr ? expr[1] : '5d4', {});
-      draft.moedas.po = r.total * mult;
-      draft.equipamento = [];
+      draft.moedas.po = r.total * mult; draft.moedas.pp = 0; draft.moedas.pc = 0;
       App.toast(`${icon('d20')} Ouro inicial: ${draft.moedas.po} po`, 'dado');
       rerender(App);
     };
+    // Loja: chips + busca (repaint só da lista) + compra com débito
+    el.querySelectorAll('[data-lojacat]').forEach((b) => { b.onclick = () => { lojaCat = b.dataset.lojacat; rerender(App); }; });
+    const busca = el.querySelector('#eq-busca');
+    const lojaEl = () => el.querySelector('#eq-loja');
+    const pintarLoja = () => { const L = lojaEl(); if (L) { L.innerHTML = lojaFiltrada().map(itemLojaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'; ligarCompra(); } };
+    function ligarCompra() {
+      el.querySelectorAll('[data-comprar]').forEach((b) => {
+        b.onclick = () => {
+          const it = itensLoja().find((x) => String(x.id) === b.dataset.comprar);
+          if (!it) return;
+          const custo = precoEmPC(it.preco);
+          if (custo > saldoPC()) { App.toast(`Ouro insuficiente: ${it.nome} custa ${it.preco}.`, 'erro'); return; }
+          gravarSaldoPC(saldoPC() - custo);
+          draft.equipamento = draft.equipamento || [];
+          const ja = draft.equipamento.find((x) => x.nome === it.nome && !x.pacote);
+          if (ja) ja.qtd = (ja.qtd || 1) + 1;
+          else draft.equipamento.push({ nome: it.nome, qtd: 1, preco: it.preco || null });
+          if (it.tipoLoja === 'armadura') draft.armadura.armaduraId = it.id; // comprou → equipa
+          rerender(App);
+        };
+      });
+    }
+    if (busca) busca.oninput = U().debounce(() => { lojaBusca = busca.value; pintarLoja(); }, 120);
+    ligarCompra();
+    // Mochila: qtd ± (reembolsa/re-debita quando o item tem preço), remover, item personalizado
+    const ajusta = (idx, delta) => {
+      const i = (draft.equipamento || [])[idx];
+      if (!i) return;
+      const unit = precoEmPC(i.preco);
+      if (delta > 0 && unit > saldoPC()) { App.toast('Ouro insuficiente para mais um.', 'erro'); return; }
+      i.qtd = (i.qtd || 1) + delta;
+      if (unit) gravarSaldoPC(saldoPC() - delta * unit);
+      if (i.qtd <= 0) draft.equipamento.splice(idx, 1);
+      rerender(App);
+    };
+    el.querySelectorAll('[data-eq-mais]').forEach((b) => { b.onclick = () => ajusta(parseInt(b.dataset.eqMais, 10), 1); });
+    el.querySelectorAll('[data-eq-menos]').forEach((b) => { b.onclick = () => ajusta(parseInt(b.dataset.eqMenos, 10), -1); });
+    el.querySelectorAll('[data-eq-remover]').forEach((b) => {
+      b.onclick = () => {
+        const idx = parseInt(b.dataset.eqRemover, 10);
+        const i = (draft.equipamento || [])[idx];
+        if (i && i.preco) gravarSaldoPC(saldoPC() + precoEmPC(i.preco) * (i.qtd || 1)); // reembolso total
+        draft.equipamento.splice(idx, 1);
+        rerender(App);
+      };
+    });
+    const custAdd = el.querySelector('#eq-cust-add');
+    if (custAdd) custAdd.onclick = () => {
+      const inp = el.querySelector('#eq-cust-nome');
+      const nome = (inp && inp.value || '').trim();
+      if (!nome) { App.toast('Dê um nome ao item.', 'erro'); return; }
+      draft.equipamento = draft.equipamento || [];
+      draft.equipamento.push({ nome: nome, qtd: 1, custom: true });
+      rerender(App);
+    };
+    // Armadura equipada
     const arm = el.querySelector('#eq-arm');
     if (arm) arm.onchange = () => { draft.armadura.armaduraId = arm.value || null; rerender(App); };
     const esc2 = el.querySelector('#eq-escudo');
@@ -555,7 +700,7 @@
       <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
         <input type="search" id="wz-mg-busca" value="${esc(magiaBusca)}" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:200px">
         <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">truques ${truquesSel.length}/${cj.truques || 0}</span>
-        <span class="badge">magias ${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''}</span>
+        <span class="badge ${limiteConhecidas != null && magiasSel.length >= limiteConhecidas ? 'badge-ok' : ''}">magias ${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''}</span>
         ${cj.preparada ? `<span class="badge">prepare ${cj.preparadasMax}/dia</span>` : ''}
         ${tip(cj.preparada ? 'Sua classe PREPARA magias: escolha aqui as que conhece/tem acesso; a cada descanso longo você marca as preparadas do dia na ficha (' + cj.preparadasMax + ' por vez). CD e bônus de ataque ficam na ficha.' : 'Sua classe CONHECE um repertório fixo: ' + (limiteConhecidas || '—') + ' magias + ' + (cj.truques || 0) + ' truques neste nível. CD e bônus de ataque ficam na ficha.')}
       </div>

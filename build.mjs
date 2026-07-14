@@ -24,6 +24,7 @@ const JS_FILES = [
   'src/core/icons.js',
   'src/core/entidades.js',
   'data/srd.classes.js',
+  'data/srd.classes.extra.js',
   'data/srd.races.js',
   'data/srd.backgrounds.js',
   'data/srd.spells.js',
