@@ -881,7 +881,8 @@
       conjuracao: {
         atributo: 'int', progressao: 'completa', preparada: true, inicioNivel: 1,
         truquesConhecidos: [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
-        magiasConhecidas: null,
+        // Grimório: 6 magias no nv1 + 2 por nível ganho (6+2×(nv−1)) — o limite do que o mago "conhece".
+        magiasConhecidas: [6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44],
         formulaPreparadas: 'mod+nivel',
         notaGrimorio: 'O mago prepara magias a partir do seu grimório: começa com 6 magias de 1º círculo e copia 2 novas a cada nível de mago (além de magias encontradas no mundo).'
       },

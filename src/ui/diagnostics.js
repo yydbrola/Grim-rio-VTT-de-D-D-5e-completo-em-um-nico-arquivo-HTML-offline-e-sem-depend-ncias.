@@ -639,6 +639,23 @@
       return true;
     });
 
+    // ---- Limites de magia por classe/nível (3 modelos) ----
+    add('Magias: grimório do mago (6+2/nível) e preparadasMax do clérigo travam', () => {
+      const mago = g.DND_DATA.classes && g.DND_DATA.classes.mago;
+      if (!mago || !mago.conjuracao || !Array.isArray(mago.conjuracao.magiasConhecidas)) return 'grimório do mago sem tabela';
+      for (let i = 0; i < 20; i++) if (mago.conjuracao.magiasConhecidas[i] !== 6 + 2 * i) return `grimório nv${i + 1} = ${mago.conjuracao.magiasConhecidas[i]}, esperado ${6 + 2 * i}`;
+      const S2 = g.DND.state, C2 = g.DND.calc;
+      const pcM = S2.novoPersonagem(); pcM.racas = ['humano']; pcM.classes = [{ classe: 'mago', nivel: 3, subclasse: 'evocacao' }];
+      const dM = C2.derivar(pcM);
+      if (!dM.conjuracao || dM.conjuracao.conhecidasMax !== 10) return 'mago nv3: conhecidasMax=' + (dM.conjuracao && dM.conjuracao.conhecidasMax) + ', esperado 10';
+      const pcC = S2.novoPersonagem(); pcC.racas = ['humano']; pcC.classes = [{ classe: 'clerigo', nivel: 3, subclasse: 'vida' }];
+      pcC.atributos.sab = 16; // mod +3 → prepara 3+3=6
+      const dC = C2.derivar(pcC);
+      if (!dC.conjuracao || dC.conjuracao.conhecidasMax != null) return 'clérigo deveria ser preparado puro (conhecidasMax null)';
+      if (dC.conjuracao.preparadasMax !== 6) return 'clérigo SAB16 nv3: preparadasMax=' + dC.conjuracao.preparadasMax + ', esperado 6';
+      return true;
+    });
+
     // ---- Sprites tratados (arte): usa <image> quando há, senão cai no medalhão ----
     add('Sprites: <image> quando há spriteId, senão medalhão; spriteRetratoPC resolve', () => {
       if (!g.DND_DATA || !g.DND_DATA.spriteURI) return 'registro de sprites ausente';

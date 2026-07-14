@@ -378,5 +378,40 @@ w.DND.wizard._reset();
   }
 }
 
+// 16) Preparado puro (clérigo): gerenciador escolhe PREPARADAS com trava no limite real
+{
+  const pcC = w.DND.state.novoPersonagem();
+  pcC.classes = [{ classe: 'clerigo', nivel: 1, subclasse: 'vida' }];
+  pcC.racas = ['humano'];
+  pcC.atributos.sab = 16; // mod +3 → prepara 3+1=4 no nv1
+  pcC.identidade.nome = 'Clériga Teste';
+  App.commit('seed clerigo', (c) => { c.personagens.push(pcC); });
+  App.state.pcAtualId = pcC.id;
+  App.navegar('ficha', { sub: 'magias' });
+  const fichaTxt = w.document.getElementById('conteudo').textContent;
+  t('ficha do preparado lista a classe toda (Curar Ferimentos visível sem escolher)', fichaTxt.includes('Curar Ferimentos'));
+  const btnG2 = w.document.getElementById('btn-gerenciar-magias');
+  if (btnG2) {
+    btnG2.click();
+    const badges2 = w.document.getElementById('gm-badges');
+    t('gerenciador do clérigo mostra badge de PREPARADAS com limite', !!(badges2 && /preparadas 0\/4/.test(badges2.textContent)));
+    // marca 4 magias de círculo>0 (limite = 4); a 5ª trava
+    const itens2 = () => Array.from(w.document.querySelectorAll('[data-gm-foco]')).filter((b) => b.textContent.includes('círculo'));
+    for (let i = 0; i < 5; i++) {
+      const its = itens2();
+      if (!its[i]) break;
+      its[i].click();
+      const tg = w.document.querySelector('[data-gm-toggle]');
+      if (tg) tg.click();
+    }
+    const marcadas2 = () => Array.from(w.document.querySelectorAll('[data-gm-foco]')).filter((b) => b.textContent.trim().startsWith('✓') && b.textContent.includes('círculo')).length;
+    t('trava impede a 5ª preparada (clérigo SAB16 nv1 = 4/dia)', marcadas2() === 4, 'marcadas=' + marcadas2());
+    const okBtn2 = w.document.getElementById('gm-ok');
+    if (okBtn2) okBtn2.click();
+    const salvo2 = App.state.campanha.personagens.find((p) => p.id === pcC.id);
+    t('salvar grava as preparadas do dia', (salvo2.magias.preparadas || []).length === 4, 'prep=' + (salvo2.magias.preparadas || []).length);
+  }
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

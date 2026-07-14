@@ -411,13 +411,16 @@
           if (!p2) return;
           const d2 = C().derivar(p2);
           if (!d2.conjuracao) return;
-          const antes = d.conjuracao || { truques: 0, conhecidasMax: 0 };
+          const antes = d.conjuracao || { truques: 0, conhecidasMax: 0, preparadasMax: 0 };
           const dep = d2.conjuracao;
           const dT = (dep.truques || 0) - (antes.truques || 0);
           const dM = (dep.conhecidasMax != null && antes.conhecidasMax != null) ? dep.conhecidasMax - antes.conhecidasMax : 0;
+          const dP = (dep.preparadasMax || 0) - (antes.preparadasMax || 0);
+          const ehGrimorio = dep.preparada && dep.conhecidasMax != null;
           const partes = [];
           if (dT > 0) partes.push(`+${dT} truque${dT > 1 ? 's' : ''}`);
-          if (dM > 0) partes.push(`+${dM} magia${dM > 1 ? 's' : ''} conhecida${dM > 1 ? 's' : ''}`);
+          if (dM > 0) partes.push(`+${dM} magia${dM > 1 ? 's' : ''} no ${ehGrimorio ? 'grimório' : 'repertório'}`);
+          if (dP > 0 && dep.conhecidasMax == null) partes.push(`+${dP} preparação${dP > 1 ? 'ões' : ''}/dia`);
           const aviso = partes.length ? `Nível ${nvNovo}: você ganhou ${partes.join(' e ')}. Escolha abaixo.`
             : `Nível ${nvNovo}: confira novos círculos e ajuste seu repertório.`;
           dialogoGerenciarMagias(p2, App, aviso);
@@ -566,13 +569,19 @@
     const clId = pc.classes[0] && pc.classes[0].classe;
     const magias = (D().magias || []).filter((m) => (m.classes || []).includes(clId));
     const maxCirc = cj.slots ? cj.slots.reduce((mx, sl, i) => (sl > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
-    const sel = pc.magias.conhecidas.slice(); // cópia local; commit no fim (§7)
-    let foco = (sel[0] && magias.some((m) => m.id === sel[0])) ? sel[0] : (magias[0] ? magias[0].id : null);
+    const ehTruque = (id) => { const m = magias.find((x) => x.id === id); return m && m.circulo === 0; };
+    // 3 modelos de limite (§regras): conhecedor (tabela), grimório do mago (tabela+prepara),
+    // preparado puro (clérigo/druida/paladino) — este escolhe as PREPARADAS do dia aqui.
+    const modoPrep = !!cj.preparada && cj.conhecidasMax == null;
+    const sel = modoPrep ? pc.magias.conhecidas.filter(ehTruque) : pc.magias.conhecidas.slice(); // truques (e conhecidas, fora do modoPrep)
+    const selPrep = modoPrep ? (pc.magias.preparadas || []).slice() : null; // preparadas do dia (modoPrep)
+    const marcadaDe = (m) => (m.circulo === 0 || !modoPrep) ? sel.includes(m.id) : selPrep.includes(m.id);
+    let foco = magias[0] ? magias[0].id : null;
     let busca = '';
     let circ = null;
     const contagem = () => {
-      const t = sel.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo === 0; }).length;
-      const mg = sel.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo > 0; }).length;
+      const t = sel.filter(ehTruque).length;
+      const mg = modoPrep ? selPrep.length : sel.filter((id) => !ehTruque(id) && magias.some((x) => x.id === id)).length;
       return { t, mg };
     };
     const circos = [null].concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((c2) => c2 <= maxCirc && magias.some((m) => m.circulo === c2)));
@@ -582,33 +591,42 @@
         && (circ == null || m.circulo === circ)
         && (!q || m.nome.toLowerCase().includes(q) || (m.nomeOriginal || '').toLowerCase().includes(q)));
     };
-    const itemHtml = (m) => `<button class="wz-item" aria-pressed="${foco === m.id}" data-gm-foco="${m.id}">${sel.includes(m.id) ? '✓ ' : ''}${esc(m.nome)}<span class="wz-item-sub">${m.circulo === 0 ? 'truque' : m.circulo + 'º círculo'} · ${esc(m.escola || '')}</span></button>`;
+    const itemHtml = (m) => `<button class="wz-item" aria-pressed="${foco === m.id}" data-gm-foco="${m.id}">${marcadaDe(m) ? '✓ ' : ''}${esc(m.nome)}<span class="wz-item-sub">${m.circulo === 0 ? 'truque' : m.circulo + 'º círculo'} · ${esc(m.escola || '')}</span></button>`;
     const badgesHtml = () => {
       const c = contagem();
       const tMax = cj.truques || 0;
       const conhece = cj.conhecidasMax != null;
+      const rotuloM = conhece && cj.preparada ? 'grimório' : 'magias'; // mago: o limite é o grimório
       return `
         <span class="badge ${c.t >= tMax ? 'badge-ok' : ''}">truques ${c.t}/${tMax}</span>
-        <span class="badge ${conhece && c.mg >= cj.conhecidasMax ? 'badge-ok' : ''}">magias ${c.mg}${conhece ? '/' + cj.conhecidasMax : ''}</span>
-        ${cj.preparada ? `<span class="badge">acesso livre</span><span class="badge">prepare ${cj.preparadasMax}/dia</span>` : ''}
-        ${tip(cj.preparada
-          ? 'Sua classe PREPARA magias: tem acesso a TODA a lista da classe. Marque aqui as que quer acompanhar na ficha — e lá você escolhe as ' + cj.preparadasMax + ' preparadas do dia.'
-          : 'Sua classe CONHECE um repertório fixo: ' + (cj.conhecidasMax != null ? cj.conhecidasMax : '—') + ' magias + ' + tMax + ' truques neste nível. O limite é aplicado ao selecionar.')}`;
+        ${modoPrep
+          ? `<span class="badge ${c.mg >= cj.preparadasMax ? 'badge-ok' : ''}">preparadas ${c.mg}/${cj.preparadasMax}</span>`
+          : `<span class="badge ${conhece && c.mg >= cj.conhecidasMax ? 'badge-ok' : ''}">${rotuloM} ${c.mg}${conhece ? '/' + cj.conhecidasMax : ''}</span>`}
+        ${cj.preparada && conhece ? `<span class="badge">prepare ${cj.preparadasMax}/dia</span>` : ''}
+        ${tip(modoPrep
+          ? 'Sua classe PREPARA magias da lista inteira: escolha aqui as ' + cj.preparadasMax + ' preparadas do dia (Sabedoria/Carisma + nível). Troque a qualquer descanso longo.'
+          : cj.preparada
+            ? 'O grimório do mago é limitado: 6 magias no nível 1 e +2 por nível. Dentre elas, você prepara ' + cj.preparadasMax + ' por dia na ficha.'
+            : 'Sua classe CONHECE um repertório fixo: ' + (cj.conhecidasMax != null ? cj.conhecidasMax : '—') + ' magias + ' + tMax + ' truques neste nível. O limite é aplicado ao selecionar.')}`;
     };
     const detalheHtml = () => {
       const m = magias.find((x) => x.id === foco);
       if (!m) return U().estadoVazio('✨', 'Escolha uma magia', 'Selecione na lista ao lado para ler a descrição completa.');
       const ficha = g.DND.compendio && g.DND.compendio.fichaMagiaHtml ? g.DND.compendio.fichaMagiaHtml(m) : `<div class="card"><h3>${esc(m.nome)}</h3><p>${esc(m.resumo || '')}</p></div>`;
-      const marcada = sel.includes(m.id);
+      const marcada = marcadaDe(m);
+      const rotulos = modoPrep && m.circulo > 0
+        ? [icon('close') + ' Despreparar', icon('plus', { label: 'Preparar' }) + ' Preparar hoje']
+        : [icon('close') + ' Remover do repertório', icon('plus', { label: 'Adicionar' }) + ' Adicionar ao repertório'];
       return `${ficha}
         <div class="linha" style="margin-top:10px">
-          <button class="btn ${marcada ? '' : 'btn-primary'}" data-gm-toggle="${esc(m.id)}">${marcada ? icon('close') + ' Remover do repertório' : icon('plus', { label: 'Adicionar' }) + ' Adicionar ao repertório'}</button>
+          <button class="btn ${marcada ? '' : 'btn-primary'}" data-gm-toggle="${esc(m.id)}">${marcada ? rotulos[0] : rotulos[1]}</button>
         </div>`;
     };
     App.modal(`
       <div class="modal-titulo"><h2>${icon('sparkle')} Gerenciar magias</h2></div>
       ${aviso ? `<p class="ajuda-inline">${aviso}</p>` : ''}
-      ${cj.preparada ? `<p class="ajuda-inline">Sua classe tem acesso a <b>toda</b> a lista — marque as magias que quer acompanhar na ficha; lá você prepara até <b>${cj.preparadasMax}</b> por dia.</p>` : ''}
+      ${modoPrep ? `<p class="ajuda-inline">Sua classe tem acesso a <b>toda</b> a lista — escolha aqui as <b>${cj.preparadasMax}</b> magias <b>preparadas do dia</b> (troque a cada descanso longo).</p>` : ''}
+      ${!modoPrep && cj.preparada ? `<p class="ajuda-inline">Seu <b>grimório</b> comporta ${cj.conhecidasMax} magias neste nível (6 no 1º + 2 por nível); dentre elas, prepare até <b>${cj.preparadasMax}</b>/dia na ficha.</p>` : ''}
       <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
         <input type="search" id="gm-busca" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:180px">
         <span id="gm-badges" class="linha" style="gap:6px;flex-wrap:wrap;align-items:center">${badgesHtml()}</span>
@@ -645,14 +663,22 @@
             const id = b.dataset.gmToggle;
             const mg = magias.find((x) => x.id === id);
             if (!mg) return;
-            const i = sel.indexOf(id);
-            if (i >= 0) sel.splice(i, 1);
+            const alvo = (mg.circulo > 0 && modoPrep) ? selPrep : sel; // preparados gravam círc.>0 nas PREPARADAS
+            const i = alvo.indexOf(id);
+            if (i >= 0) alvo.splice(i, 1);
             else {
               const c = contagem();
-              const limite = mg.circulo === 0 ? (cj.truques || 0) : (cj.conhecidasMax != null ? cj.conhecidasMax : Infinity);
+              const limite = mg.circulo === 0 ? (cj.truques || 0)
+                : modoPrep ? (cj.preparadasMax || 0)
+                  : (cj.conhecidasMax != null ? cj.conhecidasMax : Infinity);
               const atual = mg.circulo === 0 ? c.t : c.mg;
-              if (atual >= limite && !pc.homebrew) { App.toast(mg.circulo === 0 ? `Limite de ${limite} truques neste nível.` : `Limite de ${limite} magias conhecidas neste nível.`, 'erro'); return; }
-              sel.push(id);
+              if (atual >= limite && !pc.homebrew) {
+                App.toast(mg.circulo === 0 ? `Limite de ${limite} truques neste nível.`
+                  : modoPrep ? `Limite de ${limite} magias preparadas por dia (Sab/Car + nível).`
+                    : `Limite de ${limite} magias no repertório neste nível.`, 'erro');
+                return;
+              }
+              alvo.push(id);
             }
             pintar();
           };
@@ -677,8 +703,13 @@
         App.fecharModal();
         App.commit('Magias atualizadas', (c) => {
           const p = c.personagens.find((x) => x.id === pc.id);
-          p.magias.conhecidas = sel.slice();
-          p.magias.preparadas = (p.magias.preparadas || []).filter((id) => sel.includes(id));
+          if (modoPrep) {
+            p.magias.conhecidas = sel.slice();        // só truques
+            p.magias.preparadas = selPrep.slice();     // preparadas do dia (limite real já aplicado)
+          } else {
+            p.magias.conhecidas = sel.slice();
+            p.magias.preparadas = (p.magias.preparadas || []).filter((id) => sel.includes(id));
+          }
         });
       };
     });
@@ -693,6 +724,18 @@
     const conhecidas = pc.magias.conhecidas.map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
     const bonus = (d.magiasBonus || []).map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
     const gastos = pc.magias.slotsGastos || {};
+    // Preparado puro (clérigo/druida/paladino): a ficha lista a CLASSE inteira por círculo
+    // (preparadas primeiro); truques continuam vindo de `conhecidas`.
+    const modoPrep = !!cj.preparada && cj.conhecidasMax == null;
+    const clIdFicha = pc.classes[0] && pc.classes[0].classe;
+    const maxCircFicha = cj.slots ? cj.slots.reduce((mx, sl, i) => (sl > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
+    const daClasse = modoPrep ? magias.filter((m) => (m.classes || []).includes(clIdFicha) && m.circulo > 0 && m.circulo <= maxCircFicha) : [];
+    const listaDoCirc = (circ) => {
+      if (circ === 0 || !modoPrep) return conhecidas.filter((m) => m.circulo === circ);
+      const prep = pc.magias.preparadas || [];
+      return daClasse.filter((m) => m.circulo === circ)
+        .sort((a, b) => Number(prep.includes(b.id)) - Number(prep.includes(a.id)) || a.nome.localeCompare(b.nome, 'pt'));
+    };
     return `
       <div class="card" style="margin-bottom:12px">
         <div class="linha" style="justify-content:space-between">
@@ -715,9 +758,10 @@
           <button class="btn btn-sm btn-ghost" data-slot-usa="pacto" ${(gastos.pacto || 0) >= cj.slotsPacto.slots ? 'disabled' : ''}>−</button>
           <span>${(cj.slotsPacto.slots - (gastos.pacto || 0))} livres</span></span></div>` : ''}
       </div>
-      ${!conhecidas.length ? U().estadoVazio(icon('sparkle'), 'Nenhuma magia escolhida', 'Use o botão “Gerenciar magias” acima para escolher truques e magias da sua classe.', '') : ''}
+      ${!conhecidas.length && !modoPrep ? U().estadoVazio(icon('sparkle'), 'Nenhuma magia escolhida', 'Use o botão “Gerenciar magias” acima para escolher truques e magias da sua classe.', '') : ''}
+      ${modoPrep ? `<p class="ajuda-inline">Sua classe acessa toda a lista abaixo — marque as <b>preparadas do dia</b> (${pc.magias.preparadas.length}/${cj.preparadasMax}); elas aparecem no topo de cada círculo.</p>` : ''}
       ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((circ) => {
-        const doCirc = conhecidas.filter((m) => m.circulo === circ);
+        const doCirc = listaDoCirc(circ);
         if (!doCirc.length) return '';
         return `<h3 style="margin-top:12px">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
           ${doCirc.map((m) => `
