@@ -503,8 +503,19 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .opcao-cartao[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
 
 /* ---------- Wizard: master-detail (lista lateral + painel dinâmico) ---------- */
-.wz-master { display: grid; grid-template-columns: 260px 1fr; gap: var(--sp-4); align-items: start; }
-.wz-lista { display: flex; flex-direction: column; gap: var(--sp-1); position: sticky; top: var(--sp-2); max-height: calc(100vh - var(--topbar-h) - 120px); overflow-y: auto; padding-right: 2px; }
+/* stretch nivela as duas colunas: o box de descrição estica até a base da lista (e vice-versa). */
+.wz-master { display: grid; grid-template-columns: 260px 1fr; gap: var(--sp-4); align-items: stretch; }
+.wz-lista { display: flex; flex-direction: column; gap: var(--sp-1); padding-right: 2px; }
+.wz-detalhe > .card { height: 100%; box-sizing: border-box; margin-bottom: 0; }
+/* Magias: a lista rola POR DENTRO, exatamente da altura da coluna de detalhe (nivelada). */
+.wz-mg-esq { display: flex; flex-direction: column; min-height: 360px; }
+.wz-mg-listawrap { position: relative; flex: 1; min-height: 280px; }
+.wz-mg-listawrap .wz-lista { position: absolute; inset: 0; overflow-y: auto; }
+/* Galeria de retratos (Revisão): o jogador escolhe a imagem do personagem. */
+.wz-galeria { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
+.wz-retrato { background: var(--surface); border: 2px solid var(--border); padding: 2px; cursor: pointer; line-height: 0; }
+.wz-retrato:hover { border-color: var(--accent); }
+.wz-retrato[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .wz-item { text-align: left; background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); cursor: pointer; color: var(--ink); font: inherit; min-height: 44px; flex-shrink: 0; }
 .wz-item:hover { border-color: var(--accent); }
 .wz-item[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
@@ -529,6 +540,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .wz-lista { position: static; max-height: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: var(--sp-1); }
   .wz-item { flex: 0 0 auto; white-space: nowrap; }
   .wz-item .wz-item-sub { display: none; }
+  .wz-mg-esq { min-height: 0; }
+  .wz-mg-listawrap { min-height: 0; flex: none; }
+  .wz-mg-listawrap .wz-lista { position: static; inset: auto; }
+  .wz-detalhe > .card { height: auto; }
 }
 
 /* ---------- Mapa ---------- */

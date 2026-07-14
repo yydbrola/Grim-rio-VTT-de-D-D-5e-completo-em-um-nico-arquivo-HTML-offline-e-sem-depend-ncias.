@@ -286,6 +286,16 @@ if (wzCorpo) {
   if (itemGuerreiro) itemGuerreiro.click();
   const detCl = w.document.querySelector('#wizard-corpo .wz-detalhe');
   t('detalhe da classe mostra o que ganha cedo (features nv 1–3)', !!(detCl && detCl.textContent.includes('O que você ganha cedo')));
+  // Revisão: galeria de retratos — clicar grava draft.spriteId
+  const tabRev = w.document.querySelector('[data-passo="7"]');
+  if (tabRev) tabRev.click();
+  const retrato = w.document.querySelector('[data-retrato="pc-bardo-humano"]') || w.document.querySelector('[data-retrato]');
+  t('revisão tem galeria de retratos', !!retrato);
+  if (retrato) {
+    const alvo = retrato.dataset.retrato;
+    retrato.click();
+    t('clicar num retrato grava draft.spriteId', w.DND.wizard._getDraft().spriteId === alvo, alvo);
+  }
 }
 w.DND.wizard._reset();
 

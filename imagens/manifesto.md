@@ -58,6 +58,14 @@ Imagens geradas no Gemini (fundo magenta chapado, pixel art), organizadas por bl
 
 ## Bloco: PNPs- humanos — VAZIO (aguardando geração)
 
+## Lote 3 — ENCOMENDADO (retratos de raça + classes sem repetição)
+Paleta v2 (32 cores) já ativa na ferramenta. Nomes de arquivo ao gerar:
+- **9 retratos de RAÇA** (busto, roupa civil/neutra de classe, para o painel de Raça):
+  `raca-anao`, `raca-elfo`, `raca-humano`, `raca-halfling`, `raca-gnomo`, `raca-meio-elfo`, `raca-meio-orc`, `raca-draconato`, `raca-tiefling`
+  (o código já prefere `raca-<id>` quando existir — retratoDaRaca em wizard.js)
+- **12 retratos de CLASSE** com raças NOVAS (nenhum combo repete os 16 existentes; cobre halfling/gnomo/meio-elfo):
+  `pc-barbaro-anao`, `pc-bardo-halfling`, `pc-bruxo-elfo`, `pc-clerigo-meio-elfo`, `pc-druida-gnomo`, `pc-feiticeiro-tiefling`, `pc-guerreiro-meio-orc`, `pc-ladino-halfling`, `pc-mago-gnomo`, `pc-monge-elfo`, `pc-paladino-anao`, `pc-patrulheiro-humano`
+
 ## Próximos passos
 1. Construir `tools/normalizar-sprites.mjs` (Node/jimp): recorte por mediana-de-canto + distância; 96×96; snap na paleta Codex (14, derivada dos tokens brutalistas, sem dithering); flood-fill dos cantos → transparência.
 2. Rodar sobre `imagens/**` → `data/sprites/*.png` normalizados.

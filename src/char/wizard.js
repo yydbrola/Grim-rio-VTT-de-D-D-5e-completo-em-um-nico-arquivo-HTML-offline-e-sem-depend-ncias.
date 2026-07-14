@@ -62,12 +62,13 @@
     </div>`;
   }
 
-  // Retrato de uma RAÇA: prioriza o combo com a classe já escolhida; senão
-  // qualquer sprite pc-<classe>-<raca> daquela raça (id = tudo após o 2º hífen).
+  // Retrato de uma RAÇA: 1º um retrato dedicado raca-<id> (lote de raças);
+  // 2º o combo com a classe já escolhida; 3º qualquer pc-<classe>-<raca> daquela raça.
   function retratoDaRaca(racaId) {
     const dd = g.DND_DATA || {};
     if (!dd.spritesIds) return null;
     const ids = dd.spritesIds();
+    if (ids.indexOf('raca-' + racaId) >= 0) return 'raca-' + racaId;
     const clId = draft.classes[0] && draft.classes[0].classe;
     if (clId && ids.indexOf('pc-' + clId + '-' + racaId) >= 0) return 'pc-' + clId + '-' + racaId;
     return ids.find((k) => k.indexOf('pc-') === 0 && k.split('-').slice(2).join('-') === racaId) || null;
@@ -98,7 +99,7 @@
         vazio: U().estadoVazio('🧝', 'Escolha uma raça', 'Selecione na lista ao lado para ver os traços, bônus e a aparência.'),
         renderDetalhe: (r) => `<div class="card">
           <div class="wz-detalhe-cab">
-            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(r.nome, 128, { spriteId: retratoDaRaca(r.id) })}</span>
+            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(r.nome, 192, { spriteId: retratoDaRaca(r.id) })}</span>
             <div style="flex:1;min-width:200px">
               <h2 style="margin:0 0 4px">${esc(U().nomeBi(r))}</h2>
               <p style="color:var(--ink-dim);margin:0 0 8px">${esc(r.descricaoCurta || '')}</p>
@@ -151,7 +152,7 @@
           const eSel = sel && sel.classe === c.id;
           return `<div class="card">
             <div class="wz-detalhe-cab">
-              <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(c.nome, 128, { spriteId: g.DND_DATA.spriteRetratoPC(c.id, draft.racas[0] || null) })}</span>
+              <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(c.nome, 192, { spriteId: g.DND_DATA.spriteRetratoPC(c.id, draft.racas[0] || null) })}</span>
               <div style="flex:1;min-width:200px">
                 <h2 style="margin:0 0 4px">${esc(U().nomeBi(c))}</h2>
                 <p style="color:var(--ink-dim);margin:0 0 8px">${esc(c.descricaoCurta || '')}</p>
@@ -550,21 +551,30 @@
     const circos = [null].concat([0, 1, 2, 3, 4, 5].filter((c2) => c2 <= maxCirc && todas.some((m) => m.circulo === c2)));
     const lista = magiasFiltradas(maxCirc);
     return `
-      <p class="ajuda-inline" style="margin-bottom:8px">CD das suas magias: <b>${cj.cd}</b> · ataque mágico: <b>${C().fmtMod(cj.ataque)}</b> · ${cj.slots ? 'espaços: ' + cj.slots.filter((s) => s > 0).map((s, i) => s + '×' + (i + 1) + 'º').join(', ') : ''}${cj.slotsPacto ? `pacto: ${cj.slotsPacto.slots}×${cj.slotsPacto.circulo}º` : ''}
-      ${tip(cj.preparada ? 'Sua classe PREPARA magias: escolha aqui as que conhece/tem acesso; a cada descanso longo você marca as preparadas do dia na ficha (' + cj.preparadasMax + ' por vez).' : 'Sua classe CONHECE um repertório fixo: ' + (limiteConhecidas || '—') + ' magias + ' + (cj.truques || 0) + ' truques neste nível.')}</p>
       ${!cobertura ? `<p class="estado-erro" style="margin-bottom:8px">Lista de magias de ${esc(cl.nome)} é <b>parcial</b> nesta versão — mago e clérigo estão completos até o 3º círculo.</p>` : ''}
       <div class="wz-master">
-        <div style="min-width:0">
-          <p style="margin:0 0 6px"><b>Truques</b> <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">${truquesSel.length}/${cj.truques || 0}</span> · <b>Magias</b> <span class="badge">${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''}</span>${cj.preparada ? ` <span class="ajuda-inline">(prepare até ${cj.preparadasMax}/dia na ficha)</span>` : ''}</p>
+        <div class="wz-mg-esq" style="min-width:0">
           <input type="search" id="wz-mg-busca" value="${esc(magiaBusca)}" placeholder="Buscar magia…" aria-label="Buscar magia" style="width:100%;margin-bottom:6px">
           <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
             ${circos.map((c2) => `<button class="btn btn-sm ${magiaCirc === c2 ? 'btn-primary' : ''}" data-mgcirc="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
           </div>
-          <div class="wz-lista" id="wz-mg-lista" style="position:static;max-height:52vh">
+          <div class="wz-mg-listawrap"><div class="wz-lista" id="wz-mg-lista">
             ${lista.map(itemMagiaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
-          </div>
+          </div></div>
         </div>
-        <div class="wz-detalhe" id="wz-mg-detalhe">${detalheMagiaHtml(App)}</div>
+        <div style="min-width:0">
+          <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+            <span class="badge badge-acento">CD ${cj.cd}</span>
+            <span class="badge">ataque ${C().fmtMod(cj.ataque)}</span>
+            ${cj.slots ? `<span class="badge">espaços ${cj.slots.filter((s) => s > 0).map((s, i) => s + '×' + (i + 1) + 'º').join(', ')}</span>` : ''}
+            ${cj.slotsPacto ? `<span class="badge">pacto ${cj.slotsPacto.slots}×${cj.slotsPacto.circulo}º</span>` : ''}
+            <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">truques ${truquesSel.length}/${cj.truques || 0}</span>
+            <span class="badge">magias ${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''}</span>
+            ${cj.preparada ? `<span class="badge">prepare ${cj.preparadasMax}/dia</span>` : ''}
+            ${tip(cj.preparada ? 'Sua classe PREPARA magias: escolha aqui as que conhece/tem acesso; a cada descanso longo você marca as preparadas do dia na ficha (' + cj.preparadasMax + ' por vez).' : 'Sua classe CONHECE um repertório fixo: ' + (limiteConhecidas || '—') + ' magias + ' + (cj.truques || 0) + ' truques neste nível.')}
+          </div>
+          <div class="wz-detalhe" id="wz-mg-detalhe">${detalheMagiaHtml(App)}</div>
+        </div>
       </div>`;
   }
   function bindMagias(el, App) {
@@ -691,9 +701,19 @@
       ${vazios.length ? `<div class="card" style="margin-bottom:12px"><b>${icon('note')} Campos em branco (opcionais):</b> ${vazios.map(esc).join(', ')}. <span class="ajuda-inline">A ficha funciona assim, mas preencher deixa-a completa.</span></div>` : ''}
       <div class="grid-2">
         <div class="card" style="text-align:center">
-          ${g.DND.avatar.iniciais(draft.identidade.nome, 160, { spriteId: g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id) })}
+          ${g.DND.avatar.iniciais(draft.identidade.nome, 192, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id) })}
           <h2 style="margin-top:8px">${esc(draft.identidade.nome || 'Sem nome')}</h2>
           <p style="color:var(--ink-dim)">${raca ? esc(raca.nome) : '?'} ${cl ? esc(cl.nome) : '?'}${d.subclassePrimaria ? ' (' + esc(d.subclassePrimaria.nome) + ')' : ''} nível ${d.nivelTotal}</p>
+          ${(() => {
+            // Galeria: o jogador escolhe QUAL imagem representa o personagem (os da classe primeiro).
+            const ids = (g.DND_DATA.spritesIds ? g.DND_DATA.spritesIds() : []).filter((k) => k.indexOf('pc-') === 0);
+            if (!ids.length) return '';
+            const clId = cl ? cl.id : null;
+            ids.sort((a, b) => Number(b.indexOf('pc-' + clId + '-') === 0) - Number(a.indexOf('pc-' + clId + '-') === 0));
+            const atual = draft.spriteId || g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id);
+            return `<h3 style="font-size:.95rem;margin-top:10px">Retrato ${U().tip('Clique para escolher a imagem que representa seu personagem — qualquer uma serve.')}</h3>
+              <div class="wz-galeria">${ids.map((id) => `<button class="wz-retrato" aria-pressed="${atual === id}" data-retrato="${id}" aria-label="Retrato ${esc(id.replace('pc-', '').replace(/-/g, ' '))}">${g.DND.avatar.iniciais(draft.identidade.nome, 48, { spriteId: id })}</button>`).join('')}</div>`;
+          })()}
         </div>
         <div class="card">
           <div class="grid-3" style="gap:8px">
@@ -711,6 +731,9 @@
   function bindRevisao(el, App) {
     const btn = el.querySelector('#rev-concluir');
     if (btn) btn.onclick = () => concluir(App);
+    el.querySelectorAll('[data-retrato]').forEach((b) => {
+      b.onclick = () => { draft.spriteId = b.dataset.retrato; rerender(App); };
+    });
   }
 
   function concluir(App) {
@@ -824,7 +847,7 @@
         </div>
         <div class="coluna">
           <div class="card" style="text-align:center">
-            ${g.DND.avatar.iniciais(draft.identidade.nome, 180, { spriteId: g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}
+            ${g.DND.avatar.iniciais(draft.identidade.nome, 192, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}
           </div>
           <div class="card">
             <h3>Resumo calculado</h3>
@@ -896,7 +919,7 @@
         </div>
         ${modo === 'guiado' ? `
           <div class="wz-topo">
-            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(draft.identidade.nome, 44, { spriteId: g.DND_DATA.spriteRetratoPC(clTopo && clTopo.id, draft.racas[0] || null) })}</span>
+            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(draft.identidade.nome, 48, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(clTopo && clTopo.id, draft.racas[0] || null) })}</span>
             <input type="text" id="wz-nome" value="${esc(draft.identidade.nome)}" placeholder="Nome do personagem" aria-label="Nome do personagem">
             <button class="btn btn-sm" id="wz-gerar-nome" title="Gerar nome pela raça">${icon('d20', { label: 'Gerar nome pela raça' })}</button>
             <select id="wz-alin" aria-label="Alinhamento"><option value="">Alinhamento…</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>
