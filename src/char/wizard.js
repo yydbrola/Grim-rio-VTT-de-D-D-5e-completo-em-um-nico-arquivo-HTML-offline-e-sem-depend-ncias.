@@ -552,9 +552,15 @@
     const lista = magiasFiltradas(maxCirc);
     return `
       ${!cobertura ? `<p class="estado-erro" style="margin-bottom:8px">Lista de magias de ${esc(cl.nome)} é <b>parcial</b> nesta versão — mago e clérigo estão completos até o 3º círculo.</p>` : ''}
+      <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+        <input type="search" id="wz-mg-busca" value="${esc(magiaBusca)}" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:200px">
+        <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">truques ${truquesSel.length}/${cj.truques || 0}</span>
+        <span class="badge">magias ${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''}</span>
+        ${cj.preparada ? `<span class="badge">prepare ${cj.preparadasMax}/dia</span>` : ''}
+        ${tip(cj.preparada ? 'Sua classe PREPARA magias: escolha aqui as que conhece/tem acesso; a cada descanso longo você marca as preparadas do dia na ficha (' + cj.preparadasMax + ' por vez). CD e bônus de ataque ficam na ficha.' : 'Sua classe CONHECE um repertório fixo: ' + (limiteConhecidas || '—') + ' magias + ' + (cj.truques || 0) + ' truques neste nível. CD e bônus de ataque ficam na ficha.')}
+      </div>
       <div class="wz-master">
         <div class="wz-mg-esq" style="min-width:0">
-          <input type="search" id="wz-mg-busca" value="${esc(magiaBusca)}" placeholder="Buscar magia…" aria-label="Buscar magia" style="width:100%;margin-bottom:6px">
           <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
             ${circos.map((c2) => `<button class="btn btn-sm ${magiaCirc === c2 ? 'btn-primary' : ''}" data-mgcirc="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
           </div>
@@ -562,19 +568,7 @@
             ${lista.map(itemMagiaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
           </div></div>
         </div>
-        <div style="min-width:0">
-          <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
-            <span class="badge badge-acento">CD ${cj.cd}</span>
-            <span class="badge">ataque ${C().fmtMod(cj.ataque)}</span>
-            ${cj.slots ? `<span class="badge">espaços ${cj.slots.filter((s) => s > 0).map((s, i) => s + '×' + (i + 1) + 'º').join(', ')}</span>` : ''}
-            ${cj.slotsPacto ? `<span class="badge">pacto ${cj.slotsPacto.slots}×${cj.slotsPacto.circulo}º</span>` : ''}
-            <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">truques ${truquesSel.length}/${cj.truques || 0}</span>
-            <span class="badge">magias ${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''}</span>
-            ${cj.preparada ? `<span class="badge">prepare ${cj.preparadasMax}/dia</span>` : ''}
-            ${tip(cj.preparada ? 'Sua classe PREPARA magias: escolha aqui as que conhece/tem acesso; a cada descanso longo você marca as preparadas do dia na ficha (' + cj.preparadasMax + ' por vez).' : 'Sua classe CONHECE um repertório fixo: ' + (limiteConhecidas || '—') + ' magias + ' + (cj.truques || 0) + ' truques neste nível.')}
-          </div>
-          <div class="wz-detalhe" id="wz-mg-detalhe">${detalheMagiaHtml(App)}</div>
-        </div>
+        <div class="wz-detalhe" id="wz-mg-detalhe">${detalheMagiaHtml(App)}</div>
       </div>`;
   }
   function bindMagias(el, App) {

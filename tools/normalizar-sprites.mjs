@@ -32,7 +32,15 @@ const PALETA = [
   [0x3d, 0x7d, 0xbf], [0x16, 0x32, 0x4f], [0x7f, 0xbf, 0x5f], [0x27, 0x4a, 0x1e],
   // roxos (2) + creme quente (1)
   [0x6b, 0x3f, 0xa0], [0x3a, 0x23, 0x54], [0xff, 0xf8, 0xe7],
+  // verdes dessaturados (pele de orc/goblinoide) (2)
+  [0x6e, 0x8a, 0x5e], [0x4e, 0x64, 0x46],
 ];
+
+// Saturação (0-1) de um pixel/cor — para o snap saturação-consciente.
+function satDe(r, g, b) { const mx = Math.max(r, g, b); if (!mx) return 0; return (mx - Math.min(r, g, b)) / mx; }
+// Candidatos "quase-neutros" da paleta (aços + rampa tinta/sépia de baixa croma):
+// um pixel-fonte SATURADO nunca deve cair neles (evita orc cinza).
+const NEUTRO = PALETA.map((c) => satDe(c[0], c[1], c[2]) < 0.18);
 
 const CFG = { size: 96, margin: 0.08, bgTolSq: 70 * 70 * 2 };
 
@@ -40,7 +48,16 @@ function distSq(r, g, b, c) { const dr = r - c[0], dg = g - c[1], db = b - c[2];
 // Assinatura do magenta (fundo): vermelho≈azul e verde bem menor que ambos.
 // Pega o degradê anti-aliased do fundo SEM comer pele vermelha (tiefling), sangue ou roxo.
 function isMagenta(r, g, b) { return Math.abs(r - b) < 45 && (Math.min(r, b) - g) > 28; }
-function nearest(r, g, b) { let bi = 0, bd = Infinity; for (let i = 0; i < PALETA.length; i++) { const d = distSq(r, g, b, PALETA[i]); if (d < bd) { bd = d; bi = i; } } return PALETA[bi]; }
+function nearest(r, g, b) {
+  const saturado = satDe(r, g, b) >= 0.22; // pixel colorido não pode virar cinza/sépia neutro
+  let bi = -1, bd = Infinity;
+  for (let i = 0; i < PALETA.length; i++) {
+    if (saturado && NEUTRO[i]) continue;
+    const d = distSq(r, g, b, PALETA[i]);
+    if (d < bd) { bd = d; bi = i; }
+  }
+  return PALETA[bi < 0 ? 0 : bi];
+}
 
 // mediana por canal da média de cada um dos 4 cantos (robusto a faísca num canto).
 function corBg(D, W, H) {
@@ -104,6 +121,12 @@ function processar(img) {
       if (borda) { R[i] = 0; R[i + 1] = 0; R[i + 2] = 0; R[i + 3] = 0; }
     }
   }
+  // varredura GLOBAL anti-magenta: bolsões de fundo ENCRAVADOS (fechados pelo
+  // contorno, fora do alcance do flood-fill) também viram transparente.
+  for (let p = 0; p < N * N; p++) {
+    const i = p * 4;
+    if (R[i + 3] !== 0 && isMagenta(R[i], R[i + 1], R[i + 2])) { R[i] = 0; R[i + 1] = 0; R[i + 2] = 0; R[i + 3] = 0; }
+  }
   // snap dos opacos restantes na paleta
   const cores = new Set();
   for (let p = 0; p < N * N; p++) { const i = p * 4; if (R[i + 3] === 0) continue; const c = nearest(R[i], R[i + 1], R[i + 2]); R[i] = c[0]; R[i + 1] = c[1]; R[i + 2] = c[2]; R[i + 3] = 255; cores.add(c[0] << 16 | c[1] << 8 | c[2]); }
@@ -121,20 +144,27 @@ function previewX4(out) {
 }
 
 async function selfTest() {
-  // imagem sintética: 300×300 magenta + disco escuro central + "faísca" no canto
+  // imagem sintética: 300×300 magenta + disco escuro central com um BOLSÃO de
+  // magenta FECHADO dentro dele (inalcançável pelo flood-fill) + "faísca" no canto
   const img = new Jimp(300, 300, Jimp.rgbaToInt(255, 0, 255, 255));
   const D = img.bitmap.data;
   for (let y = 0; y < 300; y++) for (let x = 0; x < 300; x++) { const dx = x - 150, dy = y - 150; if (dx * dx + dy * dy < 90 * 90) { const i = (y * 300 + x) * 4; D[i] = 0x2a; D[i + 1] = 0x24; D[i + 2] = 0x1a; } }
-  for (let y = 285; y < 295; y++) for (let x = 285; x < 295; x++) { const i = (y * 300 + x) * 4; D[i] = 0xef; D[i + 1] = 0xe7; D[i + 2] = 0xd2; } // faísca clara no canto
+  for (let y = 130; y < 170; y++) for (let x = 130; x < 170; x++) { const i = (y * 300 + x) * 4; D[i] = 255; D[i + 1] = 0; D[i + 2] = 255; } // bolsão encravado no CENTRO (o recorte centra no disco → centro da saída = bolsão)
   const a = processar(img);
   const b = processar(img);
   const N = CFG.size, R = a.out.bitmap.data;
-  const centro = R[((N / 2) * N + N / 2) * 4 + 3];
+  const centroBolsao = R[((N / 2) * N + N / 2) * 4 + 3]; // centro = bolsão → deve sair TRANSPARENTE
+  const anelOpaco = R[((N / 2) * N + Math.round(N * 0.30)) * 4 + 3] === 255; // anel do disco segue opaco
   const cantosTransp = [0, N - 1].every((y) => [0, N - 1].every((x) => R[(y * N + x) * 4 + 3] === 0));
+  let magentaRestante = 0;
+  for (let p = 0; p < N * N; p++) { const i = p * 4; if (R[i + 3] !== 0 && isMagenta(R[i], R[i + 1], R[i + 2])) magentaRestante++; }
   const det = Buffer.compare(a.out.bitmap.data, b.out.bitmap.data) === 0;
   const paletaOk = [...a.cores].every((c) => PALETA.some((p) => (p[0] << 16 | p[1] << 8 | p[2]) === c));
-  const ok = a.out.bitmap.width === 96 && a.out.bitmap.height === 96 && centro === 255 && cantosTransp && det && paletaOk;
-  console.log('SELF-TEST', ok ? 'OK' : 'FALHOU', `| 96x96=${a.out.bitmap.width}x${a.out.bitmap.height} centroOpaco=${centro === 255} cantosTransp=${cantosTransp} determinístico=${det} paletaOk=${paletaOk}`);
+  // snap saturação-consciente: um verde-orc dessaturado NUNCA vira aço cinza
+  const orc = nearest(0x7a, 0x8a, 0x5e);
+  const orcVerde = orc[1] > orc[0] && orc[1] > orc[2];
+  const ok = a.out.bitmap.width === 96 && a.out.bitmap.height === 96 && centroBolsao === 0 && anelOpaco && cantosTransp && magentaRestante === 0 && det && paletaOk && orcVerde;
+  console.log('SELF-TEST', ok ? 'OK' : 'FALHOU', `| bolsaoTransp=${centroBolsao === 0} anelOpaco=${anelOpaco} cantosTransp=${cantosTransp} magentaRestante=${magentaRestante} determinístico=${det} paletaOk=${paletaOk} orcVerde=${orcVerde}`);
   process.exit(ok ? 0 : 1);
 }
 

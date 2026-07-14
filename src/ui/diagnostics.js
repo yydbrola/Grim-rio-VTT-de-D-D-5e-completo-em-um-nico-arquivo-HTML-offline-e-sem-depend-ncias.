@@ -626,6 +626,19 @@
       return t1 === t2 ? true : 'token não determinístico';
     });
 
+    // ---- Grimório de magias completo (SRD 5.1 inteiro) ----
+    add('Magias: SRD completo (319, círculos 0–9, todas as classes, sem aviso parcial)', () => {
+      const mg = (g.DND_DATA && g.DND_DATA.magias) || [];
+      if (mg.length !== 319) return `esperado 319 magias, há ${mg.length}`;
+      for (let ci = 0; ci <= 9; ci++) if (!mg.some((s) => s.circulo === ci)) return `círculo ${ci} sem magias`;
+      for (const cl of ['bardo', 'bruxo', 'clerigo', 'druida', 'feiticeiro', 'mago', 'paladino', 'patrulheiro']) {
+        if (!mg.some((s) => (s.classes || []).includes(cl))) return `classe ${cl} sem magias`;
+      }
+      const meta = g.DND_DATA.magiasMeta || {};
+      if (meta.aviso) return 'aviso de lista parcial ainda ativo';
+      return true;
+    });
+
     // ---- Sprites tratados (arte): usa <image> quando há, senão cai no medalhão ----
     add('Sprites: <image> quando há spriteId, senão medalhão; spriteRetratoPC resolve', () => {
       if (!g.DND_DATA || !g.DND_DATA.spriteURI) return 'registro de sprites ausente';

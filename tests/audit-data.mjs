@@ -13,7 +13,7 @@ function load(f) {
 }
 // vendor/lz-string primeiro: o bestiário estendido é armazenado comprimido (base64) e
 // descomprime no load via g.LZString — sem isso o array volta vazio (fallback) e a contagem falha.
-['vendor/lz-string.min.js','data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f))).forEach(load);
+['vendor/lz-string.min.js','data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.spells.extra.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f))).forEach(load);
 const D = vm.runInContext('globalThis.DND_DATA', ctx);
 
 let fails = 0;
@@ -63,6 +63,20 @@ check('clerigo círc.2 ≥ 15', conta('clerigo', 2) >= 15, conta('clerigo', 2));
 check('clerigo círc.3 ≥ 16', conta('clerigo', 3) >= 16, conta('clerigo', 3));
 check('magias têm nomeOriginal', mg.every(s => s.nomeOriginal));
 check('magiasMeta presente', !!D.magiasMeta);
+
+// SRD COMPLETO (srd.spells.extra.js): 319 magias, todos os círculos, todas as classes
+check('SRD completo: 319 magias', mg.length === 319, mg.length);
+for (let ci = 0; ci <= 9; ci++) check(`círculo ${ci} tem magias`, mg.some(s => s.circulo === ci));
+for (const cl of ['bardo', 'bruxo', 'clerigo', 'druida', 'feiticeiro', 'mago']) {
+  check(`${cl}: tem truques e magias`, conta(cl, 0) >= 2 && mg.some(s => s.circulo > 0 && (s.classes || []).includes(cl)), `truques=${conta(cl, 0)}`);
+}
+for (const cl of ['paladino', 'patrulheiro']) {
+  check(`${cl}: tem magias de 1º-5º`, [1, 2, 3, 4, 5].every(ci => conta(cl, ci) >= 1), [1,2,3,4,5].map(ci => conta(cl, ci)).join('/'));
+}
+const mgIdsDup = (() => { const seen = new Set(); for (const s of mg) { if (seen.has(s.id)) return s.id; seen.add(s.id); } return null; })();
+check('ids de magia únicos', mgIdsDup === null, mgIdsDup ? 'duplicado: ' + mgIdsDup : '');
+check('magias: campos obrigatórios', mg.every(s => s.id && s.nome && s.circulo != null && s.escola && s.tempo && s.alcance && s.duracao && s.resumo && Array.isArray(s.classes)));
+check('cobertura marcada completa (sem aviso parcial)', !!(D.magiasMeta.completas && D.magiasMeta.completas.bardo && D.magiasMeta.completas.druida && !D.magiasMeta.aviso));
 
 // Equipamento
 const eq = D.equipamento || {};
@@ -130,7 +144,7 @@ check('encontrosPorBioma referencia só ids existentes', refsRuins.length === 0,
 check('7 biomas em encontrosPorBioma', Object.keys(T.encontrosPorBioma || {}).length >= 7, Object.keys(T.encontrosPorBioma || {}).join(','));
 
 // Proibições
-for (const fpath of ['data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f)))) {
+for (const fpath of ['data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.spells.extra.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f)))) {
   const src = fs.readFileSync(path.join(ROOT, fpath), 'utf8');
   check(`${fpath}: sem Math.random`, !/Math\.random\s*\(/.test(src));
   check(`${fpath}: sem </` + 'script> literal', !src.includes('</' + 'script>'));

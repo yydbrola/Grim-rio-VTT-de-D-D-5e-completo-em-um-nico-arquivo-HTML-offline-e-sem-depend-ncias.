@@ -27,6 +27,7 @@ const JS_FILES = [
   'data/srd.races.js',
   'data/srd.backgrounds.js',
   'data/srd.spells.js',
+  'data/srd.spells.extra.js',
   'data/srd.equipment.js',
   'data/srd.monsters.js',
   'data/srd.monsters.extra.js',
@@ -56,7 +57,7 @@ const JS_FILES = [
 ];
 
 // Blocos de dados elegíveis a virar irmãos se o HTML passar de ~2MB.
-const SPLITTABLE = new Set(['data/srd.monsters.js', 'data/srd.monsters.extra.js', 'data/srd.spells.js', 'data/sprites.js']);
+const SPLITTABLE = new Set(['data/srd.monsters.js', 'data/srd.monsters.extra.js', 'data/srd.spells.js', 'data/srd.spells.extra.js', 'data/sprites.js']);
 const SIZE_LIMIT = 2 * 1024 * 1024;
 
 const present = JS_FILES.filter((f) => {
