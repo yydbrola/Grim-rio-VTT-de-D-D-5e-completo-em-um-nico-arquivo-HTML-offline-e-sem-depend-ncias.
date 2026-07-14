@@ -340,5 +340,43 @@ w.document.querySelector('[data-passo="4"]').click(); // tab Equipamento
 }
 w.DND.wizard._reset();
 
+// 15) Gerenciar magias (master-detail): ficha completa no painel + limite de conhecidas trava
+{
+  const pcB = w.DND.state.novoPersonagem();
+  pcB.classes = [{ classe: 'bardo', nivel: 1, subclasse: null }];
+  pcB.racas = ['humano'];
+  pcB.identidade.nome = 'Bardo Teste';
+  App.commit('seed bardo', (c) => { c.personagens.push(pcB); });
+  App.state.pcAtualId = pcB.id;
+  App.navegar('ficha', { sub: 'magias' });
+  const btnG = w.document.getElementById('btn-gerenciar-magias');
+  t('ficha tem botão Gerenciar magias', !!btnG);
+  if (btnG) {
+    btnG.click();
+    const lista = w.document.getElementById('gm-lista');
+    const det = w.document.getElementById('gm-det');
+    t('gerenciador abre em master-detail (lista + detalhe)', !!(lista && det));
+    t('painel de detalhe mostra a ficha da magia', !!(det && det.textContent.includes('Tempo de conjuração')));
+    // adiciona 4 magias de círculo >0 (limite do bardo nv1 = 4); a 5ª deve travar
+    const itens = () => Array.from(w.document.querySelectorAll('[data-gm-foco]')).filter((b) => b.textContent.includes('círculo'));
+    for (let i = 0; i < 5; i++) {
+      const its = itens();
+      if (!its[i]) break;
+      its[i].click();
+      const tg = w.document.querySelector('[data-gm-toggle]');
+      if (tg) tg.click();
+    }
+    const marcadas = () => Array.from(w.document.querySelectorAll('[data-gm-foco]')).filter((b) => b.textContent.trim().startsWith('✓') && b.textContent.includes('círculo')).length;
+    t('limite de magias conhecidas trava a 5ª seleção (bardo nv1 = 4)', marcadas() === 4, 'marcadas=' + marcadas());
+    const badges = w.document.getElementById('gm-badges');
+    t('badge de magias mostra o máximo atingido', !!(badges && badges.textContent.includes('magias 4/4')));
+    const okBtn = w.document.getElementById('gm-ok');
+    if (okBtn) okBtn.click();
+    const pcSalvo = App.state.campanha.personagens.find((p) => p.id === pcB.id);
+    const qtdSalva = (pcSalvo.magias.conhecidas || []).length;
+    t('salvar grava o repertório no personagem', qtdSalva === 4, 'salvas=' + qtdSalva);
+  }
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

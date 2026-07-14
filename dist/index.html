@@ -10348,44 +10348,70 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const mediapv = Math.floor(cl.dadoVida / 2) + 1;
     App.modal(`
       <div class="modal-titulo"><h2>${icon('arrowup')} Nível ${nvNovo} de ${esc(cl.nome)}</h2></div>
-      <h3>Pontos de vida</h3>
-      <div class="linha">
-        <button class="btn" id="lu-media">Média (+${mediapv} ${C().fmtMod(d.mods.con)} CON)</button>
-        <button class="btn" id="lu-rolar">${icon('d20')} Rolar 1d${cl.dadoVida}</button>
+      <div class="card">
+        <h3 style="margin-top:0">${icon('heart')} Pontos de vida <span class="badge" id="lu-st-pv">pendente</span></h3>
+        <div class="linha">
+          <button class="btn" id="lu-media">Média: +${mediapv} ${C().fmtMod(d.mods.con)} CON</button>
+          <button class="btn" id="lu-rolar">${icon('d20')} Rolar 1d${cl.dadoVida} ${C().fmtMod(d.mods.con)} CON</button>
+        </div>
+        <p class="ajuda-inline" id="lu-pv-res">Escolha como ganhar PV neste nível.</p>
       </div>
-      <p class="ajuda-inline" id="lu-pv-res"></p>
       ${ehAsi ? `
-        <h3 style="margin-top:12px">Melhoria de Atributo (ASI)</h3>
+      <div class="card">
+        <h3 style="margin-top:0">${icon('arrowup')} Melhoria de Atributo (ASI) <span class="badge" id="lu-st-asi">pendente</span></h3>
         <p class="ajuda-inline">+2 num atributo, ou +1 em dois (máx. 20). Talentos são a alternativa avançada — nesta versão, aplique como homebrew via overrides.</p>
         <div class="linha">
           ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:4px">${a.toUpperCase()} <select data-lu-asi="${a}"><option>0</option><option>1</option><option>2</option></select></label>`).join('')}
         </div>
-        <p class="ajuda-inline" id="lu-asi-res">Distribua exatamente 2 pontos.</p>` : ''}
-      ${featsNovas.concat(featsSub).length ? `<h3 style="margin-top:12px">Novidades do nível</h3>${featsNovas.concat(featsSub).map((f) => `<p><b>${esc(f.nome)}</b>: ${esc(f.resumo || '')}</p>`).join('')}` : ''}
+        <p class="ajuda-inline" id="lu-asi-res">Distribua exatamente 2 pontos.</p>
+      </div>` : ''}
+      ${featsNovas.concat(featsSub).length ? `
+      <div class="card">
+        <h3 style="margin-top:0">${icon('sparkle')} Novidades do nível</h3>
+        ${featsNovas.concat(featsSub).map((f) => `<p style="margin:6px 0"><span class="badge">nv ${nvNovo}</span> <b>${esc(f.nome)}.</b> ${esc(f.resumo || '')}</p>`).join('')}
+      </div>` : ''}
       ${pedirSub ? `
-        <h3 style="margin-top:12px">Subclasse <span class="badge">nível ${nivelSub}+</span></h3>
+      <div class="card">
+        <h3 style="margin-top:0">${icon('target')} Subclasse <span class="badge">nível ${nivelSub}+</span> <span class="badge" id="lu-st-sub">pendente</span></h3>
         <div class="coluna" style="gap:6px">${subs.map((sc) => `
           <button class="btn" data-lu-sub="${sc.id}" style="text-align:left;display:block">
             <b>${esc(sc.nome)}</b>${sc.nomeOriginal ? ` <span class="ajuda-inline">(${esc(sc.nomeOriginal)})</span>` : ''}<br>
             <span class="ajuda-inline">${(sc.features || []).filter((f) => f.nivel <= nvNovo).map((f) => esc(f.nome)).join(' · ') || ''}</span>
           </button>`).join('')}</div>
-        <p class="ajuda-inline" id="lu-sub-res">Escolha uma subclasse para confirmar o nível.</p>` : ''}
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
-        <button class="btn" onclick="App.fecharModal()">Cancelar</button>
-        <button class="btn btn-primary" id="lu-ok" disabled>Confirmar nível ${nvNovo}</button>
+        <p class="ajuda-inline" id="lu-sub-res">Escolha uma subclasse para confirmar o nível.</p>
+      </div>` : ''}
+      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap">
+        <span class="ajuda-inline" id="lu-resumo"></span>
+        <span class="linha" style="gap:8px">
+          <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+          <button class="btn btn-primary" id="lu-ok" disabled>Confirmar nível ${nvNovo}</button>
+        </span>
       </div>`, (m) => {
       let pvGanho = null;
       let subEscolhida = null;
       const ok = m.querySelector('#lu-ok');
       const res = m.querySelector('#lu-pv-res');
+      const setSt = (id, feito) => { const el2 = m.querySelector(id); if (el2) { el2.textContent = feito ? '✓ feito' : 'pendente'; el2.classList.toggle('badge-ok', !!feito); } };
       const valida = () => {
         let asiOk = true;
+        let asiVals = {};
         if (ehAsi) {
-          const soma = Array.from(m.querySelectorAll('[data-lu-asi]')).reduce((s, sel) => s + parseInt(sel.value, 10), 0);
+          m.querySelectorAll('[data-lu-asi]').forEach((sel) => { const v = parseInt(sel.value, 10); if (v) asiVals[sel.dataset.luAsi] = v; });
+          const soma = Object.values(asiVals).reduce((s, v) => s + v, 0);
           asiOk = soma === 2;
           m.querySelector('#lu-asi-res').textContent = soma === 2 ? '✓ 2 pontos distribuídos.' : `Distribua exatamente 2 pontos (atual: ${soma}).`;
+          setSt('#lu-st-asi', asiOk);
         }
         const subOk = !pedirSub || subEscolhida != null;
+        setSt('#lu-st-pv', pvGanho != null);
+        if (pedirSub) setSt('#lu-st-sub', subOk);
+        // Resumo do que será aplicado
+        const partes = [];
+        if (pvGanho != null) partes.push(`PV +${pvGanho.valor} ${C().fmtMod(d.mods.con)} CON`);
+        if (ehAsi && asiOk) partes.push('ASI ' + Object.entries(asiVals).map(([a, v]) => `+${v} ${a.toUpperCase()}`).join(' '));
+        if (pedirSub && subEscolhida) { const sc = subs.find((x) => x.id === subEscolhida); if (sc) partes.push(sc.nome); }
+        const rs = m.querySelector('#lu-resumo');
+        if (rs) rs.textContent = partes.length ? `Nível ${nvNovo} → ${partes.join(' · ')}` : '';
         ok.disabled = !(pvGanho != null && asiOk && subOk);
       };
       m.querySelectorAll('[data-lu-sub]').forEach((b) => {
@@ -10588,8 +10614,11 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     });
   }
 
+  // Gerenciador de repertório em MASTER-DETAIL: busca + círculos + ficha completa
+  // da magia (fichaMagiaHtml) + contadores com limite visível. Para classes que
+  // PREPARAM (conhecidasMax null), o acesso é livre por regra — a UI explica.
   function dialogoGerenciarMagias(pc, App, aviso) {
-    const { esc } = U();
+    const { esc, tip, debounce } = U();
     const d = C().derivar(pc);
     const cj = d.conjuracao;
     if (!cj) { App.toast('Sua classe não conjura magias neste nível.', 'erro'); return; }
@@ -10597,33 +10626,84 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const magias = (D().magias || []).filter((m) => (m.classes || []).includes(clId));
     const maxCirc = cj.slots ? cj.slots.reduce((mx, sl, i) => (sl > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
     const sel = pc.magias.conhecidas.slice(); // cópia local; commit no fim (§7)
+    let foco = (sel[0] && magias.some((m) => m.id === sel[0])) ? sel[0] : (magias[0] ? magias[0].id : null);
+    let busca = '';
+    let circ = null;
     const contagem = () => {
       const t = sel.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo === 0; }).length;
       const mg = sel.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo > 0; }).length;
       return { t, mg };
     };
-    const corpo = () => {
-      const c = contagem();
-      return `
-      ${aviso ? `<p class=\"ajuda-inline\">${aviso}</p>` : ''}
-      <p><b>Truques</b>: <span id=\"gm-ct\">${c.t}</span>/${cj.truques || 0} · <b>Magias</b>: <span id=\"gm-cm\">${c.mg}</span>${cj.conhecidasMax != null ? '/' + cj.conhecidasMax : ''} ${cj.preparada ? `(prepare até ${cj.preparadasMax}/dia na ficha)` : ''}</p>
-      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((c2) => c2 <= maxCirc).map((circ) => {
-        const doCirc = magias.filter((m) => m.circulo === circ);
-        if (!doCirc.length) return '';
-        return `<h3 style=\"margin-top:12px\">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
-          <div class=\"linha\">${doCirc.map((m) => `<button class=\"btn btn-sm ${sel.includes(m.id) ? 'btn-primary' : ''}\" data-gm-magia=\"${m.id}\" title=\"${esc(m.resumo || '')}\">${esc(m.nome)}</button>`).join('')}</div>`;
-      }).join('')}
-      <div class=\"linha\" style=\"justify-content:flex-end;margin-top:12px\">
-        <button class=\"btn\" onclick=\"App.fecharModal()\">Cancelar</button>
-        <button class=\"btn btn-primary\" id=\"gm-ok\">Salvar magias</button>
-      </div>`;
+    const circos = [null].concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((c2) => c2 <= maxCirc && magias.some((m) => m.circulo === c2)));
+    const filtradas = () => {
+      const q = busca.trim().toLowerCase();
+      return magias.filter((m) => m.circulo <= maxCirc
+        && (circ == null || m.circulo === circ)
+        && (!q || m.nome.toLowerCase().includes(q) || (m.nomeOriginal || '').toLowerCase().includes(q)));
     };
-    App.modal(`<div class=\"modal-titulo\"><h2>${icon('sparkle')} Gerenciar magias</h2></div><div id=\"gm-corpo\">${corpo()}</div>`, (m) => {
-      const bind = () => {
-        m.querySelectorAll('[data-gm-magia]').forEach((b) => {
+    const itemHtml = (m) => `<button class="wz-item" aria-pressed="${foco === m.id}" data-gm-foco="${m.id}">${sel.includes(m.id) ? '✓ ' : ''}${esc(m.nome)}<span class="wz-item-sub">${m.circulo === 0 ? 'truque' : m.circulo + 'º círculo'} · ${esc(m.escola || '')}</span></button>`;
+    const badgesHtml = () => {
+      const c = contagem();
+      const tMax = cj.truques || 0;
+      const conhece = cj.conhecidasMax != null;
+      return `
+        <span class="badge ${c.t >= tMax ? 'badge-ok' : ''}">truques ${c.t}/${tMax}</span>
+        <span class="badge ${conhece && c.mg >= cj.conhecidasMax ? 'badge-ok' : ''}">magias ${c.mg}${conhece ? '/' + cj.conhecidasMax : ''}</span>
+        ${cj.preparada ? `<span class="badge">acesso livre</span><span class="badge">prepare ${cj.preparadasMax}/dia</span>` : ''}
+        ${tip(cj.preparada
+          ? 'Sua classe PREPARA magias: tem acesso a TODA a lista da classe. Marque aqui as que quer acompanhar na ficha — e lá você escolhe as ' + cj.preparadasMax + ' preparadas do dia.'
+          : 'Sua classe CONHECE um repertório fixo: ' + (cj.conhecidasMax != null ? cj.conhecidasMax : '—') + ' magias + ' + tMax + ' truques neste nível. O limite é aplicado ao selecionar.')}`;
+    };
+    const detalheHtml = () => {
+      const m = magias.find((x) => x.id === foco);
+      if (!m) return U().estadoVazio('✨', 'Escolha uma magia', 'Selecione na lista ao lado para ler a descrição completa.');
+      const ficha = g.DND.compendio && g.DND.compendio.fichaMagiaHtml ? g.DND.compendio.fichaMagiaHtml(m) : `<div class="card"><h3>${esc(m.nome)}</h3><p>${esc(m.resumo || '')}</p></div>`;
+      const marcada = sel.includes(m.id);
+      return `${ficha}
+        <div class="linha" style="margin-top:10px">
+          <button class="btn ${marcada ? '' : 'btn-primary'}" data-gm-toggle="${esc(m.id)}">${marcada ? icon('close') + ' Remover do repertório' : icon('plus', { label: 'Adicionar' }) + ' Adicionar ao repertório'}</button>
+        </div>`;
+    };
+    App.modal(`
+      <div class="modal-titulo"><h2>${icon('sparkle')} Gerenciar magias</h2></div>
+      ${aviso ? `<p class="ajuda-inline">${aviso}</p>` : ''}
+      ${cj.preparada ? `<p class="ajuda-inline">Sua classe tem acesso a <b>toda</b> a lista — marque as magias que quer acompanhar na ficha; lá você prepara até <b>${cj.preparadasMax}</b> por dia.</p>` : ''}
+      <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+        <input type="search" id="gm-busca" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:180px">
+        <span id="gm-badges" class="linha" style="gap:6px;flex-wrap:wrap;align-items:center">${badgesHtml()}</span>
+      </div>
+      <div class="wz-master">
+        <div class="wz-mg-esq" style="min-width:0">
+          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+            ${circos.map((c2) => `<button class="btn btn-sm ${circ === c2 ? 'btn-primary' : ''}" data-gm-circ="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
+          </div>
+          <div class="wz-mg-listawrap"><div class="wz-lista" id="gm-lista">
+            ${filtradas().map(itemHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
+          </div></div>
+        </div>
+        <div class="wz-detalhe" id="gm-det">${detalheHtml()}</div>
+      </div>
+      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+        <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+        <button class="btn btn-primary" id="gm-ok">Salvar magias</button>
+      </div>`, (m) => {
+      m.style.maxWidth = '960px'; // onMount recebe o próprio .modal; o master-detail não cabe nos 640px padrão
+      const pintar = () => {
+        const L = m.querySelector('#gm-lista');
+        if (L) L.innerHTML = filtradas().map(itemHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>';
+        const Dt = m.querySelector('#gm-det');
+        if (Dt) Dt.innerHTML = detalheHtml();
+        const Bg = m.querySelector('#gm-badges');
+        if (Bg) Bg.innerHTML = badgesHtml();
+        ligar();
+      };
+      function ligar() {
+        m.querySelectorAll('[data-gm-foco]').forEach((b) => { b.onclick = () => { foco = b.dataset.gmFoco; pintar(); }; });
+        m.querySelectorAll('[data-gm-toggle]').forEach((b) => {
           b.onclick = () => {
-            const id = b.dataset.gmMagia;
+            const id = b.dataset.gmToggle;
             const mg = magias.find((x) => x.id === id);
+            if (!mg) return;
             const i = sel.indexOf(id);
             if (i >= 0) sel.splice(i, 1);
             else {
@@ -10633,21 +10713,33 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
               if (atual >= limite && !pc.homebrew) { App.toast(mg.circulo === 0 ? `Limite de ${limite} truques neste nível.` : `Limite de ${limite} magias conhecidas neste nível.`, 'erro'); return; }
               sel.push(id);
             }
-            m.querySelector('#gm-corpo').innerHTML = corpo();
-            bind();
+            pintar();
           };
         });
-        const ok = m.querySelector('#gm-ok');
-        if (ok) ok.onclick = () => {
-          App.fecharModal();
-          App.commit('Magias atualizadas', (c) => {
-            const p = c.personagens.find((x) => x.id === pc.id);
-            p.magias.conhecidas = sel.slice();
-            p.magias.preparadas = (p.magias.preparadas || []).filter((id) => sel.includes(id));
-          });
+      }
+      const busca2 = m.querySelector('#gm-busca');
+      if (busca2) busca2.oninput = debounce(() => { busca = busca2.value; pintar(); }, 120);
+      m.querySelectorAll('[data-gm-circ]').forEach((b) => {
+        b.onclick = () => {
+          circ = b.dataset.gmCirc === '' ? null : parseInt(b.dataset.gmCirc, 10);
+          m.querySelectorAll('[data-gm-circ]').forEach((x) => x.classList.toggle('btn-primary', (x.dataset.gmCirc === '' ? null : parseInt(x.dataset.gmCirc, 10)) === circ));
+          pintar();
         };
+      });
+      m.addEventListener('click', (e) => {
+        const r = e.target.closest && e.target.closest('[data-roll]');
+        if (r && m.contains(r)) App.rolarDado(r.dataset.roll, { rotulo: r.dataset.rotulo || 'Dano' });
+      });
+      ligar();
+      const ok = m.querySelector('#gm-ok');
+      if (ok) ok.onclick = () => {
+        App.fecharModal();
+        App.commit('Magias atualizadas', (c) => {
+          const p = c.personagens.find((x) => x.id === pc.id);
+          p.magias.conhecidas = sel.slice();
+          p.magias.preparadas = (p.magias.preparadas || []).filter((id) => sel.includes(id));
+        });
       };
-      bind();
     });
   }
 
