@@ -120,7 +120,12 @@
       { id: 'espelho-de-aco', nome: 'Espelho de Aço', nomeOriginal: 'Steel Mirror', preco: '5 po', peso: 0.25 },
       { id: 'vela', nome: 'Vela', nomeOriginal: 'Candle', preco: '1 pc', peso: 0, notas: 'Queima por 1 hora: luz plena em 1,5 m e penumbra por mais 1,5 m.' },
       { id: 'flechas-20', nome: 'Flechas (20)', nomeOriginal: 'Arrows (20)', preco: '1 po', peso: 0.5, notas: 'Munição para arcos.' },
-      { id: 'virotes-20', nome: 'Virotes (20)', nomeOriginal: 'Crossbow Bolts (20)', preco: '1 po', peso: 0.75, notas: 'Munição para bestas.' }
+      { id: 'virotes-20', nome: 'Virotes (20)', nomeOriginal: 'Crossbow Bolts (20)', preco: '1 po', peso: 0.75, notas: 'Munição para bestas.' },
+      { id: 'aljava', nome: 'Aljava', nomeOriginal: 'Quiver', preco: '1 po', peso: 0.5, notas: 'Comporta 20 flechas.' },
+      { id: 'bolsa-de-componentes', nome: 'Bolsa de Componentes', nomeOriginal: 'Component Pouch', preco: '25 po', peso: 1, notas: 'Bolsa à prova de água com os componentes materiais de magias que não listam custo específico.' },
+      { id: 'foco-druidico', nome: 'Foco Druídico (varinha de teixo)', nomeOriginal: 'Druidic Focus (yew wand)', preco: '10 po', peso: 0.5, notas: 'Foco de conjuração para magias druídicas. Outras formas: galho de visco (1 po), totem (1 po), cajado de madeira (5 po).' },
+      { id: 'grimorio', nome: 'Grimório', nomeOriginal: 'Spellbook', preco: '50 po', peso: 1.5, notas: 'Livro de capa de couro com 100 páginas de pergaminho, onde o mago registra suas magias.' },
+      { id: 'alaude', nome: 'Alaúde', nomeOriginal: 'Lute', preco: '35 po', peso: 1, notas: 'Instrumento musical de cordas; pode servir de foco de conjuração para bardos.' }
     ]
   };
 })(typeof window !== 'undefined' ? window : globalThis);

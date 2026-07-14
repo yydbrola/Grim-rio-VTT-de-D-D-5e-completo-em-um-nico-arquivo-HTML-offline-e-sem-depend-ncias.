@@ -299,7 +299,7 @@ if (wzCorpo) {
 }
 w.DND.wizard._reset();
 
-// 14) Equipamento-loja: pacote NÃO auto-preenche; ouro manual; compra debita e entra na mochila
+// 14) Enxoval guiado: escolhas (a)/(b) do kit viram itens REAIS; loja como extras; toggle só-ouro
 w.DND.wizard._reset();
 App.navegar('criar');
 w.document.querySelector('[data-raca="humano"]').click();
@@ -307,36 +307,55 @@ w.document.querySelector('[data-passo="1"]').click();
 w.document.querySelector('[data-classe="guerreiro"]').click();
 w.document.querySelector('[data-passo="4"]').click(); // tab Equipamento
 {
-  const d0 = w.DND.wizard._getDraft();
-  t('equipamento NÃO auto-preenche o pacote', (d0.equipamento || []).length === 0 && !d0._modoEquip);
-  t('loja visível por padrão (sem precisar de clique)', !!w.document.getElementById('eq-loja'));
-  const btnComprar = w.document.getElementById('eq-comprar');
-  t('modo Comprar existe', !!btnComprar);
-  if (btnComprar) {
-    btnComprar.click();
+  const dEq = () => w.DND.wizard._getDraft();
+  const tem = (nome) => (dEq().equipamento || []).some((i) => i.nome === nome);
+  t('kit da classe renderiza cartões de escolha (a)/(b)', w.document.querySelectorAll('[data-kit-op]').length >= 8);
+  t('nada é escolhido/adicionado sozinho (guerreiro sem antecedente = mochila vazia)', (dEq().equipamento || []).length === 0);
+  t('loja (extras) visível junto do kit', !!w.document.getElementById('eq-loja'));
+  // escolher (a) cota de malha → item real + armadura equipada
+  w.document.querySelector('[data-kit-op="0:a"]').click();
+  t('escolher (a) materializa item real e equipa a armadura', tem('Cota de Malha') && dEq().armadura.armaduraId === 'cota-de-malha');
+  // trocar para (b) → swap limpo
+  w.document.querySelector('[data-kit-op="0:b"]').click();
+  t('trocar para (b) faz swap limpo (cota sai, couro+arco+flechas entram)', !tem('Cota de Malha') && tem('Couro') && tem('Arco Longo') && tem('Flechas (20)') && dEq().armadura.armaduraId === 'couro');
+  // escolha genérica de arma: (a) arma marcial + escudo → select aparece e materializa
+  w.document.querySelector('[data-kit-op="1:a"]').click();
+  const selArma = w.document.querySelector('[data-kit-arma="1:a:0"]');
+  t('opção com arma à escolha mostra o select', !!selArma);
+  if (selArma) {
+    selArma.value = 'espada-longa';
+    selArma.dispatchEvent(new w.Event('change'));
+    t('arma escolhida no select entra na mochila (+ escudo do kit)', tem('Espada Longa') && tem('Escudo') && dEq().armadura.escudo === true);
+  }
+  // pacote do kit expande em itens reais (nada de linha-texto pacote:true)
+  w.document.querySelector('[data-kit-op="3:b"]').click(); // kit de explorador = Pacote de Aventureiro
+  const mochItem = (dEq().equipamento || []).find((i) => i.nome === 'Mochila');
+  const tochas = (dEq().equipamento || []).find((i) => i.nome === 'Tochas');
+  t('pacote do kit expande em itens reais e contáveis', !!mochItem && !!tochas && tochas.qtd === 10 && !(dEq().equipamento || []).some((i) => i.pacote));
+  // toggle só-ouro: kit sai da mochila, rolagem liberada, compra na loja debita
+  const soOuro = w.document.getElementById('eq-so-ouro');
+  t('toggle só-ouro existe', !!soOuro);
+  if (soOuro) {
+    soOuro.checked = true;
+    soOuro.dispatchEvent(new w.Event('change'));
+    t('só-ouro remove os itens do kit da mochila', !(dEq().equipamento || []).some((i) => i.origem && String(i.origem).indexOf('kit') === 0));
+    t('só-ouro libera a rolagem do ouro alternativo', !!w.document.getElementById('rolar-ouro'));
     const ouroIn = w.document.getElementById('eq-ouro-in');
-    t('ouro é editável (input manual)', !!ouroIn);
-    if (ouroIn) {
-      ouroIn.value = '50';
-      ouroIn.dispatchEvent(new w.Event('change'));
-      t('ouro manual grava no draft', w.DND.wizard._getDraft().moedas.po === 50);
-    }
-    // compra uma clava (1 pp) — deve debitar e entrar na mochila
+    ouroIn.value = '50';
+    ouroIn.dispatchEvent(new w.Event('change'));
+    t('ouro manual grava no draft', dEq().moedas.po === 50);
     const comprarClava = w.document.querySelector('[data-comprar="clava"]');
     t('loja lista itens compráveis', !!comprarClava);
     if (comprarClava) {
       comprarClava.click();
-      const d1 = w.DND.wizard._getDraft();
-      const naMochila = (d1.equipamento || []).some((i) => i.nome === 'Clava');
-      const saldo = (d1.moedas.po || 0) * 100 + (d1.moedas.pp || 0) * 10 + (d1.moedas.pc || 0);
-      t('compra entra na mochila e debita o preço', naMochila && saldo === 4990, `saldo=${saldo}`);
+      const saldo = (dEq().moedas.po || 0) * 100 + (dEq().moedas.pp || 0) * 10 + (dEq().moedas.pc || 0);
+      t('compra entra na mochila e debita o preço', tem('Clava') && saldo === 4990, `saldo=${saldo}`);
     }
-  }
-  // agora o pacote: clicar preenche
-  const btnPacote = w.document.getElementById('eq-pacote');
-  if (btnPacote) {
-    btnPacote.click();
-    t('clicar no Pacote preenche o kit da classe', (w.DND.wizard._getDraft().equipamento || []).some((i) => i.pacote));
+    // desligar o toggle re-materializa as escolhas feitas (e a compra fica)
+    const soOuro2 = w.document.getElementById('eq-so-ouro');
+    soOuro2.checked = false;
+    soOuro2.dispatchEvent(new w.Event('change'));
+    t('desligar só-ouro re-materializa o kit escolhido (compra preservada)', tem('Couro') && tem('Espada Longa') && tem('Clava'));
   }
 }
 w.DND.wizard._reset();
@@ -443,6 +462,46 @@ w.DND.wizard._reset();
       if (okLU && !okLU.disabled) okLU.click();
       const salvo = App.state.campanha.personagens.find((p) => p.id === pcM.id);
       t('nível FOI atribuído (2→3) com a subclasse gravada', salvo.classes[0].nivel === 3 && salvo.classes[0].subclasse === alvoSub, `nv=${salvo.classes[0].nivel} sub=${salvo.classes[0].subclasse}`);
+    }
+  }
+}
+
+// 18) Enxoval: equipamento do ANTECEDENTE entra sozinho (idempotente, ouro vira moeda) e o
+//     personagem concluído sai sem chaves _equip* e sem linhas-texto pacote:true
+w.DND.wizard._reset();
+App.navegar('criar');
+w.document.querySelector('[data-raca="humano"]').click();
+w.document.querySelector('[data-passo="1"]').click();
+w.document.querySelector('[data-classe="guerreiro"]').click();
+{
+  const dA = () => w.DND.wizard._getDraft();
+  dA().identidade.antecedente = 'acolito';
+  w.document.querySelector('[data-passo="4"]').click(); // Equipamento → sincroniza
+  const doAnt = () => (dA().equipamento || []).filter((i) => i.origem === 'antecedente');
+  t('itens do antecedente entram sozinhos na mochila', doAnt().length === 5, 'itens=' + doAnt().length);
+  t('a linha de ouro do antecedente vira moeda (15 po), não item', dA().moedas.po === 15 && !doAnt().some((i) => /\bpo\b/.test(i.nome)), 'po=' + dA().moedas.po);
+  // revisitar o passo não duplica nada
+  w.document.querySelector('[data-passo="3"]').click();
+  w.document.querySelector('[data-passo="4"]').click();
+  t('revisitar o passo é idempotente (nada duplica)', doAnt().length === 5 && dA().moedas.po === 15);
+  // trocar de antecedente re-sincroniza itens e ouro
+  dA().identidade.antecedente = 'soldado';
+  w.document.querySelector('[data-passo="3"]').click();
+  w.document.querySelector('[data-passo="4"]').click();
+  t('trocar o antecedente re-sincroniza itens e estorna/concede o ouro', doAnt().length === 4 && dA().moedas.po === 10, `itens=${doAnt().length} po=${dA().moedas.po}`);
+  // concluir: escolhe o kit, dá nome e finaliza — pc final limpo
+  w.document.querySelector('[data-kit-op="0:a"]').click();
+  dA().identidade.nome = 'Enxoval Teste';
+  const idNovo = dA().id;
+  w.document.querySelector('[data-passo="7"]').click();
+  const btnFim = w.document.getElementById('rev-concluir');
+  t('revisão tem botão concluir', !!btnFim);
+  if (btnFim) {
+    btnFim.click();
+    const pcFim = App.state.campanha.personagens.find((p) => p.id === idNovo);
+    t('personagem concluído existe com o enxoval real', !!pcFim && (pcFim.equipamento || []).some((i) => i.nome === 'Cota de Malha'));
+    if (pcFim) {
+      t('pc final sem chaves _equip* e sem linhas pacote:true', !('_equipKit' in pcFim) && !('_equipAnt' in pcFim) && !('_equipSoOuro' in pcFim) && !(pcFim.equipamento || []).some((i) => i.pacote));
     }
   }
 }

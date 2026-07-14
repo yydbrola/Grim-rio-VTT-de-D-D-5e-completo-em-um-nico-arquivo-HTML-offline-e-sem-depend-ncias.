@@ -826,13 +826,10 @@
   }
 
   // ===== Subtab: Inventário =====
-  // Linha de "pacote" (descrição "(a) X ou (b) Y", "kit e 4 azagaias") não é item contável:
-  // nunca mostra ×N e tem a qtd travada. Cobre a flag nova + saves legados por heurística.
+  // Linha de "pacote" legada (save antigo com descrição "(a) X ou (b) Y") não é item contável.
+  // O enxoval guiado só gera itens reais — a flag explícita basta; nada de heurística de string.
   function ehLinhaPacote(it) {
-    if (!it) return false;
-    if (it.pacote) return true;
-    const n = String(it.nome || '');
-    return / ou |\(a\)|\(b\)/.test(n) || n.length > 40;
+    return !!(it && it.pacote);
   }
 
   function subInventario(pc, d, App) {

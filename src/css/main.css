@@ -513,6 +513,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .wz-mg-listawrap .wz-lista { position: absolute; inset: 0; overflow-y: auto; }
 /* Loja de equipamento (wizard): linhas compactas de item. */
 .wz-loja-item { display: flex; align-items: center; gap: var(--sp-2); padding: 6px 8px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 4px; }
+/* Enxoval guiado: cada linha do kit da classe com seus cartões de escolha (a)/(b)/(c). */
+.wz-kit-linha { margin-top: 12px; }
+.wz-kit-linha .opcao-cartao { text-align: left; }
 .wz-loja-item .wz-item-sub { display: block; color: var(--ink-faint); font-size: .76rem; }
 /* Galeria de retratos (Revisão): o jogador escolhe a imagem do personagem. */
 .wz-galeria { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }

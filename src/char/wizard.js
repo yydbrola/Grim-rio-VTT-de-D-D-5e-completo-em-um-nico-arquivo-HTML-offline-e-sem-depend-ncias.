@@ -462,7 +462,7 @@
     const { esc } = U();
     if (lojaCat === 'armas') return (eq.armas || []).map((a) => ({ id: a.id, nome: a.nome, preco: a.preco, stat: `${a.dano || '—'} ${a.tipoDano || ''} · ${a.categoria}${(a.propriedades || []).length ? ' · ' + a.propriedades.join(', ') : ''}`, tipoLoja: 'arma' }));
     if (lojaCat === 'armaduras') return (eq.armaduras || []).map((a) => ({ id: a.id, nome: a.nome, preco: a.preco, stat: `CA ${a.caBase}${a.somaDes ? ' + DES' + (a.maxDes ? ' (máx ' + a.maxDes + ')' : '') : ''} · ${a.tipo}${a.furtividadeDesv ? ' · furtividade c/ desv.' : ''}`, tipoLoja: 'armadura' }));
-    if (lojaCat === 'pacotes') return (eq.pacotes || []).map((p) => ({ id: p.id || p.nome, nome: p.nome, preco: p.preco, stat: (p.itens || []).slice(0, 4).join(', ') + ((p.itens || []).length > 4 ? '…' : ''), tipoLoja: 'pacote', itens: p.itens }));
+    if (lojaCat === 'pacotes') return (eq.pacotes || []).map((p) => ({ id: p.id || p.nome, nome: p.nome, preco: p.preco, stat: (p.conteudo || []).slice(0, 4).join(', ') + ((p.conteudo || []).length > 4 ? '…' : ''), tipoLoja: 'pacote' }));
     return (eq.itensGerais || []).map((i) => ({ id: i.id, nome: i.nome, preco: i.preco, stat: (i.notas || '').slice(0, 70), tipoLoja: 'item' }));
   }
   function itemLojaHtml(it) {
@@ -474,70 +474,246 @@
     return itensLoja().filter((i) => !q || i.nome.toLowerCase().includes(q));
   }
 
+  // ---- Enxoval guiado: kit da classe + antecedente viram itens REAIS na mochila ----
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function catalogoRef(con) {
+    const eq = D().equipamento || {};
+    if (con.cat === 'arma') return (eq.armas || []).find((a) => a.id === con.id) || null;
+    if (con.cat === 'armadura') return (eq.armaduras || []).find((a) => a.id === con.id) || null;
+    if (con.cat === 'pacote') return (eq.pacotes || []).find((p) => p.id === con.id) || null;
+    if (con.cat === 'item') return (eq.itensGerais || []).find((i) => i.id === con.id) || null;
+    return null;
+  }
+  function armasDe(fil) {
+    return ((D().equipamento || {}).armas || []).filter((a) => (!fil.categoria || a.categoria === fil.categoria) && (!fil.tipo || a.tipo === fil.tipo));
+  }
+  // Agrupa por (nome, origem) — compras nunca se misturam com concessões do kit/antecedente.
+  function pushItem(d, it) {
+    d.equipamento = d.equipamento || [];
+    const ja = d.equipamento.find((x) => x.nome === it.nome && (x.origem || null) === (it.origem || null));
+    if (ja) ja.qtd = (ja.qtd || 1) + (it.qtd || 1);
+    else d.equipamento.push(it);
+  }
+  // '10 tochas' → Tochas ×10 (itens contáveis de verdade)
+  function pushLinhaTexto(d, texto, origem) {
+    const t = String(texto || '').trim();
+    const m = /^(\d+)\s+(.+)$/.exec(t);
+    pushItem(d, { nome: cap(m ? m[2] : t), qtd: m ? parseInt(m[1], 10) : 1, origem });
+  }
+  function expandePacote(d, p, origem) {
+    (p.conteudo || []).forEach((n) => pushLinhaTexto(d, n, origem));
+  }
+  // Materializa concessões do kit no alvo (draft ou pc gerado).
+  // armaSel(n, con): id da arma escolhida para o n-ésimo "escolherArma" da lista (null = ainda sem escolha).
+  // fx acumula {armaduraId, escudo} para o chamador aplicar sem brigar com escolha manual do jogador.
+  function materializa(d, concessoes, origem, armaSel, fx) {
+    const eq = D().equipamento || {};
+    let n = 0;
+    (concessoes || []).forEach((con) => {
+      if (con.escolherArma) {
+        const qtd = con.escolherArma.qtd || 1;
+        for (let k = 0; k < qtd; k++) {
+          const id = armaSel ? armaSel(n, con) : null; n++;
+          const a = id ? (eq.armas || []).find((x) => x.id === id) : null;
+          if (a) pushItem(d, { nome: a.nome, qtd: 1, refId: a.id, origem });
+        }
+        return;
+      }
+      if (con.cat === 'pacote') {
+        const p = (eq.pacotes || []).find((x) => x.id === con.id);
+        if (p) expandePacote(d, p, origem);
+        return;
+      }
+      if (con.cat) {
+        const ref = catalogoRef(con);
+        if (!ref) return;
+        pushItem(d, { nome: ref.nome, qtd: con.qtd || 1, refId: ref.id, origem });
+        if (con.cat === 'armadura' && fx) { if (ref.id === 'escudo') fx.escudo = true; else fx.armaduraId = ref.id; }
+        return;
+      }
+      if (con.nome) pushItem(d, { nome: con.nome, qtd: con.qtd || 1, origem });
+    });
+  }
+  // Itens (e ouro) do antecedente → retorna o ouro em PC concedido.
+  function aplicaEquipAntecedente(d, ant) {
+    let ouroPC = 0;
+    const eqs = (ant && ant.equipamento) || [];
+    eqs.forEach((s, idx) => {
+      const t = String(s).trim();
+      const mo = idx === eqs.length - 1 ? /^(\d+)\s*po$/i.exec(t) : null;
+      if (mo) { ouroPC = parseInt(mo[1], 10) * 100; return; }
+      pushLinhaTexto(d, t, 'antecedente');
+    });
+    return ouroPC;
+  }
+  function origemKit(i) { return !!(i.origem && String(i.origem).indexOf('kit') === 0); }
+  // Reconstrói as fatias geridas (kit + antecedente) de draft.equipamento. Idempotente:
+  // compras ('loja'/sem origem) e itens custom ficam intocados; revisitar o passo não duplica nada.
+  function sincronizarEnxoval() {
+    if (!draft) return;
+    const cl = classeDraft();
+    const ki = (cl && cl.equipInicial) || null;
+    draft._equipKit = draft._equipKit || { escolhas: {}, armas: {} };
+    const st = draft._equipKit;
+    // 1) fatia do kit
+    draft.equipamento = (draft.equipamento || []).filter((i) => !origemKit(i));
+    const fx = { armaduraId: null, escudo: false };
+    if (ki && ki.escolhas && !draft._equipSoOuro) {
+      materializa(draft, ki.fixo || [], 'kit:fixo', (n) => st.armas['fixo:' + n] || null, fx);
+      ki.escolhas.forEach((linha, li) => {
+        const key = st.escolhas[li];
+        const op = key ? linha.opcoes['abc'.indexOf(key)] : null;
+        if (op) materializa(draft, op.itens || [], 'kit:' + li + key, (n) => st.armas[li + ':' + key + ':' + n] || null, fx);
+      });
+    }
+    // aplica armadura/escudo do kit SÓ quando a concessão mudou — escolha manual do jogador vence
+    if (fx.armaduraId !== (st.armaduraDoKit || null)) {
+      if (!draft.armadura.armaduraId || draft.armadura.armaduraId === st.armaduraDoKit) draft.armadura.armaduraId = fx.armaduraId;
+      st.armaduraDoKit = fx.armaduraId;
+    }
+    if (fx.escudo !== !!st.escudoDoKit) {
+      if (fx.escudo) draft.armadura.escudo = true;
+      else if (st.escudoDoKit) draft.armadura.escudo = false;
+      st.escudoDoKit = fx.escudo;
+    }
+    // 2) fatia do antecedente (itens + ouro), re-sincroniza se o antecedente mudou
+    const antId = draft.identidade.antecedente || null;
+    if (!draft._equipAnt || draft._equipAnt.id !== antId) {
+      draft.equipamento = draft.equipamento.filter((i) => i.origem !== 'antecedente');
+      if (draft._equipAnt && draft._equipAnt.ouroPC) gravarSaldoPC(Math.max(0, saldoPC() - draft._equipAnt.ouroPC));
+      let ouroPC = 0;
+      if (antId) {
+        ouroPC = aplicaEquipAntecedente(draft, C().getAntecedente(antId));
+        if (ouroPC) gravarSaldoPC(saldoPC() + ouroPC);
+      }
+      draft._equipAnt = { id: antId, ouroPC };
+    }
+  }
+
+  // Resumo curto de uma opção do kit (dano/CA/conteúdo do pacote) para o cartão
+  function resumoOpcao(op) {
+    const partes = [];
+    (op.itens || []).forEach((con) => {
+      if (con.escolherArma) { partes.push('arma ' + (con.escolherArma.categoria || '') + ' à sua escolha' + ((con.escolherArma.qtd || 1) > 1 ? ' ×' + con.escolherArma.qtd : '')); return; }
+      const ref = con.cat ? catalogoRef(con) : null;
+      if (con.cat === 'pacote' && ref) { partes.push((ref.conteudo || []).slice(0, 3).join(', ') + ((ref.conteudo || []).length > 3 ? '…' : '')); return; }
+      if (con.cat === 'arma' && ref) { partes.push(ref.nome + ' (' + ref.dano + ' ' + ref.tipoDano + ')' + ((con.qtd || 1) > 1 ? ' ×' + con.qtd : '')); return; }
+      if (con.cat === 'armadura' && ref) { partes.push(ref.id === 'escudo' ? 'Escudo (+2 CA)' : ref.nome + ' (CA ' + ref.caBase + (ref.somaDes ? ' + DES' : '') + ')'); return; }
+      if (ref) { partes.push(ref.nome + ((con.qtd || 1) > 1 ? ' ×' + con.qtd : '')); return; }
+      if (con.nome) partes.push(con.nome);
+    });
+    return partes.join(' · ');
+  }
+  function nomeConcessao(con) {
+    if (con.escolherArma) return 'arma ' + (con.escolherArma.categoria || '') + ((con.escolherArma.qtd || 1) > 1 ? ' ×' + con.escolherArma.qtd : '') + ' (escolha abaixo)';
+    const ref = con.cat ? catalogoRef(con) : null;
+    if (con.cat === 'pacote' && ref) return ref.nome;
+    if (ref) return ref.nome + ((con.qtd || 1) > 1 ? ' ×' + con.qtd : '');
+    return (con.nome || con.id || '') + ((con.qtd || 1) > 1 ? ' ×' + con.qtd : '');
+  }
+  // Selects de "escolherArma" de uma lista de concessões (prefixo = chave em _equipKit.armas)
+  function selectsArmaHtml(concessoes, prefixo, st) {
+    const { esc } = U();
+    let n = 0, html = '';
+    (concessoes || []).forEach((con) => {
+      if (!con.escolherArma) return;
+      const lista = armasDe(con.escolherArma);
+      const qtd = con.escolherArma.qtd || 1;
+      for (let k = 0; k < qtd; k++) {
+        const chave = prefixo + n;
+        const val = st.armas[chave] || '';
+        html += `<select data-kit-arma="${chave}" aria-label="Escolher arma" style="margin-top:6px;margin-right:6px;max-width:100%">
+          <option value="">— escolha a arma —</option>
+          ${lista.map((a) => `<option value="${a.id}" ${val === a.id ? 'selected' : ''}>${esc(a.nome)} (${a.dano} ${a.tipoDano})</option>`).join('')}
+        </select>`;
+        n++;
+      }
+    });
+    return html;
+  }
   function passoEquipamento(App) {
     const { esc, tip } = U();
     const cl = classeDraft();
     if (!cl) return '<p class="estado-erro">Escolha uma classe antes.</p>';
+    sincronizarEnxoval(); // materializa kit + antecedente (idempotente)
     const eq = D().equipamento || {};
-    const modoEq = draft._modoEquip || 'comprar'; // loja visível de cara; nada é adicionado sem clique (pacote é opt-in)
+    const ki = cl.equipInicial || {};
+    const st = draft._equipKit || { escolhas: {}, armas: {} };
+    const soOuro = !!draft._equipSoOuro;
     const dCalc = C().derivar(draft);
     const mochila = (draft.equipamento || []);
     const armSel = (eq.armaduras || []).find((a) => a.id === draft.armadura.armaduraId) || null;
     const forFinal = dCalc.atributos ? dCalc.atributos.for : 10;
     const cats = [['armas', 'Armas'], ['armaduras', 'Armaduras'], ['aventura', 'Aventura'], ['pacotes', 'Pacotes']];
+    const travado = (i) => !!(i.pacote || i.origem === 'antecedente' || origemKit(i));
+    const badgeOrigem = (i) => origemKit(i) ? ' <span class="badge">kit</span>' : i.origem === 'antecedente' ? ' <span class="badge">antecedente</span>' : i.pacote ? ' <span class="badge">pacote</span>' : i.custom ? ' <span class="badge">seu</span>' : '';
+    const kitLinhas = (ki.escolhas || []).map((linha, li) => {
+      const sel = st.escolhas[li];
+      const opAtiva = sel ? linha.opcoes['abc'.indexOf(sel)] : null;
+      return `<div class="wz-kit-linha">
+        <b>${esc(linha.rotulo)}</b><span class="ajuda-inline"> — escolha uma opção${sel ? '' : ' ↓'}</span>
+        <div class="${linha.opcoes.length >= 3 ? 'grid-3' : 'grid-2'}" style="margin-top:4px;gap:8px">
+          ${linha.opcoes.map((op, oi) => {
+            const key = 'abc'[oi];
+            return `<button class="opcao-cartao" aria-pressed="${sel === key}" data-kit-op="${li}:${key}" style="margin-bottom:0">
+              <b>(${key}) ${esc(op.rotulo)}</b>${op.aviso ? ` <span class="badge">${esc(op.aviso)}</span>` : ''}
+              <br><span class="ajuda-inline">${esc(resumoOpcao(op))}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        ${opAtiva ? selectsArmaHtml(opAtiva.itens, li + ':' + sel + ':', st) : ''}
+      </div>`;
+    }).join('');
+    const fixos = ki.fixo || [];
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Todo aventureiro começa equipado — pelo kit pronto da classe ou comprando item a item. ${tip('O pacote é rápido e equilibrado; a loja dá controle total. Você também pode anotar itens próprios na mochila.')}</p>
-      <div class="grid-2" style="margin-bottom:4px">
-        <button class="opcao-cartao" aria-pressed="${modoEq === 'pacote'}" id="eq-pacote" style="margin-bottom:0">
-          <b>${icon('chest')} Pacote da classe</b>
-          <br><span class="ajuda-inline">O kit pronto de ${esc(cl.nome)} entra direto na mochila.</span>
-        </button>
-        <button class="opcao-cartao" aria-pressed="${modoEq === 'comprar'}" id="eq-comprar" style="margin-bottom:0">
-          <b>${icon('coin')} Comprar itens</b> <span class="badge">${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '—')}</span>
-          <br><span class="ajuda-inline">Defina (ou role) o ouro inicial e monte seu equipamento na loja.</span>
-        </button>
+      <p class="ajuda-inline" style="margin-bottom:12px">Seu enxoval inicial: o kit de ${esc(cl.nome)} traz escolhas prontas, e o antecedente completa a mochila. Tudo vira item de verdade no inventário. ${tip('Regra do 5e: equipamento inicial = kit da classe + itens do antecedente. Alternativa: abrir mão do kit e começar só com ouro para comprar tudo na loja.')}</p>
+      <label class="linha" style="gap:8px;align-items:center;margin-bottom:8px">
+        <input type="checkbox" id="eq-so-ouro" ${soOuro ? 'checked' : ''}>
+        <b>Prefiro começar só com ouro</b> <span class="badge">${esc(ki.ouroAlternativo || '—')}</span>
+        <span class="ajuda-inline">— descarta o kit da classe e libera a rolagem de ouro (itens do antecedente ficam).</span>
+      </label>
+      ${!soOuro && (ki.escolhas || []).length ? `
+      <div class="card" id="eq-kit">
+        <h3>${icon('chest')} Kit de ${esc(cl.nome)}</h3>
+        ${fixos.length ? `<p style="margin:4px 0 0">Vem automaticamente: ${fixos.map((c) => `<span class="badge">${esc(nomeConcessao(c))}</span>`).join(' ')}</p>${selectsArmaHtml(fixos, 'fixo:', st)}` : ''}
+        ${kitLinhas}
+      </div>` : ''}
+      <div class="card" style="margin-top:8px">
+        <div class="linha" style="align-items:center">
+          <label class="linha" style="gap:6px;align-items:center"><b>Ouro:</b>
+            <input type="number" id="eq-ouro-in" min="0" value="${draft.moedas.po || 0}" style="width:110px" aria-label="Ouro em peças de ouro"> po
+          </label>
+          ${soOuro ? `<button class="btn btn-sm" id="rolar-ouro">${icon('d20')} Rolar ${esc(ki.ouroAlternativo || '5d4 × 10 po')}</button>` : ''}
+          <span class="badge badge-acento">saldo: ${fmtPreco(saldoPC())}</span>
+          ${draft._equipAnt && draft._equipAnt.ouroPC ? `<span class="badge">${fmtPreco(draft._equipAnt.ouroPC)} do antecedente</span>` : ''}
+        </div>
       </div>
-      ${modoEq === 'pacote' ? `
-        <div class="card"><h3>O que vem no pacote — ${esc(cl.nome)}</h3>
-          <ul>${((cl.equipInicial && cl.equipInicial.opcoes) || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
-          <p class="ajuda-inline">Linhas com (a)/(b) são opções — ajuste qual ficou depois, na aba Inventário.</p>
-        </div>` : ''}
-      ${modoEq === 'comprar' ? `
-        <div class="card">
-          <div class="linha" style="align-items:center">
-            <label class="linha" style="gap:6px;align-items:center"><b>Ouro:</b>
-              <input type="number" id="eq-ouro-in" min="0" value="${draft.moedas.po || 0}" style="width:110px" aria-label="Ouro em peças de ouro"> po
-            </label>
-            <button class="btn btn-sm" id="rolar-ouro">${icon('d20')} Rolar ${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '5d4 × 10 po')}</button>
-            <span class="badge badge-acento">saldo: ${fmtPreco(saldoPC())}</span>
+      <div class="wz-master" style="margin-top:8px">
+        <div class="wz-mg-esq" style="min-width:0">
+          <h3 style="margin:0 0 6px">${icon('coin')} Extras — loja</h3>
+          <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:6px">
+          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+            ${cats.map(([id, r]) => `<button class="btn btn-sm ${lojaCat === id ? 'btn-primary' : ''}" data-lojacat="${id}">${r}</button>`).join('')}
+          </div>
+          <div class="wz-mg-listawrap"><div class="wz-lista wz-loja" id="eq-loja">
+            ${lojaFiltrada().map(itemLojaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
+          </div></div>
+        </div>
+        <div class="wz-detalhe">
+          <div class="card">
+            <h3>${icon('backpack')} Mochila <span class="badge">${mochila.reduce((s, i) => s + (i.qtd || 1), 0)} itens</span></h3>
+            ${mochila.length ? mochila.map((i, idx) => `
+              <div class="wz-loja-item">
+                <div style="flex:1;min-width:0"><b>${esc(i.nome)}</b>${badgeOrigem(i)}</div>
+                ${travado(i) ? `<span>×${i.qtd || 1}</span>` : `<button class="btn btn-sm" data-eq-menos="${idx}" aria-label="Diminuir">−</button><span>×${i.qtd || 1}</span><button class="btn btn-sm" data-eq-mais="${idx}" aria-label="Aumentar">+</button><button class="btn btn-sm btn-ghost" data-eq-remover="${idx}" aria-label="Remover">${icon('trash', { label: 'Remover' })}</button>`}
+              </div>`).join('') : '<p class="ajuda-inline">Vazia — escolha as opções do kit acima, compre na loja ao lado ou adicione um item seu.</p>'}
+            <div class="linha" style="margin-top:8px">
+              <input type="text" id="eq-cust-nome" placeholder="Item próprio (ex.: mapa da vila)" style="flex:1;min-width:140px" aria-label="Item personalizado">
+              <button class="btn btn-sm" id="eq-cust-add">${icon('plus')} Adicionar</button>
+            </div>
           </div>
         </div>
-        <div class="wz-master" style="margin-top:8px">
-          <div class="wz-mg-esq" style="min-width:0">
-            <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:6px">
-            <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
-              ${cats.map(([id, r]) => `<button class="btn btn-sm ${lojaCat === id ? 'btn-primary' : ''}" data-lojacat="${id}">${r}</button>`).join('')}
-            </div>
-            <div class="wz-mg-listawrap"><div class="wz-lista wz-loja" id="eq-loja">
-              ${lojaFiltrada().map(itemLojaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
-            </div></div>
-          </div>
-          <div class="wz-detalhe">
-            <div class="card">
-              <h3>${icon('backpack')} Mochila <span class="badge">${mochila.reduce((s, i) => s + (i.qtd || 1), 0)} itens</span></h3>
-              ${mochila.length ? mochila.map((i, idx) => `
-                <div class="wz-loja-item">
-                  <div style="flex:1;min-width:0"><b>${esc(i.nome)}</b>${i.pacote ? ' <span class="badge">pacote</span>' : ''}${i.custom ? ' <span class="badge">seu</span>' : ''}</div>
-                  ${!i.pacote ? `<button class="btn btn-sm" data-eq-menos="${idx}" aria-label="Diminuir">−</button><span>×${i.qtd || 1}</span><button class="btn btn-sm" data-eq-mais="${idx}" aria-label="Aumentar">+</button>` : ''}
-                  <button class="btn btn-sm btn-ghost" data-eq-remover="${idx}" aria-label="Remover">${icon('trash', { label: 'Remover' })}</button>
-                </div>`).join('') : '<p class="ajuda-inline">Vazia — compre na loja ao lado ou adicione um item seu.</p>'}
-              <div class="linha" style="margin-top:8px">
-                <input type="text" id="eq-cust-nome" placeholder="Item próprio (ex.: mapa da vila)" style="flex:1;min-width:140px" aria-label="Item personalizado">
-                <button class="btn btn-sm" id="eq-cust-add">${icon('plus')} Adicionar</button>
-              </div>
-            </div>
-          </div>
-        </div>` : ''}
+      </div>
       <div class="card" style="margin-top:12px">
         <h3>Armadura equipada <span class="badge badge-acento">CA resultante: ${dCalc.ca}</span> ${tip('A armadura define sua CA. Sem armadura: 10 + DES (bárbaro e monge têm cálculos próprios).')}</h3>
         <div class="linha">
@@ -563,20 +739,24 @@
   function bindEquipamento(el, App) {
     const cl = classeDraft();
     if (!cl) return;
-    // Modos: NENHUM é obrigatório — o pacote só entra quando clicado.
-    const bp = el.querySelector('#eq-pacote');
-    if (bp) bp.onclick = () => {
-      draft._modoEquip = 'pacote';
-      // pacote:true — linhas de equipInicial são descrições ("(a) X ou (b) Y"), não itens contáveis.
-      draft.equipamento = ((cl.equipInicial && cl.equipInicial.opcoes) || []).map((o) => ({ nome: o, qtd: 1, pacote: true }));
-      rerender(App);
-    };
-    const bc = el.querySelector('#eq-comprar');
-    if (bc) bc.onclick = () => {
-      draft._modoEquip = 'comprar';
-      draft.equipamento = (draft.equipamento || []).filter((i) => !i.pacote); // sai o kit, ficam compras/itens seus
-      rerender(App);
-    };
+    // Kit da classe: escolher opção / arma re-materializa via sincronizarEnxoval (no próximo render)
+    el.querySelectorAll('[data-kit-op]').forEach((b) => {
+      b.onclick = () => {
+        const par = b.dataset.kitOp.split(':');
+        draft._equipKit = draft._equipKit || { escolhas: {}, armas: {} };
+        draft._equipKit.escolhas[par[0]] = par[1];
+        rerender(App);
+      };
+    });
+    el.querySelectorAll('[data-kit-arma]').forEach((s) => {
+      s.onchange = () => {
+        draft._equipKit = draft._equipKit || { escolhas: {}, armas: {} };
+        draft._equipKit.armas[s.dataset.kitArma] = s.value || null;
+        rerender(App);
+      };
+    });
+    const so = el.querySelector('#eq-so-ouro');
+    if (so) so.onchange = () => { draft._equipSoOuro = so.checked; rerender(App); };
     // Ouro EDITÁVEL (grava direto; o saldo exibido atualiza no próximo rerender/compra)
     const ouroIn = el.querySelector('#eq-ouro-in');
     if (ouroIn) ouroIn.onchange = () => { draft.moedas.po = Math.max(0, parseInt(ouroIn.value, 10) || 0); draft.moedas.pp = 0; draft.moedas.pc = 0; rerender(App); };
@@ -603,10 +783,18 @@
           if (custo > saldoPC()) { App.toast(`Ouro insuficiente: ${it.nome} custa ${it.preco}.`, 'erro'); return; }
           gravarSaldoPC(saldoPC() - custo);
           draft.equipamento = draft.equipamento || [];
-          const ja = draft.equipamento.find((x) => x.nome === it.nome && !x.pacote);
-          if (ja) ja.qtd = (ja.qtd || 1) + 1;
-          else draft.equipamento.push({ nome: it.nome, qtd: 1, preco: it.preco || null });
-          if (it.tipoLoja === 'armadura') draft.armadura.armaduraId = it.id; // comprou → equipa
+          if (it.tipoLoja === 'pacote') {
+            // pacote comprado abre direto na mochila como itens reais
+            const p = ((D().equipamento || {}).pacotes || []).find((x) => x.id === it.id);
+            if (p) expandePacote(draft, p, 'loja');
+            App.toast(icon('chest') + ' ' + it.nome + ' aberto na mochila.', 'ok');
+          } else {
+            const ja = draft.equipamento.find((x) => x.nome === it.nome && !x.pacote && !x.origem);
+            if (ja) ja.qtd = (ja.qtd || 1) + 1;
+            else draft.equipamento.push({ nome: it.nome, qtd: 1, preco: it.preco || null });
+            if (it.tipoLoja === 'armadura' && it.id !== 'escudo') draft.armadura.armaduraId = it.id; // comprou → equipa
+            if (it.tipoLoja === 'armadura' && it.id === 'escudo') draft.armadura.escudo = true;
+          }
           rerender(App);
         };
       });
@@ -904,10 +1092,14 @@
   function concluir(App) {
     const erros = C().validarPc(draft);
     if (erros.length) { App.toast(erros[0], 'erro'); return; }
+    sincronizarEnxoval(); // garante kit + antecedente mesmo sem visitar o passo Equipamento
     const d = C().derivar(draft);
     draft.pv.max = d.pvMax;
     draft.pv.atual = d.pvMax;
     delete draft._modoEquip;
+    delete draft._equipKit;
+    delete draft._equipSoOuro;
+    delete draft._equipAnt;
     const novoPc = draft;
     App.commit('Criar personagem ' + (novoPc.identidade.nome || ''), (c) => {
       c.personagens.push(novoPc);
@@ -953,8 +1145,33 @@
     const mapaN = { anao: 'anao', elfo: 'elfo', 'meio-elfo': 'elfo', halfling: 'halfling', humano: 'humano', 'meio-orc': 'orc', draconato: 'draconato', tiefling: 'tiefling', gnomo: 'gnomo' };
     const cultura = tab[mapaN[raca.id] || 'humano'] || tab.humano;
     if (cultura) { const gen = rng.pick(['masc', 'fem']); d.identidade.nome = (rng.pick(cultura[gen] || cultura.masc) + ' ' + rng.pick(cultura.familia || [''])).trim(); }
-    // equipamento-pacote (não contável) + personalidade/história do antecedente
-    d.equipamento = ((cl.equipInicial && cl.equipInicial.opcoes) || []).map((o) => ({ nome: o, qtd: 1, pacote: true }));
+    // enxoval real: sorteia as opções do kit e materializa itens contáveis + antecedente
+    d.equipamento = [];
+    const ki = cl.equipInicial || {};
+    const fxA = { armaduraId: null, escudo: false };
+    const stA = { escolhas: {}, armas: {} };
+    const sorteia = (prefixo) => (n, con) => {
+      const lista = armasDe(con.escolherArma || {});
+      const a = lista.length ? rng.pick(lista) : null;
+      if (a) stA.armas[prefixo + n] = a.id;
+      return a ? a.id : null;
+    };
+    materializa(d, ki.fixo || [], 'kit:fixo', sorteia('fixo:'), fxA);
+    (ki.escolhas || []).forEach((linha, li) => {
+      const oi = Math.max(0, linha.opcoes.indexOf(rng.pick(linha.opcoes)));
+      const key = 'abc'[oi];
+      stA.escolhas[li] = key;
+      materializa(d, linha.opcoes[oi].itens || [], 'kit:' + li + key, sorteia(li + ':' + key + ':'), fxA);
+    });
+    stA.armaduraDoKit = fxA.armaduraId; stA.escudoDoKit = fxA.escudo;
+    if (fxA.armaduraId) d.armadura.armaduraId = fxA.armaduraId;
+    if (fxA.escudo) d.armadura.escudo = true;
+    d._equipKit = stA;
+    if (ant) {
+      const ouroAnt = aplicaEquipAntecedente(d, ant);
+      if (ouroAnt) d.moedas.po = (d.moedas.po || 0) + Math.floor(ouroAnt / 100);
+      d._equipAnt = { id: ant.id, ouroPC: ouroAnt };
+    }
     if (ant) {
       if (ant.tracos && ant.tracos.length) d.historia.tracos = [rng.pick(ant.tracos)];
       if (ant.ideais && ant.ideais.length) d.historia.ideais = [rng.pick(ant.ideais)];

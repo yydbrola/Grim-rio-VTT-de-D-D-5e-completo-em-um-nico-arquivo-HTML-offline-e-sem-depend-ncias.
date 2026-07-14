@@ -197,10 +197,16 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) um machado grande ou (b) qualquer arma marcial corpo a corpo',
-          '(a) duas machadinhas ou (b) qualquer arma simples',
-          'Um kit de explorador e quatro azagaias'
+        fixo: [{ cat: 'pacote', id: 'aventureiro' }, { cat: 'arma', id: 'azagaia', qtd: 4 }],
+        escolhas: [
+          { rotulo: 'Arma principal', opcoes: [
+            { rotulo: 'um machado grande', itens: [{ cat: 'arma', id: 'machado-grande' }] },
+            { rotulo: 'qualquer arma marcial corpo a corpo', itens: [{ escolherArma: { categoria: 'marcial', tipo: 'corpo-a-corpo' } }] }
+          ] },
+          { rotulo: 'Arma secundária', opcoes: [
+            { rotulo: 'duas machadinhas', itens: [{ cat: 'arma', id: 'machadinha', qtd: 2 }] },
+            { rotulo: 'qualquer arma simples', itens: [{ escolherArma: { categoria: 'simples' } }] }
+          ] }
         ],
         ouroAlternativo: '2d4 × 10 po'
       },
@@ -257,11 +263,21 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) uma rapieira, (b) uma espada longa ou (c) qualquer arma simples',
-          '(a) um kit de diplomata ou (b) um kit de artista',
-          '(a) um alaúde ou (b) qualquer outro instrumento musical',
-          'Armadura de couro e uma adaga'
+        fixo: [{ cat: 'armadura', id: 'couro' }, { cat: 'arma', id: 'adaga' }],
+        escolhas: [
+          { rotulo: 'Arma', opcoes: [
+            { rotulo: 'uma rapieira', itens: [{ cat: 'arma', id: 'rapieira' }] },
+            { rotulo: 'uma espada longa', itens: [{ cat: 'arma', id: 'espada-longa' }] },
+            { rotulo: 'qualquer arma simples', itens: [{ escolherArma: { categoria: 'simples' } }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de diplomata', itens: [{ cat: 'pacote', id: 'diplomata' }] },
+            { rotulo: 'um kit de artista', itens: [{ cat: 'pacote', id: 'artista' }] }
+          ] },
+          { rotulo: 'Instrumento', opcoes: [
+            { rotulo: 'um alaúde', itens: [{ cat: 'item', id: 'alaude' }] },
+            { rotulo: 'qualquer outro instrumento musical', itens: [{ nome: 'Instrumento musical (à escolha)' }] }
+          ] }
         ],
         ouroAlternativo: '5d4 × 10 po'
       },
@@ -317,11 +333,20 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) uma besta leve e 20 virotes ou (b) qualquer arma simples',
-          '(a) uma bolsa de componentes ou (b) um foco arcano',
-          '(a) um kit de aventureiro (dungeoneer) ou (b) um kit de estudioso',
-          'Armadura de couro, qualquer arma simples e duas adagas'
+        fixo: [{ cat: 'armadura', id: 'couro' }, { escolherArma: { categoria: 'simples' } }, { cat: 'arma', id: 'adaga', qtd: 2 }],
+        escolhas: [
+          { rotulo: 'Arma', opcoes: [
+            { rotulo: 'uma besta leve e 20 virotes', itens: [{ cat: 'arma', id: 'besta-leve' }, { cat: 'item', id: 'virotes-20' }] },
+            { rotulo: 'qualquer arma simples', itens: [{ escolherArma: { categoria: 'simples' } }] }
+          ] },
+          { rotulo: 'Foco', opcoes: [
+            { rotulo: 'uma bolsa de componentes', itens: [{ cat: 'item', id: 'bolsa-de-componentes' }] },
+            { rotulo: 'um foco arcano', itens: [{ cat: 'item', id: 'foco-arcano-cristal' }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de aventureiro (dungeoneer)', itens: [{ cat: 'pacote', id: 'explorador-de-masmorras' }] },
+            { rotulo: 'um kit de estudioso', itens: [{ cat: 'pacote', id: 'estudioso' }] }
+          ] }
         ],
         ouroAlternativo: '4d4 × 10 po'
       },
@@ -622,12 +647,25 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) uma maça ou (b) um martelo de guerra (se proficiente)',
-          '(a) brunea (scale mail), (b) armadura de couro ou (c) cota de malha (se proficiente)',
-          '(a) uma besta leve e 20 virotes ou (b) qualquer arma simples',
-          '(a) um kit de sacerdote ou (b) um kit de explorador',
-          'Um escudo e um símbolo sagrado'
+        fixo: [{ cat: 'armadura', id: 'escudo' }, { cat: 'item', id: 'simbolo-sagrado-amuleto' }],
+        escolhas: [
+          { rotulo: 'Arma', opcoes: [
+            { rotulo: 'uma maça', itens: [{ cat: 'arma', id: 'maca' }] },
+            { rotulo: 'um martelo de guerra', aviso: 'se proficiente', itens: [{ cat: 'arma', id: 'martelo-de-guerra' }] }
+          ] },
+          { rotulo: 'Armadura', opcoes: [
+            { rotulo: 'brunea (scale mail)', itens: [{ cat: 'armadura', id: 'brunea' }] },
+            { rotulo: 'armadura de couro', itens: [{ cat: 'armadura', id: 'couro' }] },
+            { rotulo: 'cota de malha', aviso: 'se proficiente', itens: [{ cat: 'armadura', id: 'cota-de-malha' }] }
+          ] },
+          { rotulo: 'Arma à distância', opcoes: [
+            { rotulo: 'uma besta leve e 20 virotes', itens: [{ cat: 'arma', id: 'besta-leve' }, { cat: 'item', id: 'virotes-20' }] },
+            { rotulo: 'qualquer arma simples', itens: [{ escolherArma: { categoria: 'simples' } }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de sacerdote', itens: [{ cat: 'pacote', id: 'sacerdote' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '5d4 × 10 po'
       },
@@ -683,10 +721,16 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) um escudo de madeira ou (b) qualquer arma simples',
-          '(a) uma cimitarra ou (b) qualquer arma simples corpo a corpo',
-          'Armadura de couro, um kit de explorador e um foco druídico'
+        fixo: [{ cat: 'armadura', id: 'couro' }, { cat: 'pacote', id: 'aventureiro' }, { cat: 'item', id: 'foco-druidico' }],
+        escolhas: [
+          { rotulo: 'Escudo ou arma', opcoes: [
+            { rotulo: 'um escudo de madeira', itens: [{ cat: 'armadura', id: 'escudo' }] },
+            { rotulo: 'qualquer arma simples', itens: [{ escolherArma: { categoria: 'simples' } }] }
+          ] },
+          { rotulo: 'Arma', opcoes: [
+            { rotulo: 'uma cimitarra', itens: [{ cat: 'arma', id: 'cimitarra' }] },
+            { rotulo: 'qualquer arma simples corpo a corpo', itens: [{ escolherArma: { categoria: 'simples', tipo: 'corpo-a-corpo' } }] }
+          ] }
         ],
         ouroAlternativo: '2d4 × 10 po'
       },
@@ -738,11 +782,20 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) uma besta leve e 20 virotes ou (b) qualquer arma simples',
-          '(a) uma bolsa de componentes ou (b) um foco arcano',
-          '(a) um kit de aventureiro (dungeoneer) ou (b) um kit de explorador',
-          'Duas adagas'
+        fixo: [{ cat: 'arma', id: 'adaga', qtd: 2 }],
+        escolhas: [
+          { rotulo: 'Arma', opcoes: [
+            { rotulo: 'uma besta leve e 20 virotes', itens: [{ cat: 'arma', id: 'besta-leve' }, { cat: 'item', id: 'virotes-20' }] },
+            { rotulo: 'qualquer arma simples', itens: [{ escolherArma: { categoria: 'simples' } }] }
+          ] },
+          { rotulo: 'Foco', opcoes: [
+            { rotulo: 'uma bolsa de componentes', itens: [{ cat: 'item', id: 'bolsa-de-componentes' }] },
+            { rotulo: 'um foco arcano', itens: [{ cat: 'item', id: 'foco-arcano-cristal' }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de aventureiro (dungeoneer)', itens: [{ cat: 'pacote', id: 'explorador-de-masmorras' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '3d4 × 10 po'
       },
@@ -802,11 +855,24 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) cota de malha ou (b) armadura de couro, arco longo e 20 flechas',
-          '(a) uma arma marcial e um escudo ou (b) duas armas marciais',
-          '(a) uma besta leve e 20 virotes ou (b) duas machadinhas',
-          '(a) um kit de aventureiro (dungeoneer) ou (b) um kit de explorador'
+        fixo: [],
+        escolhas: [
+          { rotulo: 'Armadura', opcoes: [
+            { rotulo: 'cota de malha', itens: [{ cat: 'armadura', id: 'cota-de-malha' }] },
+            { rotulo: 'armadura de couro, arco longo e 20 flechas', itens: [{ cat: 'armadura', id: 'couro' }, { cat: 'arma', id: 'arco-longo' }, { cat: 'item', id: 'flechas-20' }] }
+          ] },
+          { rotulo: 'Arma principal', opcoes: [
+            { rotulo: 'uma arma marcial e um escudo', itens: [{ escolherArma: { categoria: 'marcial' } }, { cat: 'armadura', id: 'escudo' }] },
+            { rotulo: 'duas armas marciais', itens: [{ escolherArma: { categoria: 'marcial', qtd: 2 } }] }
+          ] },
+          { rotulo: 'Arma secundária', opcoes: [
+            { rotulo: 'uma besta leve e 20 virotes', itens: [{ cat: 'arma', id: 'besta-leve' }, { cat: 'item', id: 'virotes-20' }] },
+            { rotulo: 'duas machadinhas', itens: [{ cat: 'arma', id: 'machadinha', qtd: 2 }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de aventureiro (dungeoneer)', itens: [{ cat: 'pacote', id: 'explorador-de-masmorras' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '5d4 × 10 po'
       },
@@ -858,11 +924,21 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) uma rapieira ou (b) uma espada curta',
-          '(a) um arco curto e aljava com 20 flechas ou (b) uma espada curta',
-          '(a) um kit de assaltante, (b) um kit de aventureiro (dungeoneer) ou (c) um kit de explorador',
-          'Armadura de couro, duas adagas e ferramentas de ladrão'
+        fixo: [{ cat: 'armadura', id: 'couro' }, { cat: 'arma', id: 'adaga', qtd: 2 }, { cat: 'item', id: 'ferramentas-de-ladrao' }],
+        escolhas: [
+          { rotulo: 'Arma principal', opcoes: [
+            { rotulo: 'uma rapieira', itens: [{ cat: 'arma', id: 'rapieira' }] },
+            { rotulo: 'uma espada curta', itens: [{ cat: 'arma', id: 'espada-curta' }] }
+          ] },
+          { rotulo: 'Arma secundária', opcoes: [
+            { rotulo: 'um arco curto e aljava com 20 flechas', itens: [{ cat: 'arma', id: 'arco-curto' }, { cat: 'item', id: 'aljava' }, { cat: 'item', id: 'flechas-20' }] },
+            { rotulo: 'uma espada curta', itens: [{ cat: 'arma', id: 'espada-curta' }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de assaltante', itens: [{ cat: 'pacote', id: 'assaltante' }] },
+            { rotulo: 'um kit de aventureiro (dungeoneer)', itens: [{ cat: 'pacote', id: 'explorador-de-masmorras' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '4d4 × 10 po'
       },
@@ -917,11 +993,20 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) um bordão ou (b) uma adaga',
-          '(a) uma bolsa de componentes ou (b) um foco arcano',
-          '(a) um kit de estudioso ou (b) um kit de explorador',
-          'Um grimório'
+        fixo: [{ cat: 'item', id: 'grimorio' }],
+        escolhas: [
+          { rotulo: 'Arma', opcoes: [
+            { rotulo: 'um bordão', itens: [{ cat: 'arma', id: 'bordao' }] },
+            { rotulo: 'uma adaga', itens: [{ cat: 'arma', id: 'adaga' }] }
+          ] },
+          { rotulo: 'Foco', opcoes: [
+            { rotulo: 'uma bolsa de componentes', itens: [{ cat: 'item', id: 'bolsa-de-componentes' }] },
+            { rotulo: 'um foco arcano', itens: [{ cat: 'item', id: 'foco-arcano-cristal' }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de estudioso', itens: [{ cat: 'pacote', id: 'estudioso' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '4d4 × 10 po'
       },
@@ -980,10 +1065,16 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) uma espada curta ou (b) qualquer arma simples',
-          '(a) um kit de aventureiro (dungeoneer) ou (b) um kit de explorador',
-          '10 dardos'
+        fixo: [{ cat: 'arma', id: 'dardo', qtd: 10 }],
+        escolhas: [
+          { rotulo: 'Arma', opcoes: [
+            { rotulo: 'uma espada curta', itens: [{ cat: 'arma', id: 'espada-curta' }] },
+            { rotulo: 'qualquer arma simples', itens: [{ escolherArma: { categoria: 'simples' } }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de aventureiro (dungeoneer)', itens: [{ cat: 'pacote', id: 'explorador-de-masmorras' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '5d4 po'
       },
@@ -1054,11 +1145,20 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) uma arma marcial e um escudo ou (b) duas armas marciais',
-          '(a) cinco azagaias ou (b) qualquer arma simples corpo a corpo',
-          '(a) um kit de sacerdote ou (b) um kit de explorador',
-          'Cota de malha e um símbolo sagrado'
+        fixo: [{ cat: 'armadura', id: 'cota-de-malha' }, { cat: 'item', id: 'simbolo-sagrado-amuleto' }],
+        escolhas: [
+          { rotulo: 'Arma principal', opcoes: [
+            { rotulo: 'uma arma marcial e um escudo', itens: [{ escolherArma: { categoria: 'marcial' } }, { cat: 'armadura', id: 'escudo' }] },
+            { rotulo: 'duas armas marciais', itens: [{ escolherArma: { categoria: 'marcial', qtd: 2 } }] }
+          ] },
+          { rotulo: 'Arma secundária', opcoes: [
+            { rotulo: 'cinco azagaias', itens: [{ cat: 'arma', id: 'azagaia', qtd: 5 }] },
+            { rotulo: 'qualquer arma simples corpo a corpo', itens: [{ escolherArma: { categoria: 'simples', tipo: 'corpo-a-corpo' } }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de sacerdote', itens: [{ cat: 'pacote', id: 'sacerdote' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '5d4 × 10 po'
       },
@@ -1110,11 +1210,20 @@
         }
       ],
       equipInicial: {
-        opcoes: [
-          '(a) brunea (scale mail) ou (b) armadura de couro',
-          '(a) duas espadas curtas ou (b) duas armas simples corpo a corpo',
-          '(a) um kit de aventureiro (dungeoneer) ou (b) um kit de explorador',
-          'Um arco longo e uma aljava com 20 flechas'
+        fixo: [{ cat: 'arma', id: 'arco-longo' }, { cat: 'item', id: 'aljava' }, { cat: 'item', id: 'flechas-20' }],
+        escolhas: [
+          { rotulo: 'Armadura', opcoes: [
+            { rotulo: 'brunea (scale mail)', itens: [{ cat: 'armadura', id: 'brunea' }] },
+            { rotulo: 'armadura de couro', itens: [{ cat: 'armadura', id: 'couro' }] }
+          ] },
+          { rotulo: 'Armas', opcoes: [
+            { rotulo: 'duas espadas curtas', itens: [{ cat: 'arma', id: 'espada-curta', qtd: 2 }] },
+            { rotulo: 'duas armas simples corpo a corpo', itens: [{ escolherArma: { categoria: 'simples', tipo: 'corpo-a-corpo', qtd: 2 } }] }
+          ] },
+          { rotulo: 'Pacote', opcoes: [
+            { rotulo: 'um kit de aventureiro (dungeoneer)', itens: [{ cat: 'pacote', id: 'explorador-de-masmorras' }] },
+            { rotulo: 'um kit de explorador', itens: [{ cat: 'pacote', id: 'aventureiro' }] }
+          ] }
         ],
         ouroAlternativo: '5d4 × 10 po'
       },
