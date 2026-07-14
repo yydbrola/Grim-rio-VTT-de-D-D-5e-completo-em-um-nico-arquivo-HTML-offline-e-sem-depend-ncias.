@@ -5,6 +5,10 @@ node_modules/
 dist/_*.html
 *.log
 
+# Arte-fonte (PNGs crus do Gemini + normalizados; ~166 MB — o artefato final
+# versionado é data/sprites.js). Os .md de mapeamento/manifesto FICAM no repo.
+imagens/**/*.png
+
 # Sistema
 .DS_Store
 Thumbs.db

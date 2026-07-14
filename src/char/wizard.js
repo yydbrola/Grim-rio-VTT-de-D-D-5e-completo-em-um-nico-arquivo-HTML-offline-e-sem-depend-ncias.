@@ -14,6 +14,9 @@
   let modo = 'guiado';    // 'guiado' | 'livre'
   let passo = 0;
   let rolagens4d6 = null; // [{total, detalhe}] para o método 4d6
+  let magiaFoco = null;   // magia em exibição no painel de detalhe do passo Magias
+  let magiaBusca = '';    // filtro de texto do passo Magias
+  let magiaCirc = null;   // filtro de círculo (null = todos)
 
   const PASSOS = [
     { id: 'raca', rotulo: 'Raça' },
@@ -47,19 +50,71 @@
 
   function rerender(App) { App.renderConteudo(); } // só o conteúdo — o wizard vive na mesma tela/papel (sem reload)
 
+  // Master-detail: lista de seleção à esquerda (chips no mobile) + painel dinâmico.
+  // O bind de cada passo continua ligando por [data-<attr>] — só o layout mudou.
+  function masterDetail(o) {
+    const ativo = o.itens.find((i) => i.id === o.ativoId) || null;
+    return `<div class="wz-master">
+      <div class="wz-lista" aria-label="${o.rotulo || 'Opções'}">
+        ${o.itens.map((i) => `<button class="wz-item" aria-pressed="${i.id === o.ativoId}" data-${o.attr}="${i.id}">${o.renderItem(i)}</button>`).join('')}
+      </div>
+      <div class="wz-detalhe">${ativo ? o.renderDetalhe(ativo) : (o.vazio || '')}</div>
+    </div>`;
+  }
+
+  // Retrato de uma RAÇA: prioriza o combo com a classe já escolhida; senão
+  // qualquer sprite pc-<classe>-<raca> daquela raça (id = tudo após o 2º hífen).
+  function retratoDaRaca(racaId) {
+    const dd = g.DND_DATA || {};
+    if (!dd.spritesIds) return null;
+    const ids = dd.spritesIds();
+    const clId = draft.classes[0] && draft.classes[0].classe;
+    if (clId && ids.indexOf('pc-' + clId + '-' + racaId) >= 0) return 'pc-' + clId + '-' + racaId;
+    return ids.find((k) => k.indexOf('pc-') === 0 && k.split('-').slice(2).join('-') === racaId) || null;
+  }
+
+  // Gera nome coerente com a raça do draft (usado pelo topo persistente).
+  function gerarNomePelaRaca(App) {
+    const rng = g.DND.prng.liveRng();
+    const tab = (D().tabelas || {}).nomes || {};
+    const mapa = { anao: 'anao', elfo: 'elfo', 'meio-elfo': 'elfo', halfling: 'halfling', humano: 'humano', 'meio-orc': 'orc', draconato: 'draconato', tiefling: 'tiefling', gnomo: 'gnomo' };
+    const cultura = tab[mapa[draft.racas[0]] || 'humano'] || tab.humano;
+    if (!cultura) { App.toast('Tabelas de nomes indisponíveis.', 'erro'); return false; }
+    const genero = draft.aparencia.rosto === 'fem' ? 'fem' : 'masc';
+    draft.identidade.nome = (rng.pick(cultura[genero] || cultura.masc) + ' ' + rng.pick(cultura.familia || [''])).trim();
+    return true;
+  }
+
   // ===================== PASSOS DO GUIADO =====================
 
   function passoRaca(App) {
     const { esc, tip } = U();
+    const asiTxt = (r) => Object.entries(r.asi || {}).map(([k, v]) => k.toUpperCase() + ' +' + v).join(', ') || 'à escolha';
     return `
       <p class="ajuda-inline" style="margin-bottom:12px">A raça define traços natos: bônus de atributo, deslocamento, visão no escuro e habilidades como resistências. ${tip('Não existe escolha errada — os bônus de atributo é que combinam melhor com certas classes (ex.: +2 DES favorece ladinos).')}</p>
-      ${racas().map((r) => `
-        <button class="opcao-cartao" aria-pressed="${draft.racas[0] === r.id}" data-raca="${r.id}">
-          <b>${g.DND.icons.raca(r.id)} ${esc(U().nomeBi(r))}</b>
-          <span style="float:right;color:var(--ink-faint);font-size:.8rem">${Object.entries(r.asi || {}).map(([k, v]) => k.toUpperCase() + ' +' + v).join(', ') || 'atributos à escolha'}</span>
-          <br><span style="color:var(--ink-dim);font-size:.88rem">${esc(r.descricaoCurta || '')}</span>
-        </button>`).join('')}
-      <div id="raca-detalhe"></div>`;
+      ${masterDetail({
+        itens: racas(), ativoId: draft.racas[0] || null, attr: 'raca', rotulo: 'Raças',
+        renderItem: (r) => `${g.DND.icons.raca(r.id)} ${esc(r.nome)}<span class="wz-item-sub">${esc(asiTxt(r))}</span>`,
+        vazio: U().estadoVazio('🧝', 'Escolha uma raça', 'Selecione na lista ao lado para ver os traços, bônus e a aparência.'),
+        renderDetalhe: (r) => `<div class="card">
+          <div class="wz-detalhe-cab">
+            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(r.nome, 128, { spriteId: retratoDaRaca(r.id) })}</span>
+            <div style="flex:1;min-width:200px">
+              <h2 style="margin:0 0 4px">${esc(U().nomeBi(r))}</h2>
+              <p style="color:var(--ink-dim);margin:0 0 8px">${esc(r.descricaoCurta || '')}</p>
+              <p style="margin:0">
+                <span class="badge badge-acento">${esc(asiTxt(r))}</span>
+                <span class="badge">desloc. ${r.deslocamento} m</span>
+                ${r.visaoEscuro ? `<span class="badge">visão no escuro ${r.visaoEscuro} m</span>` : '<span class="badge">sem visão no escuro</span>'}
+                <span class="badge">${esc((r.idiomas || []).join(', ') || '—')}</span>
+              </p>
+            </div>
+          </div>
+          <h3 style="font-size:1rem">Traços raciais</h3>
+          ${(r.tracos || []).map((t) => `<p style="margin:6px 0"><b>${esc(t.nome)}.</b> ${esc(t.resumo)}</p>`).join('') || '<p class="ajuda-inline">—</p>'}
+          ${draft.racas[0] === r.id && draft.asiRacialEscolha ? `<p class="ajuda-inline">Bônus à escolha aplicado em DES e CON (+1/+1) — ajuste depois no modo Livre, se quiser.</p>` : ''}
+        </div>`,
+      })}`;
   }
   function bindRaca(el, App) {
     el.querySelectorAll('[data-raca]').forEach((b) => {
@@ -71,14 +126,6 @@
         rerender(App);
       };
     });
-    const r = draft.racas[0] ? C().getRaca(draft.racas[0]) : null;
-    const det = el.querySelector('#raca-detalhe');
-    if (r && det) {
-      det.innerHTML = `<div class="card" style="margin-top:8px"><h3>${U().esc(r.nome)}</h3>
-        <p>Deslocamento ${r.deslocamento} m · ${r.visaoEscuro ? 'visão no escuro ' + r.visaoEscuro + ' m' : 'sem visão no escuro'} · Idiomas: ${U().esc((r.idiomas || []).join(', '))}</p>
-        ${(r.tracos || []).map((t) => `<p><b>${U().esc(t.nome)}.</b> ${U().esc(t.resumo)}</p>`).join('')}
-        ${draft.asiRacialEscolha ? `<p class="ajuda-inline">Bônus à escolha aplicado em DES e CON (+1/+1) — ajuste depois no modo Livre, se quiser.</p>` : ''}</div>`;
-    }
   }
 
   function qtdOpcoesNoNivel(oi, nivel) {
@@ -92,21 +139,42 @@
   function passoClasse(App) {
     const { esc, tip } = U();
     const sel = draft.classes[0];
+    const nomesPer = (ids) => (ids || []).map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? pp.nome : p; });
     return `
       <p class="ajuda-inline" style="margin-bottom:12px">A classe é a profissão do herói — define o que você faz em combate, seus pontos de vida e se conjura magias. ${tip('Para a primeira vez: Guerreiro é direto, Clérigo cura e luta, Mago tem o maior arsenal de magias (mas é frágil).')}</p>
-      ${classesLista().map((c) => `
-        <button class="opcao-cartao" aria-pressed="${sel && sel.classe === c.id}" data-classe="${c.id}">
-          <b>${g.DND.icons.classe(c.id)} ${esc(U().nomeBi(c))}</b>
-          <span style="float:right;color:var(--ink-faint);font-size:.8rem">d${c.dadoVida} PV · ${c.conjuracao ? 'conjurador' : 'marcial'}</span>
-          <br><span style="color:var(--ink-dim);font-size:.88rem">${esc(c.descricaoCurta || '')}</span>
-        </button>`).join('')}
-      ${sel ? `
-      <div class="card" style="margin-top:8px">
-        <div class="linha">
-          ${U().campo('Nível inicial', `<input type="number" id="cl-nivel" min="1" max="20" value="${sel.nivel || 1}" style="width:90px">`, 'Comece no 1 se for sua primeira vez.')}
-        </div>
-        <div id="cl-sub"></div>
-      </div>` : ''}`;
+      ${masterDetail({
+        itens: classesLista(), ativoId: sel ? sel.classe : null, attr: 'classe', rotulo: 'Classes',
+        renderItem: (c) => `${g.DND.icons.classe(c.id)} ${esc(c.nome)}<span class="wz-item-sub">d${c.dadoVida} PV · ${c.conjuracao ? 'conjurador' : 'marcial'}</span>`,
+        vazio: U().estadoVazio('⚔️', 'Escolha uma classe', 'Selecione na lista ao lado para ver o papel, as habilidades e as subclasses.'),
+        renderDetalhe: (c) => {
+          const feats = (c.features || []).filter((f) => f.nivel <= 3);
+          const eSel = sel && sel.classe === c.id;
+          return `<div class="card">
+            <div class="wz-detalhe-cab">
+              <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(c.nome, 128, { spriteId: g.DND_DATA.spriteRetratoPC(c.id, draft.racas[0] || null) })}</span>
+              <div style="flex:1;min-width:200px">
+                <h2 style="margin:0 0 4px">${esc(U().nomeBi(c))}</h2>
+                <p style="color:var(--ink-dim);margin:0 0 8px">${esc(c.descricaoCurta || '')}</p>
+                <p style="margin:0">
+                  <span class="badge badge-acento">d${c.dadoVida} de vida</span>
+                  <span class="badge">${c.conjuracao ? 'conjurador (' + (c.conjuracao.atributo || '').toUpperCase() + ')' : 'marcial'}</span>
+                  <span class="badge">salvaguardas ${(c.salvaguardas || []).map((s) => s.toUpperCase()).join(' + ')}</span>
+                </p>
+              </div>
+            </div>
+            <p style="margin:6px 0"><b>Perícias.</b> Escolhe ${c.pericias ? c.pericias.escolhe : 0} entre: ${esc(nomesPer(c.pericias && c.pericias.de).join(', '))}.</p>
+            <p style="margin:6px 0"><b>Proficiências.</b> ${esc([(c.armaduras || []).join(', '), (c.armas || []).join(', ')].filter(Boolean).join(' · ') || '—')}</p>
+            ${feats.length ? `<h3 style="font-size:1rem;margin-top:10px">O que você ganha cedo (nv 1–3)</h3>
+              ${feats.map((f) => `<p style="margin:6px 0"><span class="badge">nv ${f.nivel}</span> <b>${esc(f.nome)}.</b> ${esc(f.resumo)}</p>`).join('')}` : ''}
+            ${eSel ? `
+            <hr>
+            <div class="linha">
+              ${U().campo('Nível inicial', `<input type="number" id="cl-nivel" min="1" max="20" value="${sel.nivel || 1}" style="width:90px">`, 'Comece no 1 se for sua primeira vez.')}
+            </div>
+            <div id="cl-sub"></div>` : `<p class="ajuda-inline" style="margin-top:8px">Clique no item da lista para escolher esta classe.</p>`}
+          </div>`;
+        },
+      })}`;
   }
   function bindClasse(el, App) {
     el.querySelectorAll('[data-classe]').forEach((b) => {
@@ -205,13 +273,22 @@
     ];
     const raca = draft.racas[0] ? C().getRaca(draft.racas[0]) : null;
     const custoAtual = C().custoPointBuy(draft.atributos);
+    // Card-guia do método ativo: explica COMO preencher, no lugar do tooltip escondido.
+    const guia = {
+      array: `<p style="margin:0 0 4px"><b>Como preencher:</b> distribua <b>15, 14, 13, 12, 10 e 8</b> entre os atributos — cada valor é usado exatamente uma vez. Coloque o 15 no atributo-chave da classe.</p><p class="ajuda-inline" id="array-aviso" style="margin:0"></p>`,
+      pointbuy: `<p style="margin:0 0 4px"><b>Como preencher:</b> todos começam em 8; você tem <b>27 pontos</b> para subir valores até 15 (subir para 14 ou 15 custa 2 pontos por passo).</p>
+        <p style="margin:0 0 2px"><span class="badge ${custoAtual != null && custoAtual <= 27 ? 'badge-ok' : 'badge-err'}">${custoAtual == null ? 'valores fora de 8–15' : custoAtual + ' / 27 pontos gastos'}</span></p>
+        <div class="wz-orcamento" aria-hidden="true"><span style="width:${custoAtual == null ? 0 : Math.min(100, Math.round(custoAtual / 27 * 100))}%"></span></div>`,
+      '4d6': `<p style="margin:0 0 6px"><b>Como preencher:</b> role 6 vezes 4d6 (descartando o menor dado) e distribua os resultados como quiser.</p>
+        <div class="linha"><button class="btn" id="rolar-4d6">${icon('d20')} Rolar 6 × 4d6</button>${rolagens4d6 ? `<span>Resultados: <b>${rolagens4d6.join(', ')}</b> — distribua abaixo</span>` : ''}</div>`,
+      manual: `<p class="ajuda-inline" style="margin:0"><b>Como preencher:</b> digite qualquer valor de 3 a 18 — para mesas com regras próprias ou personagens importados.</p>`,
+    }[met];
     return `
       <p class="ajuda-inline" style="margin-bottom:12px">Os 6 atributos são a base de tudo. O que importa é o <b>modificador</b>: (valor − 10) ÷ 2. ${tip('Priorize o atributo-chave da classe: FOR/DES para marciais, INT para mago, SAB para clérigo/druida, CAR para bardo/bruxo/feiticeiro/paladino.')}</p>
-      <div class="linha" style="margin-bottom:12px">
-        ${metodos.map(([id, r, d2]) => `<button class="btn btn-sm ${met === id ? 'btn-primary' : ''}" data-met="${id}" title="${esc(d2)}">${r}</button>`).join('')}
+      <div class="wz-metodos">
+        ${metodos.map(([id, r, d2]) => `<button class="wz-metodo" aria-pressed="${met === id}" data-met="${id}"><b>${r}</b><span class="wz-item-sub">${esc(d2)}</span></button>`).join('')}
       </div>
-      ${met === 'pointbuy' ? `<p><span class="badge ${custoAtual != null && custoAtual <= 27 ? 'badge-ok' : 'badge-err'}">${custoAtual == null ? 'valores 8–15' : custoAtual + ' / 27 pontos'}</span></p>` : ''}
-      ${met === '4d6' ? `<div class="linha" style="margin-bottom:8px"><button class="btn" id="rolar-4d6">${icon('d20')} Rolar 6 × 4d6</button>${rolagens4d6 ? `<span>Resultados: <b>${rolagens4d6.join(', ')}</b> — distribua abaixo</span>` : ''}</div>` : ''}
+      <div class="card" style="margin-bottom:12px">${guia}</div>
       <div class="grid-3">
         ${C().ATRIBUTOS.map((a) => {
           const base = draft.atributos[a];
@@ -219,16 +296,16 @@
           const final = base + bonusRacial;
           return `<div class="atributo-caixa">
             <div class="nome">${C().NOME_ATRIBUTO[a]}</div>
+            <div class="modif">${C().fmtMod(C().mod(final))}</div>
             ${met === 'array'
               ? `<select data-attr="${a}" aria-label="${C().NOME_ATRIBUTO[a]}">${[15, 14, 13, 12, 10, 8].map((v) => `<option value="${v}" ${base === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`
               : met === '4d6' && rolagens4d6
                 ? `<select data-attr="${a}" aria-label="${C().NOME_ATRIBUTO[a]}">${rolagens4d6.map((v) => `<option value="${v}" ${base === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`
                 : `<input type="number" data-attr="${a}" min="${met === 'pointbuy' ? 8 : 3}" max="${met === 'pointbuy' ? 15 : 18}" value="${base}" aria-label="${C().NOME_ATRIBUTO[a]}" style="text-align:center">`}
-            <div class="valor">${bonusRacial ? `+${bonusRacial} racial → <b>${final}</b>` : `final ${final}`} (${C().fmtMod(C().mod(final))})</div>
+            <div class="valor">final <b>${final}</b>${bonusRacial ? ` <span class="badge">+${bonusRacial} raça</span>` : ''}</div>
           </div>`;
         }).join('')}
-      </div>
-      ${met === 'array' ? `<p class="ajuda-inline" id="array-aviso"></p>` : ''}`;
+      </div>`;
   }
   function bindAtributos(el, App) {
     el.querySelectorAll('[data-met]').forEach((b) => {
@@ -293,16 +370,23 @@
     const escolhe = cl ? cl.pericias.escolhe : 0;
     const opcoes = cl ? cl.pericias.de : [];
     const escolhidas = draft.pericias.filter((p) => opcoes.includes(p) && !fixasAnt.includes(p));
+    const nomesPer = (ids) => (ids || []).map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? pp.nome : p; });
     return `
       <p class="ajuda-inline" style="margin-bottom:12px">O antecedente é a vida do herói antes da aventura — dá 2 perícias e tabelas de personalidade. ${tip('As perícias do antecedente somam-se às da classe. Perícia treinada = seu bônus de proficiência entra na rolagem.')}</p>
-      <div class="grid-2">
-        ${antecedentes().map((a) => `
-          <button class="opcao-cartao" aria-pressed="${draft.identidade.antecedente === a.id}" data-ant="${a.id}">
-            <b>${esc(U().nomeBi(a))}</b> ${a.origem === 'original' ? '<span class="badge">conteúdo original</span>' : '<span class="badge">SRD</span>'}
-            <br><span style="color:var(--ink-dim);font-size:.85rem">${esc((a.descricao || '').slice(0, 110))}…</span>
-            <br><span style="font-size:.8rem;color:var(--ink-faint)">Perícias: ${(a.pericias || []).join(', ')}</span>
-          </button>`).join('')}
-      </div>
+      ${masterDetail({
+        itens: antecedentes(), ativoId: draft.identidade.antecedente || null, attr: 'ant', rotulo: 'Antecedentes',
+        renderItem: (a) => `${esc(a.nome)}<span class="wz-item-sub">${esc(nomesPer(a.pericias).join(', '))}</span>`,
+        vazio: U().estadoVazio('📜', 'Escolha um antecedente', 'Selecione na lista ao lado para ler a história completa, perícias e a característica especial.'),
+        renderDetalhe: (a) => `<div class="card">
+          <h2 style="margin:0 0 4px">${esc(U().nomeBi(a))} ${a.origem === 'original' ? '<span class="badge">conteúdo original</span>' : '<span class="badge">SRD</span>'}</h2>
+          <p style="color:var(--ink-dim)">${esc(a.descricao || '')}</p>
+          <p style="margin:6px 0"><b>Perícias.</b> ${esc(nomesPer(a.pericias).join(', ') || '—')}</p>
+          ${a.ferramentas && a.ferramentas.length ? `<p style="margin:6px 0"><b>Ferramentas.</b> ${esc(a.ferramentas.join(', '))}</p>` : ''}
+          ${a.idiomasEscolha ? `<p style="margin:6px 0"><b>Idiomas.</b> ${a.idiomasEscolha} à escolha</p>` : ''}
+          ${a.caracteristica ? `<p style="margin:6px 0"><b>${esc(a.caracteristica.nome)}.</b> ${esc(a.caracteristica.resumo)}</p>` : ''}
+          ${a.equipamento && a.equipamento.length ? `<p style="margin:6px 0"><b>Equipamento.</b> ${esc(a.equipamento.join(', '))}</p>` : ''}
+        </div>`,
+      })}
       ${cl ? `
       <div class="card" style="margin-top:12px">
         <h3>Perícias da classe ${tip('Sua classe deixa escolher ' + escolhe + ' perícias desta lista. As do antecedente já estão garantidas.')}</h3>
@@ -315,14 +399,7 @@
             return `<button class="btn btn-sm ${marcada ? 'btn-primary' : ''}" data-per="${p}" ${daAnt ? 'disabled title="já garantida pelo antecedente"' : ''}>${peri ? esc(peri.nome) : p}${daAnt ? ' ✓' : ''}</button>`;
           }).join('')}
         </div>
-      </div>` : '<p class="estado-erro">Escolha uma classe antes (passo anterior).</p>'}
-      <div class="card" style="margin-top:12px">
-        ${U().campo('Nome do personagem', `<input type="text" id="ant-nome" value="${esc(draft.identidade.nome)}" placeholder="Tharin Punho-de-Ferro">`, null, 'Sem inspiração? O gerador de nomes usa a cultura da sua raça.')}
-        <div class="linha">
-          <button class="btn btn-sm" id="gerar-nome">${icon('d20')} Gerar nome pela raça</button>
-          ${U().campo('Alinhamento', `<select id="ant-alin"><option value="">—</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>`)}
-        </div>
-      </div>`;
+      </div>` : '<p class="estado-erro">Escolha uma classe antes (passo anterior).</p>'}`;
   }
   function bindAntecedente(el, App) {
     el.querySelectorAll('[data-ant]').forEach((b) => {
@@ -354,22 +431,6 @@
         rerender(App);
       };
     });
-    const nome = el.querySelector('#ant-nome');
-    if (nome) nome.onchange = () => { draft.identidade.nome = nome.value; };
-    const alin = el.querySelector('#ant-alin');
-    if (alin) alin.onchange = () => { draft.identidade.alinhamento = alin.value; };
-    const btnNome = el.querySelector('#gerar-nome');
-    if (btnNome) btnNome.onclick = () => {
-      const rng = g.DND.prng.liveRng();
-      const tab = (D().tabelas || {}).nomes || {};
-      const mapa = { anao: 'anao', elfo: 'elfo', 'meio-elfo': 'elfo', halfling: 'halfling', humano: 'humano', 'meio-orc': 'orc', draconato: 'draconato', tiefling: 'tiefling', gnomo: 'gnomo' };
-      const cultura = tab[mapa[draft.racas[0]] || 'humano'] || tab.humano;
-      if (!cultura) { App.toast('Tabelas de nomes indisponíveis.', 'erro'); return; }
-      const genero = draft.aparencia.rosto === 'fem' ? 'fem' : 'masc';
-      const nomeGerado = rng.pick(cultura[genero] || cultura.masc) + ' ' + rng.pick(cultura.familia || ['']);
-      draft.identidade.nome = nomeGerado.trim();
-      rerender(App);
-    };
   }
 
   function passoEquipamento(App) {
@@ -378,16 +439,23 @@
     if (!cl) return '<p class="estado-erro">Escolha uma classe antes.</p>';
     const eq = D().equipamento || {};
     const modoEq = draft._modoEquip || 'pacote';
+    const dCalc = C().derivar(draft);
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Todo aventureiro começa equipado. Use o pacote da classe (rápido e equilibrado) ou compre item a item com o ouro inicial. ${tip('O pacote é a escolha padrão; comprar dá liberdade, mas exige conhecer os preços.')}</p>
-      <div class="linha" style="margin-bottom:12px">
-        <button class="btn ${modoEq === 'pacote' ? 'btn-primary' : ''}" id="eq-pacote">${icon('chest')} Pacote da classe</button>
-        <button class="btn ${modoEq === 'ouro' ? 'btn-primary' : ''}" id="eq-ouro">${icon('coin')} Comprar com ouro (${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '—')})</button>
+      <p class="ajuda-inline" style="margin-bottom:12px">Todo aventureiro começa equipado. Escolha um dos dois caminhos: ${tip('O pacote é a escolha padrão; comprar dá liberdade, mas exige conhecer os preços.')}</p>
+      <div class="grid-2" style="margin-bottom:4px">
+        <button class="opcao-cartao" aria-pressed="${modoEq === 'pacote'}" id="eq-pacote" style="margin-bottom:0">
+          <b>${icon('chest')} Pacote da classe</b> <span class="badge badge-acento">recomendado</span>
+          <br><span class="ajuda-inline">Rápido e equilibrado — o kit pronto de ${esc(cl.nome)} entra direto no inventário.</span>
+        </button>
+        <button class="opcao-cartao" aria-pressed="${modoEq === 'ouro'}" id="eq-ouro" style="margin-bottom:0">
+          <b>${icon('coin')} Ouro inicial</b> <span class="badge">${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '—')}</span>
+          <br><span class="ajuda-inline">Role o ouro e compre item a item depois, na aba Inventário da ficha.</span>
+        </button>
       </div>
       ${modoEq === 'pacote' ? `
-        <div class="card"><h3>Equipamento inicial — ${esc(cl.nome)}</h3>
+        <div class="card"><h3>O que vem no pacote — ${esc(cl.nome)}</h3>
           <ul>${((cl.equipInicial && cl.equipInicial.opcoes) || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
-          <p class="ajuda-inline">O kit completo entra no inventário; ajuste opções (a)/(b) depois, na aba Inventário.</p>
+          <p class="ajuda-inline">Linhas com (a)/(b) são opções — ajuste qual ficou depois, na aba Inventário.</p>
         </div>` : `
         <div class="card"><h3>Ouro inicial</h3>
           <div class="linha"><button class="btn" id="rolar-ouro">${icon('d20')} Rolar ${esc((cl.equipInicial && cl.equipInicial.ouroAlternativo) || '5d4 × 10 po')}</button>
@@ -395,7 +463,7 @@
           <p class="ajuda-inline">Compre itens na aba Inventário depois — armaduras: ${(eq.armaduras || []).slice(0, 4).map((a) => esc(a.nome)).join(', ')}…</p>
         </div>`}
       <div class="card" style="margin-top:12px">
-        <h3>Armadura equipada ${tip('A armadura define sua CA. Sem armadura: 10 + DES (bárbaro e monge têm cálculos próprios).')}</h3>
+        <h3>Armadura equipada <span class="badge badge-acento">CA resultante: ${dCalc.ca}</span> ${tip('A armadura define sua CA. Sem armadura: 10 + DES (bárbaro e monge têm cálculos próprios).')}</h3>
         <div class="linha">
           <select id="eq-arm" aria-label="Armadura">
             <option value="">Sem armadura</option>
@@ -403,6 +471,7 @@
           </select>
           <label class="linha" style="gap:6px"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo (+2)</label>
         </div>
+        <p class="ajuda-inline" style="margin-top:6px">A CA acima recalcula na hora ao trocar a armadura ou o escudo.</p>
       </div>`;
   }
   function bindEquipamento(el, App) {
@@ -436,60 +505,120 @@
     if (esc2) esc2.onchange = () => { draft.armadura.escudo = esc2.checked; rerender(App); };
   }
 
+  function magiasDaClasse() {
+    const cl = classeDraft();
+    return cl ? (D().magias || []).filter((m) => (m.classes || []).includes(cl.id)) : [];
+  }
+  function magiasFiltradas(maxCirc) {
+    const q = magiaBusca.trim().toLowerCase();
+    return magiasDaClasse().filter((m) => m.circulo <= maxCirc
+      && (magiaCirc == null || m.circulo === magiaCirc)
+      && (!q || m.nome.toLowerCase().includes(q) || (m.nomeOriginal || '').toLowerCase().includes(q)));
+  }
+  function itemMagiaHtml(m) {
+    const { esc } = U();
+    const sel = draft.magias.conhecidas.includes(m.id);
+    return `<button class="wz-item" aria-pressed="${magiaFoco === m.id}" data-mgfoco="${m.id}">${sel ? '✓ ' : ''}${esc(m.nome)}<span class="wz-item-sub">${m.circulo === 0 ? 'truque' : m.circulo + 'º círculo'} · ${esc(m.escola || '')}</span></button>`;
+  }
+  function detalheMagiaHtml(App) {
+    const { esc } = U();
+    const m = magiasDaClasse().find((x) => x.id === magiaFoco);
+    if (!m) return U().estadoVazio('✨', 'Escolha uma magia', 'Selecione na lista ao lado para ler a descrição completa e adicioná-la ao repertório.');
+    const sel = draft.magias.conhecidas.includes(m.id);
+    const ficha = g.DND.compendio && g.DND.compendio.fichaMagiaHtml ? g.DND.compendio.fichaMagiaHtml(m) : `<div class="card"><h3>${esc(m.nome)}</h3><p>${esc(m.resumo || '')}</p></div>`;
+    return `${ficha}
+      <div class="linha" style="margin-top:10px">
+        <button class="btn ${sel ? '' : 'btn-primary'}" data-mgtoggle="${m.id}">${sel ? icon('close') + ' Remover do repertório' : icon('plus', { label: 'Adicionar' }) + ' Adicionar ao repertório'}</button>
+      </div>`;
+  }
   function passoMagias(App) {
     const { esc, tip } = U();
     if (!ehConjurador()) {
-      return U().estadoVazio('🗡️', 'Classe marcial', 'Sua classe não conjura magias neste nível — siga para a aparência.') ;
+      return U().estadoVazio('🗡️', 'Classe marcial', 'Sua classe não conjura magias neste nível — avance para a História.');
     }
     const cl = classeDraft();
-    const nv = draft.classes[0].nivel || 1;
     const d = C().derivar(draft);
     const cj = d.conjuracao;
-    const magias = (D().magias || []).filter((m) => (m.classes || []).includes(cl.id));
+    const todas = magiasDaClasse();
     const maxCirc = cj.slots ? cj.slots.reduce((mx, s, i) => (s > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
     const meta = D().magiasMeta || {};
     const cobertura = meta.completas && meta.completas[cl.id];
-    const truquesSel = draft.magias.conhecidas.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo === 0; });
-    const magiasSel = draft.magias.conhecidas.filter((id) => { const m = magias.find((x) => x.id === id); return m && m.circulo > 0; });
+    const truquesSel = draft.magias.conhecidas.filter((id) => { const m = todas.find((x) => x.id === id); return m && m.circulo === 0; });
+    const magiasSel = draft.magias.conhecidas.filter((id) => { const m = todas.find((x) => x.id === id); return m && m.circulo > 0; });
     const limiteConhecidas = cj.conhecidasMax != null ? cj.conhecidasMax : null;
+    if (!magiaFoco || !todas.some((m) => m.id === magiaFoco)) magiaFoco = (draft.magias.conhecidas[0] && todas.some((m) => m.id === draft.magias.conhecidas[0])) ? draft.magias.conhecidas[0] : (todas[0] ? todas[0].id : null);
+    const circos = [null].concat([0, 1, 2, 3, 4, 5].filter((c2) => c2 <= maxCirc && todas.some((m) => m.circulo === c2)));
+    const lista = magiasFiltradas(maxCirc);
     return `
       <p class="ajuda-inline" style="margin-bottom:8px">CD das suas magias: <b>${cj.cd}</b> · ataque mágico: <b>${C().fmtMod(cj.ataque)}</b> · ${cj.slots ? 'espaços: ' + cj.slots.filter((s) => s > 0).map((s, i) => s + '×' + (i + 1) + 'º').join(', ') : ''}${cj.slotsPacto ? `pacto: ${cj.slotsPacto.slots}×${cj.slotsPacto.circulo}º` : ''}
       ${tip(cj.preparada ? 'Sua classe PREPARA magias: escolha aqui as que conhece/tem acesso; a cada descanso longo você marca as preparadas do dia na ficha (' + cj.preparadasMax + ' por vez).' : 'Sua classe CONHECE um repertório fixo: ' + (limiteConhecidas || '—') + ' magias + ' + (cj.truques || 0) + ' truques neste nível.')}</p>
       ${!cobertura ? `<p class="estado-erro" style="margin-bottom:8px">Lista de magias de ${esc(cl.nome)} é <b>parcial</b> nesta versão — mago e clérigo estão completos até o 3º círculo.</p>` : ''}
-      <p><b>Truques</b>: ${truquesSel.length}/${cj.truques || 0} · <b>Magias</b>: ${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''} ${cj.preparada ? `(prepare até ${cj.preparadasMax}/dia na ficha)` : ''}</p>
-      ${[0, 1, 2, 3, 4, 5].filter((c2) => c2 <= maxCirc).map((circ) => {
-        const doCirc = magias.filter((m) => m.circulo === circ);
-        if (!doCirc.length) return '';
-        return `<h3 style="margin-top:12px">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
-          <div class="linha">${doCirc.map((m) => `<button class="btn btn-sm ${draft.magias.conhecidas.includes(m.id) ? 'btn-primary' : ''}" data-magia="${m.id}" title="${esc(m.resumo || '')}">${esc(m.nome)}</button>`).join('')}</div>`;
-      }).join('')}`;
+      <div class="wz-master">
+        <div style="min-width:0">
+          <p style="margin:0 0 6px"><b>Truques</b> <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">${truquesSel.length}/${cj.truques || 0}</span> · <b>Magias</b> <span class="badge">${magiasSel.length}${limiteConhecidas ? '/' + limiteConhecidas : ''}</span>${cj.preparada ? ` <span class="ajuda-inline">(prepare até ${cj.preparadasMax}/dia na ficha)</span>` : ''}</p>
+          <input type="search" id="wz-mg-busca" value="${esc(magiaBusca)}" placeholder="Buscar magia…" aria-label="Buscar magia" style="width:100%;margin-bottom:6px">
+          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+            ${circos.map((c2) => `<button class="btn btn-sm ${magiaCirc === c2 ? 'btn-primary' : ''}" data-mgcirc="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
+          </div>
+          <div class="wz-lista" id="wz-mg-lista" style="position:static;max-height:52vh">
+            ${lista.map(itemMagiaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
+          </div>
+        </div>
+        <div class="wz-detalhe" id="wz-mg-detalhe">${detalheMagiaHtml(App)}</div>
+      </div>`;
   }
   function bindMagias(el, App) {
     const cl = classeDraft();
     if (!cl || !ehConjurador()) return;
     const d = C().derivar(draft);
     const cj = d.conjuracao;
-    const magias = (D().magias || []);
-    el.querySelectorAll('[data-magia]').forEach((b) => {
-      b.onclick = () => {
-        const id = b.dataset.magia;
-        const m = magias.find((x) => x.id === id);
-        if (draft.magias.conhecidas.includes(id)) {
-          draft.magias.conhecidas = draft.magias.conhecidas.filter((x) => x !== id);
-        } else {
-          const doTipo = draft.magias.conhecidas.filter((x) => {
-            const mm = magias.find((y) => y.id === x);
-            return mm && (m.circulo === 0 ? mm.circulo === 0 : mm.circulo > 0);
-          });
-          const limite = m.circulo === 0 ? cj.truques : (cj.conhecidasMax != null ? cj.conhecidasMax : Infinity);
-          if (limite != null && doTipo.length >= limite && !draft.homebrew) {
-            App.toast(m.circulo === 0 ? `Limite de ${limite} truques neste nível.` : `Limite de ${limite} magias conhecidas neste nível.`, 'erro');
-            return;
+    const todas = magiasDaClasse();
+    const maxCirc = cj.slots ? cj.slots.reduce((mx, s, i) => (s > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
+    const listaEl = () => el.querySelector('#wz-mg-lista');
+    const detEl = () => el.querySelector('#wz-mg-detalhe');
+    // Repinta SÓ lista+detalhe (a busca não perde o foco — lição do compêndio).
+    const pintar = () => {
+      const L = listaEl(); if (L) { L.innerHTML = magiasFiltradas(maxCirc).map(itemMagiaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'; ligarItens(); }
+      const Dt = detEl(); if (Dt) { Dt.innerHTML = detalheMagiaHtml(App); ligarToggle(); }
+    };
+    function ligarItens() {
+      el.querySelectorAll('[data-mgfoco]').forEach((b) => { b.onclick = () => { magiaFoco = b.dataset.mgfoco; pintar(); }; });
+    }
+    function ligarToggle() {
+      el.querySelectorAll('[data-mgtoggle]').forEach((b) => {
+        b.onclick = () => {
+          const id = b.dataset.mgtoggle;
+          const m = todas.find((x) => x.id === id);
+          if (!m) return;
+          if (draft.magias.conhecidas.includes(id)) {
+            draft.magias.conhecidas = draft.magias.conhecidas.filter((x) => x !== id);
+          } else {
+            const doTipo = draft.magias.conhecidas.filter((x) => {
+              const mm = todas.find((y) => y.id === x);
+              return mm && (m.circulo === 0 ? mm.circulo === 0 : mm.circulo > 0);
+            });
+            const limite = m.circulo === 0 ? cj.truques : (cj.conhecidasMax != null ? cj.conhecidasMax : Infinity);
+            if (limite != null && doTipo.length >= limite && !draft.homebrew) {
+              App.toast(m.circulo === 0 ? `Limite de ${limite} truques neste nível.` : `Limite de ${limite} magias conhecidas neste nível.`, 'erro');
+              return;
+            }
+            draft.magias.conhecidas.push(id);
           }
-          draft.magias.conhecidas.push(id);
-        }
-        rerender(App);
-      };
+          rerender(App); // contadores do topo da lista também mudam
+        };
+      });
+    }
+    const busca = el.querySelector('#wz-mg-busca');
+    if (busca) busca.oninput = U().debounce(() => { magiaBusca = busca.value; pintar(); }, 120);
+    el.querySelectorAll('[data-mgcirc]').forEach((b) => {
+      b.onclick = () => { magiaCirc = b.dataset.mgcirc === '' ? null : parseInt(b.dataset.mgcirc, 10); rerender(App); };
+    });
+    ligarItens();
+    ligarToggle();
+    // Rolagem de dano de dentro da ficha de magia (mesmo idiom do compêndio).
+    el.addEventListener('click', (e) => {
+      const r = e.target.closest && e.target.closest('[data-roll]');
+      if (r && el.contains(r)) App.rolarDado(r.dataset.roll, { rotulo: r.dataset.rotulo || 'Dano' });
     });
   }
 
@@ -505,10 +634,12 @@
         </div></div>`;
     return `
       <p class="ajuda-inline" style="margin-bottom:12px">Personalidade transforma números em personagem. As tabelas vêm do antecedente <b>${ant ? esc(ant.nome) : '—'}</b>.</p>
-      ${grupo('tracos', 'Traço de personalidade', ant && ant.tracos)}
-      ${grupo('ideais', 'Ideal', ant && ant.ideais)}
-      ${grupo('vinculos', 'Vínculo', ant && ant.vinculos)}
-      ${grupo('defeitos', 'Defeito', ant && ant.defeitos)}
+      <div class="grid-2" style="gap:8px">
+        ${grupo('tracos', 'Traço de personalidade', ant && ant.tracos)}
+        ${grupo('ideais', 'Ideal', ant && ant.ideais)}
+        ${grupo('vinculos', 'Vínculo', ant && ant.vinculos)}
+        ${grupo('defeitos', 'Defeito', ant && ant.defeitos)}
+      </div>
       <div class="card">
         <h3 style="font-size:1rem">História (backstory) ${tip('2–5 frases bastam: de onde veio, o que quer, o que perdeu. O botão gera um gancho para destravar.')}</h3>
         <textarea data-hist-back placeholder="Órfã criada por mercadores anões, Kira aprendeu que todo segredo tem um preço...">${esc(h.backstory || '')}</textarea>
@@ -560,7 +691,7 @@
       ${vazios.length ? `<div class="card" style="margin-bottom:12px"><b>${icon('note')} Campos em branco (opcionais):</b> ${vazios.map(esc).join(', ')}. <span class="ajuda-inline">A ficha funciona assim, mas preencher deixa-a completa.</span></div>` : ''}
       <div class="grid-2">
         <div class="card" style="text-align:center">
-          ${g.DND.avatar.iniciais(draft.identidade.nome, 160)}
+          ${g.DND.avatar.iniciais(draft.identidade.nome, 160, { spriteId: g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id) })}
           <h2 style="margin-top:8px">${esc(draft.identidade.nome || 'Sem nome')}</h2>
           <p style="color:var(--ink-dim)">${raca ? esc(raca.nome) : '?'} ${cl ? esc(cl.nome) : '?'}${d.subclassePrimaria ? ' (' + esc(d.subclassePrimaria.nome) + ')' : ''} nível ${d.nivelTotal}</p>
         </div>
@@ -597,6 +728,7 @@
     draft = null;
     passo = 0;
     rolagens4d6 = null;
+    magiaFoco = null; magiaBusca = ''; magiaCirc = null;
     App.navegar('ficha', { tour: true });
     App.toast(icon('party') + ' ' + (novoPc.identidade.nome || 'Personagem') + ' está pronto para a aventura!', 'ok');
   }
@@ -692,7 +824,7 @@
         </div>
         <div class="coluna">
           <div class="card" style="text-align:center">
-            ${g.DND.avatar.iniciais(draft.identidade.nome, 180)}
+            ${g.DND.avatar.iniciais(draft.identidade.nome, 180, { spriteId: g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}
           </div>
           <div class="card">
             <h3>Resumo calculado</h3>
@@ -752,6 +884,8 @@
     render(el, App) {
       garantirDraft();
       const passoAtual = PASSOS[passo];
+      const { esc } = U();
+      const clTopo = classeDraft();
       el.innerHTML = `
         <div class="linha" style="justify-content:space-between;margin-bottom:8px">
           <h1>${icon('wizard')} Criar personagem</h1>
@@ -761,7 +895,13 @@
           </div>
         </div>
         ${modo === 'guiado' ? `
-          <div class="linha" style="margin-bottom:8px"><button class="btn btn-sm" id="wz-aleatorio">${icon('d20')} Personagem aleatório completo</button></div>
+          <div class="wz-topo">
+            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(draft.identidade.nome, 44, { spriteId: g.DND_DATA.spriteRetratoPC(clTopo && clTopo.id, draft.racas[0] || null) })}</span>
+            <input type="text" id="wz-nome" value="${esc(draft.identidade.nome)}" placeholder="Nome do personagem" aria-label="Nome do personagem">
+            <button class="btn btn-sm" id="wz-gerar-nome" title="Gerar nome pela raça">${icon('d20', { label: 'Gerar nome pela raça' })}</button>
+            <select id="wz-alin" aria-label="Alinhamento"><option value="">Alinhamento…</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>
+            <button class="btn btn-sm" id="wz-aleatorio" title="Gerar um personagem completo e coerente">${icon('sparkle')} Aleatório completo</button>
+          </div>
           <div class="wizard-passos" role="navigation" aria-label="Passos">
             ${PASSOS.map((p, i) => `<button class="passo ${i < passo ? 'feito' : ''}" ${i === passo ? 'aria-current="step"' : ''} data-passo="${i}">${i < passo ? '✓ ' : ''}${p.rotulo}</button>`).join('')}
           </div>
@@ -778,6 +918,13 @@
         renderLivre(el.querySelector('#livre-corpo'), App);
         return;
       }
+      // Topo persistente: nome grava direto no draft (oninput, sem rerender — não perde o foco).
+      const nomeInp = el.querySelector('#wz-nome');
+      if (nomeInp) nomeInp.oninput = () => { draft.identidade.nome = nomeInp.value; };
+      const alinSel = el.querySelector('#wz-alin');
+      if (alinSel) alinSel.onchange = () => { draft.identidade.alinhamento = alinSel.value; };
+      const btnNome = el.querySelector('#wz-gerar-nome');
+      if (btnNome) btnNome.onclick = () => { if (gerarNomePelaRaca(App) && nomeInp) nomeInp.value = draft.identidade.nome; };
       el.querySelectorAll('[data-passo]').forEach((b) => {
         b.onclick = () => { passo = parseInt(b.dataset.passo, 10); rerender(App); };
       });
@@ -813,5 +960,5 @@
     },
   };
 
-  g.DND.wizard = { _getDraft: () => draft, _reset: () => { draft = null; passo = 0; }, _gerarAleatorio: gerarAleatorio };
+  g.DND.wizard = { _getDraft: () => draft, _reset: () => { draft = null; passo = 0; magiaFoco = null; magiaBusca = ''; magiaCirc = null; }, _gerarAleatorio: gerarAleatorio };
 })(typeof window !== 'undefined' ? window : globalThis);

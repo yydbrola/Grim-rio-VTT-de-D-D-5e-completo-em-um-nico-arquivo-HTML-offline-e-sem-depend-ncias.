@@ -263,5 +263,31 @@ if (avCorpo) {
   t('NPC gerado fica ligado a um local real (ref resolvida)', !!npcG.localId && c.locais.some((l) => l.id === npcG.localId));
 }
 
+// 13) Wizard master-detail: raça pela lista → painel de detalhe; nome no topo grava no draft
+w.DND.wizard._reset();
+App.navegar('criar');
+const wzCorpo = w.document.getElementById('wizard-corpo');
+t('wizard abre no passo Raça com lista master', !!(wzCorpo && wzCorpo.querySelector('.wz-lista [data-raca]')));
+if (wzCorpo) {
+  const itemAnao = wzCorpo.querySelector('[data-raca="anao"]');
+  if (itemAnao) itemAnao.click(); // seleciona → rerender
+  const det = w.document.querySelector('#wizard-corpo .wz-detalhe');
+  t('painel de detalhe da raça mostra os traços', !!(det && det.textContent.includes('Traços raciais')));
+  const nomeInp = w.document.getElementById('wz-nome');
+  t('nome vive no topo persistente do wizard', !!nomeInp);
+  if (nomeInp) {
+    nomeInp.value = 'Teste Master';
+    nomeInp.dispatchEvent(new w.Event('input'));
+    t('nome digitado no topo grava no draft', w.DND.wizard._getDraft().identidade.nome === 'Teste Master');
+  }
+  const tabClasse = w.document.querySelector('[data-passo="1"]');
+  if (tabClasse) tabClasse.click();
+  const itemGuerreiro = w.document.querySelector('[data-classe="guerreiro"]');
+  if (itemGuerreiro) itemGuerreiro.click();
+  const detCl = w.document.querySelector('#wizard-corpo .wz-detalhe');
+  t('detalhe da classe mostra o que ganha cedo (features nv 1–3)', !!(detCl && detCl.textContent.includes('O que você ganha cedo')));
+}
+w.DND.wizard._reset();
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

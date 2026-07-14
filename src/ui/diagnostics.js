@@ -626,6 +626,17 @@
       return t1 === t2 ? true : 'token não determinístico';
     });
 
+    // ---- Sprites tratados (arte): usa <image> quando há, senão cai no medalhão ----
+    add('Sprites: <image> quando há spriteId, senão medalhão; spriteRetratoPC resolve', () => {
+      if (!g.DND_DATA || !g.DND_DATA.spriteURI) return 'registro de sprites ausente';
+      const comSprite = g.DND.avatar.tokenMonstro('Goblin', 64, { spriteId: 'mon-goblin' });
+      if (comSprite.indexOf('<image') < 0) return 'sprite existente não virou <image> (mon-goblin)';
+      const semSprite = g.DND.avatar.tokenMonstro('Xyz', 64, { spriteId: 'mon-inexistente-zzz' });
+      if (semSprite.indexOf('<circle') < 0) return 'fallback para medalhão falhou';
+      const retr = g.DND_DATA.spriteRetratoPC('guerreiro', 'humano');
+      return retr === 'pc-guerreiro-humano' ? true : 'spriteRetratoPC não resolveu (retornou ' + retr + ')';
+    });
+
     // ---- UI / navegador ----
     const temDom = typeof document !== 'undefined' && document.getElementById;
     add('Command palette abre e fecha', () => {

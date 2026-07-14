@@ -32,9 +32,16 @@
   }
 
   // Medalhão de iniciais. viewBox 0 0 100 100, com width/height explícitos (§20).
-  function iniciais(nome, tamanhoPx) {
+  function iniciais(nome, tamanhoPx, opts) {
     const nomeStr = String(nome == null ? '' : nome).trim() || '?';
     const size = Math.max(8, Math.round(tamanhoPx || 64));
+    // Sprite tratado, se houver (opts.spriteId no registro DND_DATA.sprites); senão, medalhão procedural (fallback).
+    const spriteId = opts && opts.spriteId;
+    const uri = spriteId && g.DND_DATA && g.DND_DATA.spriteURI ? g.DND_DATA.spriteURI(spriteId) : null;
+    if (uri) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 96 96" role="img" aria-label="${escXml(nomeStr)}">` +
+        `<image href="${uri}" x="0" y="0" width="96" height="96" style="image-rendering:pixelated" preserveAspectRatio="xMidYMid meet"/></svg>`;
+    }
     const rng = g.DND.prng.createRng(nomeStr);
     const base = rng.pick(PALETA);
     const aro = clarear(base, 0.5);

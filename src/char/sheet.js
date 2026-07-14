@@ -1073,7 +1073,7 @@
       el.innerHTML = `
         <div class="linha nao-imprimir" style="justify-content:space-between;margin-bottom:12px">
           <div class="linha">
-            ${g.DND.avatar.iniciais(pc.identidade.nome, 56)}
+            ${g.DND.avatar.iniciais(pc.identidade.nome, 56, { spriteId: g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}
             <div>
               <h1 style="margin:0">${esc(pc.identidade.nome || 'Sem nome')}</h1>
               <span style="color:var(--ink-dim);font-size:.88rem">${d.raca ? g.DND.icons.raca(d.raca.id) + ' ' + esc(d.raca.nome) : ''} ${d.classePrimaria ? g.DND.icons.classe(d.classePrimaria.id) + ' ' + esc(d.classePrimaria.nome) : ''} nv ${d.nivelTotal}</span>

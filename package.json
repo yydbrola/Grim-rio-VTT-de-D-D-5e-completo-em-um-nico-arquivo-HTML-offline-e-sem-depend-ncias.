@@ -28,6 +28,7 @@
     "lz-string": "^1.5.0"
   },
   "devDependencies": {
+    "jimp": "^0.22.12",
     "jsdom": "^29.1.1"
   }
 }

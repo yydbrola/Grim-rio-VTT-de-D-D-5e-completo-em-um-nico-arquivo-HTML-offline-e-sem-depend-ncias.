@@ -502,6 +502,35 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .opcao-cartao:hover { border-color: var(--accent); }
 .opcao-cartao[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
 
+/* ---------- Wizard: master-detail (lista lateral + painel dinâmico) ---------- */
+.wz-master { display: grid; grid-template-columns: 260px 1fr; gap: var(--sp-4); align-items: start; }
+.wz-lista { display: flex; flex-direction: column; gap: var(--sp-1); position: sticky; top: var(--sp-2); max-height: calc(100vh - var(--topbar-h) - 120px); overflow-y: auto; padding-right: 2px; }
+.wz-item { text-align: left; background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); cursor: pointer; color: var(--ink); font: inherit; min-height: 44px; flex-shrink: 0; }
+.wz-item:hover { border-color: var(--accent); }
+.wz-item[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.wz-item .wz-item-sub { display: block; color: var(--ink-faint); font-size: .78rem; font-weight: 400; }
+.wz-detalhe { min-width: 0; }
+.wz-detalhe .wz-detalhe-cab { display: flex; gap: var(--sp-4); align-items: flex-start; flex-wrap: wrap; margin-bottom: var(--sp-3); }
+/* topo persistente do wizard: retrato mini + nome + alinhamento */
+.wz-topo { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3); }
+.wz-topo input[type="text"] { flex: 1; min-width: 180px; font-size: 1.05rem; }
+/* guia do método de atributos */
+.wz-metodos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.wz-metodo { text-align: left; background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); cursor: pointer; color: var(--ink); font: inherit; }
+.wz-metodo:hover { border-color: var(--accent); }
+.wz-metodo[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
+.wz-metodo .wz-item-sub { display: block; color: var(--ink-faint); font-size: .76rem; }
+.wz-orcamento { height: 10px; background: var(--bg-3); border: 1px solid var(--border); margin-top: 4px; }
+.wz-orcamento > span { display: block; height: 100%; background: var(--accent); max-width: 100%; }
+@media (max-width: 1080px) { .wz-master { grid-template-columns: 220px 1fr; } }
+@media (max-width: 720px) {
+  /* lista lateral vira chips com scroll horizontal acima do detalhe */
+  .wz-master { grid-template-columns: 1fr; }
+  .wz-lista { position: static; max-height: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: var(--sp-1); }
+  .wz-item { flex: 0 0 auto; white-space: nowrap; }
+  .wz-item .wz-item-sub { display: none; }
+}
+
 /* ---------- Mapa ---------- */
 /* Editor trava na altura da viewport (sem scroll de página); canvas preenche o resto. */
 .mapa-editor { display: flex; flex-direction: column; gap: var(--sp-3); height: calc(100vh - var(--topbar-h) - 2 * var(--sp-5)); min-height: 420px; }
