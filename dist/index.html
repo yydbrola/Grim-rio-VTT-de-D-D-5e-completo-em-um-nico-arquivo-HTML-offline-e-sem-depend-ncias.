@@ -217,6 +217,15 @@ input[type="color"] { min-height: 44px; width: 60px; padding: 2px; border: 1px s
 input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px; }
 input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--accent); }
 
+/* ====================================================================
+   PADRÃO DE ESPAÇAMENTO (escala --sp-*: 4/8/12/16/24/32)
+   - entre BOXES empilhados (cards/blocos): container com gap OU o
+     margin-bottom padrão do .card = --sp-4 (16px). Nunca px cru.
+   - entre LINHAS internas de um card: --sp-3 (12px, .coluna/.linha).
+   - entre CHIPS/botões: --sp-2 (8px).  micro: --sp-1 (4px).
+   Cards dentro de um container com gap (grid-*/coluna/wz-*) zeram a
+   própria margem — o gap do container faz o espaçamento.
+   ==================================================================== */
 /* ---------- Cards / painéis ---------- */
 .card {
   background:
@@ -224,8 +233,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
     var(--surface);
   border-radius: 0;
   padding: var(--sp-4);
+  margin-bottom: var(--sp-4); /* espaçamento padrão entre boxes empilhados */
   position: relative;
 }
+/* Em containers com gap, o gap manda — zera a margem do card p/ não somar. */
+.grid-2 > .card, .grid-3 > .card, .grid-4 > .card, .grid-5 > .card,
+.coluna > .card, .medalhoes > .card { margin-bottom: 0; }
 /* ==================== Acabamento ornamentado (aprox. referência) ==================== */
 /* Moldura dourada com cantos decorados — o traço visual que define o estilo. */
 :root{
@@ -9253,7 +9266,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const { esc, tip } = U();
     const asiTxt = (r) => Object.entries(r.asi || {}).map(([k, v]) => k.toUpperCase() + ' +' + v).join(', ') || 'à escolha';
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">A raça define traços natos: bônus de atributo, deslocamento, visão no escuro e habilidades como resistências. ${tip('Não existe escolha errada — os bônus de atributo é que combinam melhor com certas classes (ex.: +2 DES favorece ladinos).')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">A raça define traços natos: bônus de atributo, deslocamento, visão no escuro e habilidades como resistências. ${tip('Não existe escolha errada — os bônus de atributo é que combinam melhor com certas classes (ex.: +2 DES favorece ladinos).')}</p>
       ${masterDetail({
         itens: racas(), ativoId: draft.racas[0] || null, attr: 'raca', rotulo: 'Raças',
         renderItem: (r) => `${g.DND.icons.raca(r.id)} ${esc(r.nome)}<span class="wz-item-sub">${esc(asiTxt(r))}</span>`,
@@ -9303,7 +9316,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const sel = draft.classes[0];
     const nomesPer = (ids) => (ids || []).map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? pp.nome : p; });
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">A classe é a profissão do herói — define o que você faz em combate, seus pontos de vida e se conjura magias. ${tip('Para a primeira vez: Guerreiro é direto, Clérigo cura e luta, Mago tem o maior arsenal de magias (mas é frágil).')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">A classe é a profissão do herói — define o que você faz em combate, seus pontos de vida e se conjura magias. ${tip('Para a primeira vez: Guerreiro é direto, Clérigo cura e luta, Mago tem o maior arsenal de magias (mas é frágil).')}</p>
       ${masterDetail({
         itens: classesLista(), ativoId: sel ? sel.classe : null, attr: 'classe', rotulo: 'Classes',
         renderItem: (c) => `${g.DND.icons.classe(c.id)} ${esc(c.nome)}<span class="wz-item-sub">d${c.dadoVida} PV · ${c.conjuracao ? 'conjurador' : 'marcial'}</span>`,
@@ -9326,14 +9339,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             </div>
             <p style="margin:6px 0"><b>Perícias.</b> Escolhe ${c.pericias ? c.pericias.escolhe : 0} entre: ${esc(nomesPer(c.pericias && c.pericias.de).join(', '))}.</p>
             <p style="margin:6px 0"><b>Proficiências.</b> ${esc([(c.armaduras || []).join(', '), (c.armas || []).join(', ')].filter(Boolean).join(' · ') || '—')}</p>
-            ${feats.length ? `<h3 style="font-size:1rem;margin-top:10px">O que você ganha cedo (nv 1–3)</h3>
+            ${feats.length ? `<h3 style="font-size:1rem;margin-top:var(--sp-3)">O que você ganha cedo (nv 1–3)</h3>
               ${feats.map((f) => `<p style="margin:6px 0"><span class="badge">nv ${f.nivel}</span> <b>${esc(f.nome)}.</b> ${esc(f.resumo)}</p>`).join('')}` : ''}
             ${eSel ? `
             <hr>
             <div class="linha">
               ${U().campo('Nível inicial', `<input type="number" id="cl-nivel" min="1" max="20" value="${sel.nivel || 1}" style="width:90px">`, 'Comece no 1 se for sua primeira vez.')}
             </div>
-            <div id="cl-sub"></div>` : `<p class="ajuda-inline" style="margin-top:8px">Clique no item da lista para escolher esta classe.</p>`}
+            <div id="cl-sub"></div>` : `<p class="ajuda-inline" style="margin-top:var(--sp-2)">Clique no item da lista para escolher esta classe.</p>`}
           </div>`;
         },
       })}`;
@@ -9361,12 +9374,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         // Seleção explícita (nível inicial já dá acesso à subclasse).
         const { esc, nomeBi } = U();
         sub.innerHTML = `<p><b>Subclasse</b> <span class="badge">nível ${nivelSub}+</span> — escolha uma:</p>
-          <div class="coluna" style="gap:6px">${subs.map((sc) => `
+          <div class="coluna" style="gap:var(--sp-2)">${subs.map((sc) => `
             <button class="btn ${draft.classes[0].subclasse === sc.id ? 'btn-primary' : ''}" data-sub="${sc.id}" style="text-align:left;display:block">
               <b>${esc(nomeBi(sc))}</b><br>
               <span class="ajuda-inline">${(sc.features || []).filter((f) => f.nivel <= (draft.classes[0].nivel || 1)).map((f) => esc(f.nome)).join(' · ') || ''}</span>
             </button>`).join('')}</div>
-          ${!draft.classes[0].subclasse ? '<p class="estado-erro" style="margin-top:6px">Escolha uma subclasse para continuar.</p>' : ''}
+          ${!draft.classes[0].subclasse ? '<p class="estado-erro" style="margin-top:var(--sp-2)">Escolha uma subclasse para continuar.</p>' : ''}
           ${(() => {
             const scSel = subs.find((x) => x.id === draft.classes[0].subclasse);
             const oi = scSel && scSel.opcoesInternas;
@@ -9376,9 +9389,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             draft.escolhasSubclasse = draft.escolhasSubclasse || {};
             const escolhidas = draft.escolhasSubclasse[oi.categoria] || [];
             const { esc } = U();
-            return `<div style="margin-top:12px"><p><b>${esc(scSel.nome)}</b> — escolha ${qtd} ${esc(oi.rotulo)}:
+            return `<div style="margin-top:var(--sp-3)"><p><b>${esc(scSel.nome)}</b> — escolha ${qtd} ${esc(oi.rotulo)}:
               <span class="badge">${escolhidas.length}/${qtd}</span></p>
-              <div class="coluna" style="gap:6px">${(oi.opcoes || []).map((op) => `
+              <div class="coluna" style="gap:var(--sp-2)">${(oi.opcoes || []).map((op) => `
                 <button class="btn ${escolhidas.includes(op.id) ? 'btn-primary' : ''}" data-opcao-interna="${op.id}" style="text-align:left;display:block">
                   <b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<br>
                   <span class="ajuda-inline">${esc(op.resumo || '')}</span>
@@ -9449,11 +9462,11 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       manual: `<p class="ajuda-inline" style="margin:0"><b>Como preencher:</b> digite qualquer valor de 3 a 18 — para mesas com regras próprias ou personagens importados.</p>`,
     }[met];
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Os 6 atributos são a base de tudo. O que importa é o <b>modificador</b>: (valor − 10) ÷ 2. ${tip('Priorize o atributo-chave da classe: FOR/DES para marciais, INT para mago, SAB para clérigo/druida, CAR para bardo/bruxo/feiticeiro/paladino.')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Os 6 atributos são a base de tudo. O que importa é o <b>modificador</b>: (valor − 10) ÷ 2. ${tip('Priorize o atributo-chave da classe: FOR/DES para marciais, INT para mago, SAB para clérigo/druida, CAR para bardo/bruxo/feiticeiro/paladino.')}</p>
       <div class="wz-metodos">
         ${metodos.map(([id, r, d2]) => `<button class="wz-metodo" aria-pressed="${met === id}" data-met="${id}"><b>${r}</b><span class="wz-item-sub">${esc(d2)}</span></button>`).join('')}
       </div>
-      <div class="card" style="margin-bottom:12px">${guia}</div>
+      <div class="card" style="margin-bottom:var(--sp-3)">${guia}</div>
       <div class="grid-3">
         ${C().ATRIBUTOS.map((a) => {
           const base = draft.atributos[a];
@@ -9538,7 +9551,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const escolhidas = draft.pericias.filter((p) => opcoes.includes(p) && !fixasAnt.includes(p));
     const nomesPer = (ids) => (ids || []).map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? pp.nome : p; });
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">O antecedente é a vida do herói antes da aventura — dá 2 perícias e tabelas de personalidade. ${tip('As perícias do antecedente somam-se às da classe. Perícia treinada = seu bônus de proficiência entra na rolagem.')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">O antecedente é a vida do herói antes da aventura — dá 2 perícias e tabelas de personalidade. ${tip('As perícias do antecedente somam-se às da classe. Perícia treinada = seu bônus de proficiência entra na rolagem.')}</p>
       ${masterDetail({
         itens: antecedentes(), ativoId: draft.identidade.antecedente || null, attr: 'ant', rotulo: 'Antecedentes',
         renderItem: (a) => `${esc(a.nome)}<span class="wz-item-sub">${esc(nomesPer(a.pericias).join(', '))}</span>`,
@@ -9554,7 +9567,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         </div>`,
       })}
       ${cl ? `
-      <div class="card" style="margin-top:12px">
+      <div class="card" style="margin-top:var(--sp-3)">
         <h3>Perícias da classe ${tip('Sua classe deixa escolher ' + escolhe + ' perícias desta lista. As do antecedente já estão garantidas.')}</h3>
         <p class="ajuda-inline">Escolha ${escolhe} — selecionadas: ${escolhidas.length}/${escolhe}</p>
         <div class="linha">
@@ -9782,7 +9795,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       for (let k = 0; k < qtd; k++) {
         const chave = prefixo + n;
         const val = st.armas[chave] || '';
-        html += `<select data-kit-arma="${chave}" aria-label="Escolher arma" style="margin-top:6px;margin-right:6px;max-width:100%">
+        html += `<select data-kit-arma="${chave}" aria-label="Escolher arma" style="margin-top:var(--sp-2);margin-right:var(--sp-2);max-width:100%">
           <option value="">— escolha a arma —</option>
           ${lista.map((a) => `<option value="${a.id}" ${val === a.id ? 'selected' : ''}>${esc(a.nome)} (${a.dano} ${a.tipoDano})</option>`).join('')}
         </select>`;
@@ -9812,7 +9825,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const opAtiva = sel ? linha.opcoes['abc'.indexOf(sel)] : null;
       return `<div class="wz-kit-linha">
         <b>${esc(linha.rotulo)}</b><span class="ajuda-inline"> — escolha uma opção${sel ? '' : ' ↓'}</span>
-        <div class="${linha.opcoes.length >= 3 ? 'grid-3' : 'grid-2'}" style="margin-top:4px;gap:8px">
+        <div class="${linha.opcoes.length >= 3 ? 'grid-3' : 'grid-2'}" style="margin-top:var(--sp-1);gap:var(--sp-2)">
           ${linha.opcoes.map((op, oi) => {
             const key = 'abc'[oi];
             return `<button class="opcao-cartao" aria-pressed="${sel === key}" data-kit-op="${li}:${key}" style="margin-bottom:0">
@@ -9826,8 +9839,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     }).join('');
     const fixos = ki.fixo || [];
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Seu enxoval inicial: o kit de ${esc(cl.nome)} traz escolhas prontas, e o antecedente completa a mochila. Tudo vira item de verdade no inventário. ${tip('Regra do 5e: equipamento inicial = kit da classe + itens do antecedente. Alternativa: abrir mão do kit e começar só com ouro para comprar tudo na loja.')}</p>
-      <label class="linha" style="gap:8px;align-items:center;margin-bottom:8px">
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Seu enxoval inicial: o kit de ${esc(cl.nome)} traz escolhas prontas, e o antecedente completa a mochila. Tudo vira item de verdade no inventário. ${tip('Regra do 5e: equipamento inicial = kit da classe + itens do antecedente. Alternativa: abrir mão do kit e começar só com ouro para comprar tudo na loja.')}</p>
+      <label class="linha" style="gap:var(--sp-2);align-items:center;margin-bottom:var(--sp-2)">
         <input type="checkbox" id="eq-so-ouro" ${soOuro ? 'checked' : ''}>
         <b>Prefiro começar só com ouro</b> <span class="badge">${esc(ki.ouroAlternativo || '—')}</span>
         <span class="ajuda-inline">— descarta o kit da classe e libera a rolagem de ouro (itens do antecedente ficam).</span>
@@ -9838,9 +9851,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${fixos.length ? `<p style="margin:4px 0 0">Vem automaticamente: ${fixos.map((c) => `<span class="badge">${esc(nomeConcessao(c))}</span>`).join(' ')}</p>${selectsArmaHtml(fixos, 'fixo:', st)}` : ''}
         ${kitLinhas}
       </div>` : ''}
-      <div class="card" style="margin-top:8px">
+      <div class="card" style="margin-top:var(--sp-2)">
         <div class="linha" style="align-items:center">
-          <label class="linha" style="gap:6px;align-items:center"><b>Ouro:</b>
+          <label class="linha" style="gap:var(--sp-2);align-items:center"><b>Ouro:</b>
             <input type="number" id="eq-ouro-in" min="0" value="${draft.moedas.po || 0}" style="width:110px" aria-label="Ouro em peças de ouro"> po
           </label>
           ${soOuro ? `<button class="btn btn-sm" id="rolar-ouro">${icon('d20')} Rolar ${esc(ki.ouroAlternativo || '5d4 × 10 po')}</button>` : ''}
@@ -9848,11 +9861,11 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           ${draft._equipAnt && draft._equipAnt.ouroPC ? `<span class="badge">${fmtPreco(draft._equipAnt.ouroPC)} do antecedente</span>` : ''}
         </div>
       </div>
-      <div class="wz-master" style="margin-top:8px">
+      <div class="wz-master" style="margin-top:var(--sp-2)">
         <div class="wz-mg-esq" style="min-width:0">
           <h3 style="margin:0 0 6px">${icon('coin')} Extras — loja</h3>
-          <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:6px">
-          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+          <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:var(--sp-2)">
+          <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
             ${cats.map(([id, r]) => `<button class="btn btn-sm ${lojaCat === id ? 'btn-primary' : ''}" data-lojacat="${id}">${r}</button>`).join('')}
           </div>
           <div class="wz-mg-listawrap"><div class="wz-lista wz-loja" id="eq-loja">
@@ -9867,21 +9880,21 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 <div style="flex:1;min-width:0"><b>${esc(i.nome)}</b>${badgeOrigem(i)}</div>
                 ${travado(i) ? `<span>×${i.qtd || 1}</span>` : `<button class="btn btn-sm" data-eq-menos="${idx}" aria-label="Diminuir">−</button><span>×${i.qtd || 1}</span><button class="btn btn-sm" data-eq-mais="${idx}" aria-label="Aumentar">+</button><button class="btn btn-sm btn-ghost" data-eq-remover="${idx}" aria-label="Remover">${icon('trash', { label: 'Remover' })}</button>`}
               </div>`).join('') : '<p class="ajuda-inline">Vazia — escolha as opções do kit acima, compre na loja ao lado ou adicione um item seu.</p>'}
-            <div class="linha" style="margin-top:8px">
+            <div class="linha" style="margin-top:var(--sp-2)">
               <input type="text" id="eq-cust-nome" placeholder="Item próprio (ex.: mapa da vila)" style="flex:1;min-width:140px" aria-label="Item personalizado">
               <button class="btn btn-sm" id="eq-cust-add">${icon('plus')} Adicionar</button>
             </div>
           </div>
         </div>
       </div>
-      <div class="card" style="margin-top:12px">
+      <div class="card" style="margin-top:var(--sp-3)">
         <h3>Armadura equipada <span class="badge badge-acento">CA resultante: ${dCalc.ca}</span> ${tip('A armadura define sua CA. Sem armadura: 10 + DES (bárbaro e monge têm cálculos próprios).')}</h3>
         <div class="linha">
           <select id="eq-arm" aria-label="Armadura">
             <option value="">Sem armadura</option>
             ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${draft.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? ' + DES' + (a.maxDes ? ' máx ' + a.maxDes : '') : ''})</option>`).join('')}
           </select>
-          <label class="linha" style="gap:6px"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo (+2)</label>
+          <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo (+2)</label>
         </div>
         ${armSel ? `
         <p style="margin:8px 0 0">
@@ -9892,8 +9905,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           <span class="badge">${armSel.peso} kg</span>
           <span class="badge">${esc(armSel.preco || '')}</span>
         </p>
-        <p class="ajuda-inline" style="margin-top:4px">${armSel.tipo === 'leve' ? 'Leve: some toda a sua DES — ideal para ágeis e furtivos.' : armSel.tipo === 'media' ? 'Média: soma DES até +2 — equilíbrio entre proteção e mobilidade.' : 'Pesada: CA fixa e alta, ignora DES — o tanque clássico.'}</p>` : `
-        <p class="ajuda-inline" style="margin-top:6px">Sem armadura: CA 10 + modificador de DES. Leves somam toda a DES; médias até +2; pesadas têm CA fixa (e as maiores exigem Força mínima).</p>`}
+        <p class="ajuda-inline" style="margin-top:var(--sp-1)">${armSel.tipo === 'leve' ? 'Leve: some toda a sua DES — ideal para ágeis e furtivos.' : armSel.tipo === 'media' ? 'Média: soma DES até +2 — equilíbrio entre proteção e mobilidade.' : 'Pesada: CA fixa e alta, ignora DES — o tanque clássico.'}</p>` : `
+        <p class="ajuda-inline" style="margin-top:var(--sp-2)">Sem armadura: CA 10 + modificador de DES. Leves somam toda a DES; médias até +2; pesadas têm CA fixa (e as maiores exigem Força mínima).</p>`}
       </div>`;
   }
   function bindEquipamento(el, App) {
@@ -10028,7 +10041,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const prep = cj && modoPrepDe(cj) && m.circulo > 0;
     const ficha = g.DND.compendio && g.DND.compendio.fichaMagiaHtml ? g.DND.compendio.fichaMagiaHtml(m) : `<div class="card"><h3>${esc(m.nome)}</h3><p>${esc(m.resumo || '')}</p></div>`;
     return `${ficha}
-      <div class="linha" style="margin-top:10px">
+      <div class="linha" style="margin-top:var(--sp-3)">
         <button class="btn ${sel ? '' : 'btn-primary'}" data-mgtoggle="${m.id}">${sel ? icon('close') + (prep ? ' Despreparar' : ' Remover do repertório') : icon('plus', { label: 'Adicionar' }) + (prep ? ' Preparar hoje' : ' Adicionar ao repertório')}</button>
       </div>`;
   }
@@ -10055,8 +10068,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const circos = [null].concat([0, 1, 2, 3, 4, 5].filter((c2) => c2 <= maxCirc && todas.some((m) => m.circulo === c2)));
     const lista = magiasFiltradas(maxCirc);
     return `
-      ${!cobertura ? `<p class="estado-erro" style="margin-bottom:8px">Lista de magias de ${esc(cl.nome)} é <b>parcial</b> nesta versão — mago e clérigo estão completos até o 3º círculo.</p>` : ''}
-      <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+      ${!cobertura ? `<p class="estado-erro" style="margin-bottom:var(--sp-2)">Lista de magias de ${esc(cl.nome)} é <b>parcial</b> nesta versão — mago e clérigo estão completos até o 3º círculo.</p>` : ''}
+      <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2);align-items:center">
         <input type="search" id="wz-mg-busca" value="${esc(magiaBusca)}" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:200px">
         <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">truques ${truquesSel.length}/${cj.truques || 0}</span>
         ${modoPrep
@@ -10071,7 +10084,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       </div>
       <div class="wz-master">
         <div class="wz-mg-esq" style="min-width:0">
-          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+          <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
             ${circos.map((c2) => `<button class="btn btn-sm ${magiaCirc === c2 ? 'btn-primary' : ''}" data-mgcirc="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
           </div>
           <div class="wz-mg-listawrap"><div class="wz-lista" id="wz-mg-lista">
@@ -10150,14 +10163,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const ant = draft.identidade.antecedente ? C().getAntecedente(draft.identidade.antecedente) : null;
     const h = draft.historia;
     const grupo = (chave, rotulo, fonte) => `
-      <div class="card" style="margin-bottom:8px"><h3 style="font-size:1rem">${rotulo} ${tip('Clique em 🎲 para sortear da tabela do seu antecedente, ou escreva o seu.')}</h3>
+      <div class="card" style="margin-bottom:var(--sp-2)"><h3 style="font-size:1rem">${rotulo} ${tip('Clique em 🎲 para sortear da tabela do seu antecedente, ou escreva o seu.')}</h3>
         <div class="linha">
           <input type="text" data-hist="${chave}" value="${esc((h[chave] || [])[0] || '')}" placeholder="—" style="flex:1">
           <button class="btn btn-sm" data-sorteia="${chave}" ${fonte && fonte.length ? '' : 'disabled'}>${icon('d20',{label:'Sortear'})}</button>
         </div></div>`;
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Personalidade transforma números em personagem. As tabelas vêm do antecedente <b>${ant ? esc(ant.nome) : '—'}</b>.</p>
-      <div class="grid-2" style="gap:8px">
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Personalidade transforma números em personagem. As tabelas vêm do antecedente <b>${ant ? esc(ant.nome) : '—'}</b>.</p>
+      <div class="grid-2" style="gap:var(--sp-2)">
         ${grupo('tracos', 'Traço de personalidade', ant && ant.tracos)}
         ${grupo('ideais', 'Ideal', ant && ant.ideais)}
         ${grupo('vinculos', 'Vínculo', ant && ant.vinculos)}
@@ -10166,7 +10179,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       <div class="card">
         <h3 style="font-size:1rem">História (backstory) ${tip('2–5 frases bastam: de onde veio, o que quer, o que perdeu. O botão gera um gancho para destravar.')}</h3>
         <textarea data-hist-back placeholder="Órfã criada por mercadores anões, Kira aprendeu que todo segredo tem um preço...">${esc(h.backstory || '')}</textarea>
-        <div class="linha" style="margin-top:8px"><button class="btn btn-sm" id="hist-gancho">${icon('d20')} Gancho de história</button></div>
+        <div class="linha" style="margin-top:var(--sp-2)"><button class="btn btn-sm" id="hist-gancho">${icon('d20')} Gancho de história</button></div>
       </div>`;
   }
   function bindHistoria(el, App) {
@@ -10210,12 +10223,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     if (!(draft.idiomas && draft.idiomas.length)) vazios.push('Idiomas');
     if (!hh.backstory) vazios.push('História');
     return `
-      ${erros.length ? `<div class="estado-erro" style="margin-bottom:12px"><b>Antes de concluir:</b><ul>${erros.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
-      ${vazios.length ? `<div class="card" style="margin-bottom:12px"><b>${icon('note')} Campos em branco (opcionais):</b> ${vazios.map(esc).join(', ')}. <span class="ajuda-inline">A ficha funciona assim, mas preencher deixa-a completa.</span></div>` : ''}
+      ${erros.length ? `<div class="estado-erro" style="margin-bottom:var(--sp-3)"><b>Antes de concluir:</b><ul>${erros.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
+      ${vazios.length ? `<div class="card" style="margin-bottom:var(--sp-3)"><b>${icon('note')} Campos em branco (opcionais):</b> ${vazios.map(esc).join(', ')}. <span class="ajuda-inline">A ficha funciona assim, mas preencher deixa-a completa.</span></div>` : ''}
       <div class="grid-2">
         <div class="card" style="text-align:center">
           ${g.DND.avatar.iniciais(draft.identidade.nome, 192, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id) })}
-          <h2 style="margin-top:8px">${esc(draft.identidade.nome || 'Sem nome')}</h2>
+          <h2 style="margin-top:var(--sp-2)">${esc(draft.identidade.nome || 'Sem nome')}</h2>
           <p style="color:var(--ink-dim)">${raca ? esc(raca.nome) : '?'} ${cl ? esc(cl.nome) : '?'}${d.subclassePrimaria ? ' (' + esc(d.subclassePrimaria.nome) + ')' : ''} nível ${d.nivelTotal}</p>
           ${(() => {
             // Galeria: o jogador escolhe QUAL imagem representa o personagem (os da classe primeiro).
@@ -10224,20 +10237,20 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             const clId = cl ? cl.id : null;
             ids.sort((a, b) => Number(b.indexOf('pc-' + clId + '-') === 0) - Number(a.indexOf('pc-' + clId + '-') === 0));
             const atual = draft.spriteId || g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id);
-            return `<h3 style="font-size:.95rem;margin-top:10px">Retrato ${U().tip('Clique para escolher a imagem que representa seu personagem — qualquer uma serve.')}</h3>
+            return `<h3 style="font-size:.95rem;margin-top:var(--sp-3)">Retrato ${U().tip('Clique para escolher a imagem que representa seu personagem — qualquer uma serve.')}</h3>
               <div class="wz-galeria">${ids.map((id) => `<button class="wz-retrato" aria-pressed="${atual === id}" data-retrato="${id}" aria-label="Retrato ${esc(id.replace('pc-', '').replace(/-/g, ' '))}">${g.DND.avatar.iniciais(draft.identidade.nome, 48, { spriteId: id })}</button>`).join('')}</div>`;
           })()}
         </div>
         <div class="card">
-          <div class="grid-3" style="gap:8px">
+          <div class="grid-3" style="gap:var(--sp-2)">
             ${C().ATRIBUTOS.map((a) => `<div class="atributo-caixa"><div class="nome">${a.toUpperCase()}</div><div class="modif">${C().fmtMod(d.mods[a])}</div><div class="valor">${d.atributos[a]}</div></div>`).join('')}
           </div>
-          <p style="margin-top:12px">PV <b>${d.pvMax}</b> · CA <b>${d.ca}</b> · Iniciativa <b>${C().fmtMod(d.iniciativa)}</b> · Desloc. <b>${d.deslocamento} m</b> · Prof. <b>+${d.prof}</b> · Percepção passiva <b>${d.percepcaoPassiva}</b></p>
+          <p style="margin-top:var(--sp-3)">PV <b>${d.pvMax}</b> · CA <b>${d.ca}</b> · Iniciativa <b>${C().fmtMod(d.iniciativa)}</b> · Desloc. <b>${d.deslocamento} m</b> · Prof. <b>+${d.prof}</b> · Percepção passiva <b>${d.percepcaoPassiva}</b></p>
           ${d.conjuracao ? `<p>Magia: CD <b>${d.conjuracao.cd}</b>, ataque <b>${C().fmtMod(d.conjuracao.ataque)}</b></p>` : ''}
           <p>Perícias: ${d.proficientes.map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? esc(pp.nome) : p; }).join(', ') || '—'}</p>
         </div>
       </div>
-      <div class="linha" style="justify-content:center;margin-top:16px">
+      <div class="linha" style="justify-content:center;margin-top:var(--sp-4)">
         <button class="btn btn-primary" id="rev-concluir" ${erros.length ? 'disabled' : ''} style="font-size:1.05rem;min-height:52px">${icon('sword')} Concluir e abrir a ficha</button>
       </div>`;
   }
@@ -10365,11 +10378,11 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
               ${campo('Antecedente', `<select id="lv-ant"><option value="">—</option>${antecedentes().map((a) => `<option value="${a.id}" ${draft.identidade.antecedente === a.id ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select>`)}
               ${campo('Alinhamento', `<select id="lv-alin"><option value="">—</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>`)}
             </div>
-            <label class="linha" style="gap:8px"><input type="checkbox" id="lv-homebrew" ${draft.homebrew ? 'checked' : ''}> Modo Homebrew (desliga validações) ${U().tip('Com Homebrew ligado, limites como Point Buy 27 e magias conhecidas deixam de ser aplicados. Os cálculos continuam automáticos, com override manual disponível.')}</label>
+            <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="lv-homebrew" ${draft.homebrew ? 'checked' : ''}> Modo Homebrew (desliga validações) ${U().tip('Com Homebrew ligado, limites como Point Buy 27 e magias conhecidas deixam de ser aplicados. Os cálculos continuam automáticos, com override manual disponível.')}</label>
           </div>
           <div class="card">
             <h3>Atributos (base, sem bônus racial)</h3>
-            <div class="grid-3" style="gap:8px">
+            <div class="grid-3" style="gap:var(--sp-2)">
               ${C().ATRIBUTOS.map((a) => `<div class="atributo-caixa"><div class="nome">${C().NOME_ATRIBUTO[a]}</div>
                 <input type="number" data-lv-attr="${a}" min="1" max="30" value="${draft.atributos[a]}" style="text-align:center" aria-label="${C().NOME_ATRIBUTO[a]}">
                 <div class="valor">final ${d.atributos[a]} (${C().fmtMod(d.mods[a])})</div></div>`).join('')}
@@ -10453,7 +10466,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const { esc } = U();
       const clTopo = classeDraft();
       el.innerHTML = `
-        <div class="linha" style="justify-content:space-between;margin-bottom:8px">
+        <div class="linha" style="justify-content:space-between;margin-bottom:var(--sp-2)">
           <h1>${icon('wizard')} Criar personagem</h1>
           <div class="papel-toggle" role="group" aria-label="Modo de criação">
             <button aria-pressed="${modo === 'guiado'}" id="modo-guiado">Guiado</button>
@@ -10472,7 +10485,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             ${PASSOS.map((p, i) => `<button class="passo ${i < passo ? 'feito' : ''}" ${i === passo ? 'aria-current="step"' : ''} data-passo="${i}">${i < passo ? '✓ ' : ''}${p.rotulo}</button>`).join('')}
           </div>
           <div id="wizard-corpo"></div>
-          <div class="linha" style="justify-content:space-between;margin-top:16px" id="wizard-nav">
+          <div class="linha" style="justify-content:space-between;margin-top:var(--sp-4)" id="wizard-nav">
             <button class="btn" id="wz-voltar" ${passo === 0 ? 'disabled' : ''}>← Voltar</button>
             ${passo < PASSOS.length - 1 ? '<button class="btn btn-primary" id="wz-avancar">Avançar →</button>' : ''}
           </div>` : '<div id="livre-corpo"></div>'}`;
@@ -10576,11 +10589,11 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
   function blocoTestesMorte(pc) {
     const tm = pc.testesMorte || { sucessos: 0, falhas: 0 };
-    return `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">
+    return `<div style="margin-top:var(--sp-3);border-top:1px solid var(--border);padding-top:8px">
       <div class="card-titulo" style="margin:0"><h3 style="color:var(--err)">☠ Testes contra a Morte</h3>
         <span><button class="btn btn-sm" id="tm-rolar">${icon('d20')} Rolar 1d20</button>
         <button class="btn btn-sm btn-ghost" id="tm-reset" title="Zerar" aria-label="Zerar testes contra a morte">${icon('restore')}</button></span></div>
-      <div class="linha" style="gap:16px;flex-wrap:wrap;margin-top:4px">
+      <div class="linha" style="gap:var(--sp-4);flex-wrap:wrap;margin-top:var(--sp-1)">
         <span><b style="color:var(--ok)">Sucessos</b> ${bolinhasMorte('suc', tm.sucessos)}</span>
         <span><b style="color:var(--err)">Falhas</b> ${bolinhasMorte('fal', tm.falhas)}</span>
       </div>
@@ -10642,33 +10655,33 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <div class="card-titulo"><h3>Pontos de Vida ${tip('A 0 PV você cai inconsciente. PV temporário absorve dano primeiro e não acumula.')}</h3>
               <b style="font-size:1.3rem">${pvAtual}${pc.pv.temp ? ' <span style="color:var(--info)">+' + pc.pv.temp + '</span>' : ''} / ${d.pvMax}</b></div>
             <div class="pv-barra" role="progressbar" aria-valuenow="${pvAtual}" aria-valuemax="${d.pvMax}"><div style="width:${pct}%"></div></div>
-            <div class="linha" style="margin-top:10px">
+            <div class="linha" style="margin-top:var(--sp-3)">
               <input type="number" id="pv-delta" value="1" min="1" style="width:80px" aria-label="Quantidade">
               <button class="btn btn-sm btn-danger" id="pv-dano">− Dano</button>
               <button class="btn btn-sm" id="pv-cura">+ Cura</button>
               <button class="btn btn-sm" id="pv-temp">+ Temp</button>
             </div>
-            <div class="coluna" style="gap:8px;margin-top:10px">
-              <div class="linha" style="gap:8px;align-items:center">
+            <div class="coluna" style="gap:var(--sp-2);margin-top:var(--sp-3)">
+              <div class="linha" style="gap:var(--sp-2);align-items:center">
                 <button class="btn btn-sm" id="desc-curto">${icon('moon')} Descanso curto</button>
                 <button class="btn btn-sm" id="desc-longo">${icon('bed')} Descanso longo</button>
                 <span class="badge" style="white-space:nowrap">Dados de Vida: ${d.nivelTotal - (pc.pv.dadosVidaGastos || 0)}/${d.nivelTotal} ${d.dadosVida.map((x) => x.dado).join('+')}</span>
               </div>
-              <div class="grid-2" style="gap:8px">
+              <div class="grid-2" style="gap:var(--sp-2)">
                 <span class="ajuda-inline">Curto (1h): gaste Dados de Vida para curar (1 dado + mod. CON cada).</span>
                 <span class="ajuda-inline">Longo (8h): PV cheios, espaços de magia e recursos de volta.</span>
               </div>
             </div>
             ${pvAtual <= 0 ? blocoTestesMorte(pc) : ''}
           </div>
-          <div class="grid-3" style="gap:8px">
+          <div class="grid-3" style="gap:var(--sp-2)">
             <div class="atributo-caixa"><div class="nome">CA ${tip('Classe de Armadura: ' + d.caFonte)}</div><div class="modif">${d.ca}</div></div>
             <div class="atributo-caixa"><div class="nome">Iniciativa</div><div class="modif">${C().fmtMod(d.iniciativa)}</div></div>
             <div class="atributo-caixa"><div class="nome">Desloc.</div><div class="modif" style="font-size:1.1rem">${d.deslocamento} m</div></div>
           </div>
           <div class="card">
             <h3>Atributos & Salvaguardas ${tip('Clique para rolar. Shift = vantagem, Alt = desvantagem. ● = proficiente.')}</h3>
-            <div class="grid-3" style="gap:8px">
+            <div class="grid-3" style="gap:var(--sp-2)">
               ${C().ATRIBUTOS.map((a) => `
                 <div class="atributo-caixa">
                   <div class="nome">${C().NOME_ATRIBUTO[a]}</div>
@@ -10681,7 +10694,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           </div>
           <div class="card">
             <div class="card-titulo"><h3>Condições</h3>
-              <label class="linha" style="gap:6px;font-size:.85rem"><input type="checkbox" id="pc-insp" ${pc.inspiracao ? 'checked' : ''}> Inspiração ${tip('Gaste para ter vantagem em uma rolagem — recompensa do mestre por bom roleplay.')}</label></div>
+              <label class="linha" style="gap:var(--sp-2);font-size:.85rem"><input type="checkbox" id="pc-insp" ${pc.inspiracao ? 'checked' : ''}> Inspiração ${tip('Gaste para ter vantagem em uma rolagem — recompensa do mestre por bom roleplay.')}</label></div>
             <div class="linha">
               ${CONDICOES.map((cd) => `<button class="badge ${pc.condicoes.includes(cd) ? 'badge-cond' : ''}" data-cond="${cd}" style="cursor:pointer">${cd}</button>`).join('')}
             </div>
@@ -10715,7 +10728,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             ${d.recursos.map((r) => `
               <div class="linha" style="justify-content:space-between;padding:4px 0">
                 <span>${esc(r.nome)} <span class="badge">${r.recupera === 'curto' ? 'desc. curto' : 'desc. longo'}</span></span>
-                <span class="linha" style="gap:4px">
+                <span class="linha" style="gap:var(--sp-1)">
                   <button class="btn btn-sm" data-rec-usa="${esc(r.nome)}" ${r.gastos >= r.max ? 'disabled' : ''}>usar</button>
                   <b>${r.max === Infinity ? '∞' : (r.max - r.gastos) + '/' + r.max}</b>
                 </span>
@@ -10843,7 +10856,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <h3 style="margin-top:0">${icon('arrowup')} Melhoria de Atributo (ASI) <span class="badge" id="lu-st-asi">pendente</span></h3>
         <p class="ajuda-inline">+2 num atributo, ou +1 em dois (máx. 20). Talentos são a alternativa avançada — nesta versão, aplique como homebrew via overrides.</p>
         <div class="linha">
-          ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:4px">${a.toUpperCase()} <select data-lu-asi="${a}">${[0, 1, 2].map((v) => `<option ${((st.asi[a] || 0) === v) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
+          ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:var(--sp-1)">${a.toUpperCase()} <select data-lu-asi="${a}">${[0, 1, 2].map((v) => `<option ${((st.asi[a] || 0) === v) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
         </div>
         <p class="ajuda-inline" id="lu-asi-res">Distribua exatamente 2 pontos.</p>
       </div>` : ''}
@@ -10855,16 +10868,16 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${pedirSub ? `
       <div class="card">
         <h3 style="margin-top:0">${icon('target')} Subclasse <span class="badge">nível ${nivelSub}+</span> <span class="badge" id="lu-st-sub">pendente</span></h3>
-        <div class="coluna" style="gap:6px">${subs.map((sc) => `
+        <div class="coluna" style="gap:var(--sp-2)">${subs.map((sc) => `
           <button class="btn ${st.subEscolhida === sc.id ? 'btn-primary' : ''}" data-lu-sub="${sc.id}" style="text-align:left;display:block">
             <b>${esc(sc.nome)}</b>${sc.nomeOriginal ? ` <span class="ajuda-inline">(${esc(sc.nomeOriginal)})</span>` : ''}<br>
             <span class="ajuda-inline">${(sc.features || []).filter((f) => f.nivel <= nvNovo).map((f) => esc(f.nome)).join(' · ') || ''}</span>
           </button>`).join('')}</div>
         <p class="ajuda-inline" id="lu-sub-res">${st.subEscolhida ? '✓ ' + esc((subs.find((x) => x.id === st.subEscolhida) || {}).nome || '') + ' escolhida.' : 'Escolha uma subclasse para confirmar o nível.'}</p>
       </div>` : ''}
-      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap">
+      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3);gap:var(--sp-3);flex-wrap:wrap">
         <span class="ajuda-inline" id="lu-resumo"></span>
-        <span class="linha" style="gap:8px">
+        <span class="linha" style="gap:var(--sp-2)">
           <button class="btn" onclick="App.fecharModal()">Cancelar</button>
           <button class="btn btn-primary" id="lu-ok" disabled>Confirmar nível ${nvNovo}</button>
         </span>
@@ -11003,12 +11016,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const corpo = () => `
       ${aviso ? `<p class="ajuda-inline">${aviso}</p>` : ''}
       <p><b>${esc(sc.nome)}</b> — escolha ${qtd} ${esc(oi.rotulo)}: <span class="badge">${sel.length}/${qtd}</span></p>
-      <div class="coluna" style="gap:6px">${(oi.opcoes || []).map((op) => `
+      <div class="coluna" style="gap:var(--sp-2)">${(oi.opcoes || []).map((op) => `
         <button class="btn ${sel.includes(op.id) ? 'btn-primary' : ''}" data-eo="${op.id}" style="text-align:left;display:block">
           <b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<br>
           <span class="ajuda-inline">${esc(op.resumo || '')}</span>
         </button>`).join('')}</div>
-      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharModal()">Cancelar</button>
         <button class="btn btn-primary" id="eo-ok">Salvar</button>
       </div>`;
@@ -11078,17 +11091,17 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       concede.push(`Escolhe ${qtd || '?'} ${oi.rotulo || 'opções'}`);
     }
     const concedeHtml = concede.length
-      ? `<h3 style="margin-top:12px">O que esta subclasse concede</h3><ul style="margin:4px 0 0 18px">${concede.map((c) => `<li>${c}</li>`).join('')}</ul>`
+      ? `<h3 style="margin-top:var(--sp-3)">O que esta subclasse concede</h3><ul style="margin:4px 0 0 18px">${concede.map((c) => `<li>${c}</li>`).join('')}</ul>`
       : '';
 
     App.modal(`
       <div class="modal-titulo"><h2>${icon('wizard')} ${esc(sc.nome)}</h2></div>
       <p class="ajuda-inline">${sc.nomeOriginal ? esc(sc.nomeOriginal) + ' · ' : ''}${esc(cl.nome)} ${sc.fonte ? '· ' + badge(sc.fonte) : ''} ${tagsPapel} ${complex}</p>
       ${sc.descricao ? `<p class="lore">${esc(sc.descricao)}</p>` : ''}
-      <h3 style="margin-top:12px">Características</h3>
+      <h3 style="margin-top:var(--sp-3)">Características</h3>
       ${featHtml || '<p class="ajuda-inline">Sem características detalhadas nesta versão.</p>'}
       ${concedeHtml}
-      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:14px">
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-4)">
         <button class="btn" id="det-voltar">← Voltar</button>
         <button class="btn btn-primary" id="det-confirmar">${opts.jaSelecionada ? 'Confirmar' : 'Escolher esta subclasse'}</button>
       </div>`, (m) => {
@@ -11159,7 +11172,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ? [icon('close') + ' Despreparar', icon('plus', { label: 'Preparar' }) + ' Preparar hoje']
         : [icon('close') + ' Remover do repertório', icon('plus', { label: 'Adicionar' }) + ' Adicionar ao repertório'];
       return `${ficha}
-        <div class="linha" style="margin-top:10px">
+        <div class="linha" style="margin-top:var(--sp-3)">
           <button class="btn ${marcada ? '' : 'btn-primary'}" data-gm-toggle="${esc(m.id)}">${marcada ? rotulos[0] : rotulos[1]}</button>
         </div>`;
     };
@@ -11168,13 +11181,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${aviso ? `<p class="ajuda-inline">${aviso}</p>` : ''}
       ${modoPrep ? `<p class="ajuda-inline">Sua classe tem acesso a <b>toda</b> a lista — escolha aqui as <b>${cj.preparadasMax}</b> magias <b>preparadas do dia</b> (troque a cada descanso longo).</p>` : ''}
       ${!modoPrep && cj.preparada ? `<p class="ajuda-inline">Seu <b>grimório</b> comporta ${cj.conhecidasMax} magias neste nível (6 no 1º + 2 por nível); dentre elas, prepare até <b>${cj.preparadasMax}</b>/dia na ficha.</p>` : ''}
-      <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+      <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2);align-items:center">
         <input type="search" id="gm-busca" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:180px">
-        <span id="gm-badges" class="linha" style="gap:6px;flex-wrap:wrap;align-items:center">${badgesHtml()}</span>
+        <span id="gm-badges" class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">${badgesHtml()}</span>
       </div>
       <div class="wz-master">
         <div class="wz-mg-esq" style="min-width:0">
-          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+          <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
             ${circos.map((c2) => `<button class="btn btn-sm ${circ === c2 ? 'btn-primary' : ''}" data-gm-circ="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
           </div>
           <div class="wz-mg-listawrap"><div class="wz-lista" id="gm-lista">
@@ -11183,7 +11196,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         </div>
         <div class="wz-detalhe" id="gm-det">${detalheHtml()}</div>
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" id="gm-cancelar">Cancelar</button>
         <button class="btn btn-primary" id="gm-ok">Salvar magias</button>
       </div>`, (m) => {
@@ -11281,24 +11294,24 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         .sort((a, b) => Number(prep.includes(b.id)) - Number(prep.includes(a.id)) || a.nome.localeCompare(b.nome, 'pt'));
     };
     return `
-      <div class="card" style="margin-bottom:12px">
+      <div class="card" style="margin-bottom:var(--sp-3)">
         <div class="linha" style="justify-content:space-between">
           <span>CD <b>${cj.cd}</b> · Ataque mágico <b>${C().fmtMod(cj.ataque)}</b> ${btnRolar('🎲 Ataque mágico', '1d20+' + cj.ataque, `data-rotulo="Ataque mágico"`)}</span>
           ${cj.preparada ? `<span>Preparadas: <b>${pc.magias.preparadas.length}/${cj.preparadasMax}</b> ${tip('Após cada descanso longo você pode trocar quais magias estão preparadas.')}</span>` : ''}
           <button class="btn btn-sm" id="btn-gerenciar-magias">${icon('sparkle')} Gerenciar magias</button>
         </div>
-        ${bonus.length ? `<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
+        ${bonus.length ? `<div style="margin-top:var(--sp-2);border-top:1px solid var(--border);padding-top:8px">
           <b>${d.subclassePrimaria ? esc(d.subclassePrimaria.nome) : 'Subclasse'} — sempre preparadas</b> ${tip('Concedidas pela subclasse; não contam no seu limite de magias conhecidas e não podem ser removidas.')}<br>
           ${bonus.map((mg) => `<span class="badge" title="${esc(mg.resumo || '')}">${esc(mg.nome)} (${mg.circulo === 0 ? 'truque' : mg.circulo + 'º'})</span>`).join(' ')}
         </div>` : ''}
-        ${cj.slots ? `<div class="linha" style="margin-top:8px">${cj.slots.map((s, i) => {
+        ${cj.slots ? `<div class="linha" style="margin-top:var(--sp-2)">${cj.slots.map((s, i) => {
           if (s <= 0) return '';
           const usados = gastos[i + 1] || 0;
           return `<span class="badge" style="font-size:.85rem">${i + 1}º: ${'●'.repeat(Math.max(0, s - usados))}${'○'.repeat(usados)}
             <button class="btn btn-sm btn-ghost" data-slot-usa="${i + 1}" ${usados >= s ? 'disabled' : ''} title="gastar espaço">−</button>
             <button class="btn btn-sm btn-ghost" data-slot-volta="${i + 1}" ${usados <= 0 ? 'disabled' : ''} title="recuperar espaço">+</button></span>`;
         }).join('')}</div>` : ''}
-        ${cj.slotsPacto ? `<div class="linha" style="margin-top:8px"><span class="badge">Pacto: ${cj.slotsPacto.slots}× espaços de ${cj.slotsPacto.circulo}º círculo
+        ${cj.slotsPacto ? `<div class="linha" style="margin-top:var(--sp-2)"><span class="badge">Pacto: ${cj.slotsPacto.slots}× espaços de ${cj.slotsPacto.circulo}º círculo
           <button class="btn btn-sm btn-ghost" data-slot-usa="pacto" ${(gastos.pacto || 0) >= cj.slotsPacto.slots ? 'disabled' : ''}>−</button>
           <span>${(cj.slotsPacto.slots - (gastos.pacto || 0))} livres</span></span></div>` : ''}
       </div>
@@ -11307,7 +11320,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((circ) => {
         const doCirc = listaDoCirc(circ);
         if (!doCirc.length) return '';
-        return `<h3 style="margin-top:12px">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
+        return `<h3 style="margin-top:var(--sp-3)">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
           ${doCirc.map((m) => `
             <div class="linha" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0">
               <span>${cj.preparada && circ > 0 ? `<input type="checkbox" data-prep="${m.id}" ${pc.magias.preparadas.includes(m.id) ? 'checked' : ''} aria-label="preparada"> ` : ''}
@@ -11395,7 +11408,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 <option value="">Sem armadura</option>
                 ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${pc.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? '+DES' + (a.maxDes ? ' máx' + a.maxDes : '') : ''})</option>`).join('')}
               </select>
-              <label class="linha" style="gap:6px"><input type="checkbox" id="inv-escudo" ${pc.armadura.escudo ? 'checked' : ''}> Escudo</label>
+              <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="inv-escudo" ${pc.armadura.escudo ? 'checked' : ''}> Escudo</label>
             </div>
             <p class="ajuda-inline">CA atual: <b>${d.ca}</b> (${esc(d.caFonte)})</p>
           </div>
@@ -11749,7 +11762,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       // Sub-abas (Combate/Magias/Inventário/História) vivem na rail lateral e na tabbar mobile —
       // a tira duplicada sob o nome foi removida (toda navegação é pela barra lateral).
       el.innerHTML = `
-        <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
+        <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:var(--sp-3);flex-wrap:wrap">
           <div class="linha">
             <span class="avatar-aro">${g.DND.avatar.iniciais(pc.identidade.nome, 56, { spriteId: pc.spriteId || g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}</span>
             <div>
@@ -12030,7 +12043,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       if (dado) {
         botoes.push('<button class="btn btn-sm" data-roll="' + esc(dado) + '" data-rotulo="' + esc('Dano: ' + a.nome) + '">' + icon('d20') + ' Dano ' + esc(dado) + (a.tipoDano ? ' ' + esc(a.tipoDano) : '') + '</button>');
       }
-      if (botoes.length) partes.push('<div class="linha nao-imprimir" style="gap:6px;flex-wrap:wrap;margin-top:4px">' + botoes.join('') + '</div>');
+      if (botoes.length) partes.push('<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-1)">' + botoes.join('') + '</div>');
     }
     partes.push('</div>');
     return partes.join('');
@@ -12049,7 +12062,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     }
     var xpTxt = m.xp != null ? m.xp : (g.DND.calc && g.DND.calc.XP_POR_CR && g.DND.calc.XP_POR_CR[m.cr]) || 0;
     return '<div class="statblock">' +
-      '<div class="linha" style="gap:14px;align-items:center;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-4);align-items:center;flex-wrap:wrap">' +
       '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 192) + '</span>' +
       '<div><h3>' + esc(g.DND.ui.nomeBi(m)) + '</h3>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?') + (m.alinhamento ? ', ' + m.alinhamento : '')) + '</div></div></div>' +
@@ -12058,7 +12071,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       linhaStat('PV', pvHtml) +
       linhaStat('Deslocamento', esc(m.deslocamento || '—')) +
       '<hr>' +
-      '<div class="linha print-atributos" style="gap:6px;flex-wrap:wrap">' + caixas + '</div>' +
+      '<div class="linha print-atributos" style="gap:var(--sp-2);flex-wrap:wrap">' + caixas + '</div>' +
       '<hr>' +
       (Object.keys(m.salvaguardas || {}).length ? linhaStat('Salvaguardas', paresParaLinha(m.salvaguardas, true)) : '') +
       (Object.keys(m.pericias || {}).length ? linhaStat('Perícias', paresParaLinha(m.pericias, false)) : '') +
@@ -12087,24 +12100,24 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       blocos.push('<blockquote style="font-style:italic;border-left:3px solid var(--accent);padding:6px 12px;margin:10px 0;color:var(--ink-dim)">' + esc(L.fraseMestre) + '</blockquote>');
     }
     if (!blocos.length) return '';
-    return '<div class="card" style="margin-top:12px"><h3 class="card-titulo">' + icon('scroll') + ' Lore</h3>' + blocos.join('') + '</div>';
+    return '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">' + icon('scroll') + ' Lore</h3>' + blocos.join('') + '</div>';
   }
 
   function habilidadesAcoesHtml(m, comBotoes) {
     var esc = g.DND.ui.esc;
     var html = '';
     if ((m.habilidades || []).length) {
-      html += '<div class="card" style="margin-top:12px"><h3 class="card-titulo">Habilidades</h3>' +
+      html += '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">Habilidades</h3>' +
         m.habilidades.map(function (h) {
           return '<div class="linha-stat" style="margin:6px 0"><b>' + esc(g.DND.ui.nomeBi(h)) + '.</b> ' + esc(h.resumo || '') + '</div>';
         }).join('') + '</div>';
     }
     if ((m.acoes || []).length) {
-      html += '<div class="card" style="margin-top:12px"><h3 class="card-titulo">Ações</h3>' +
+      html += '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">Ações</h3>' +
         m.acoes.map(function (a) { return acaoHtml(a, comBotoes); }).join('') + '</div>';
     }
     if ((m.acoesLendarias || []).length) {
-      html += '<div class="card" style="margin-top:12px"><h3 class="card-titulo">Ações lendárias</h3>' +
+      html += '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">Ações lendárias</h3>' +
         m.acoesLendarias.map(function (a) { return acaoHtml(a, comBotoes); }).join('') + '</div>';
     }
     return html;
@@ -12115,7 +12128,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     var fav = favoritos(App).indexOf(m.id) >= 0;
     var hb = ehHomebrew(App, m.id);
     var mestre = App.state.papel === 'mestre';
-    var barra = '<div class="linha nao-imprimir" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+    var barra = '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)">' +
       '<button class="btn btn-sm" data-acao-fav>' + (fav ? icon('star') + ' Favorito' : '☆ Favoritar') + '</button>' +
       '<button class="btn btn-sm" data-acao-imprimir>' + icon('print') + ' Imprimir ficha</button>' +
       (hb && mestre ? '<button class="btn btn-sm" data-acao-editar>✏️ Editar</button><button class="btn btn-sm btn-danger" data-acao-apagar>' + icon('trash') + ' Apagar</button>' : '') +
@@ -12214,7 +12227,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       '<th>' + g.DND.avatar.tokenMonstro(a.nome, 48) + ' ' + esc(g.DND.ui.nomeBi(a)) + '</th>' +
       '<th>' + g.DND.avatar.tokenMonstro(b.nome, 48) + ' ' + esc(g.DND.ui.nomeBi(b)) + '</th>' +
       '</tr></thead><tbody>' + corpo + '</tbody></table></div>' +
-      '<div class="linha" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="cmp-fechar">Fechar</button></div>',
+      '<div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn" id="cmp-fechar">Fechar</button></div>',
       function (mo) { mo.querySelector('#cmp-fechar').onclick = App.fecharModal; });
   }
 
@@ -12304,7 +12317,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       campo('Ganchos de aventura (um por linha)', ta('hb-lore-ganchos', (L.ganchos || []).join('\n'), 2)) +
       campo('Frase do mestre', inp('hb-lore-fraseMestre', L.fraseMestre)) +
       '</div>' +
-      '<div class="linha" style="justify-content:flex-end;gap:8px;margin-top:14px">' +
+      '<div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-4)">' +
       '<button class="btn" id="hb-cancelar">Cancelar</button>' +
       '<button class="btn btn-primary" id="hb-salvar">' + (existente ? 'Salvar alterações' : 'Criar monstro') + '</button></div>';
 
@@ -12399,13 +12412,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     var destaque = F.comparar && selIdx >= 0 ? ';outline:2px solid var(--accent)' : '';
     return '<div class="card opcao-cartao" data-abrir="' + esc(m.id) + '" role="button" tabindex="0" ' +
       'aria-label="' + esc('Abrir ficha de ' + m.nome) + '" style="cursor:pointer' + destaque + '">' +
-      '<div class="linha" style="gap:10px;align-items:center">' +
+      '<div class="linha" style="gap:var(--sp-3);align-items:center">' +
       '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 72) + '</span>' +
       '<div style="flex:1;min-width:0"><b>' + esc(g.DND.ui.nomeBi(m)) + '</b>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?')) + '</div></div>' +
       '<button class="btn btn-ghost btn-sm" data-fav="' + esc(m.id) + '" aria-label="' + (fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '" title="Favorito">' + (fav ? icon('star') : '☆') + '</button>' +
       '</div>' +
-      '<div class="linha" style="gap:6px;margin-top:6px;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-2);margin-top:var(--sp-2);flex-wrap:wrap">' +
       '<span class="badge badge-acento">ND ' + esc(String(m.cr == null ? '—' : m.cr)) + '</span>' +
       '<span class="badge">' + esc(String(m.xp != null ? m.xp : 0)) + ' XP</span>' +
       (ehHomebrew(App, m.id) ? '<span class="badge badge-cond">homebrew</span>' : '') +
@@ -12417,7 +12430,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   function grupoFacetas(rotulo, grupo, opcoes, ativos, rotulos) {
     var esc = g.DND.ui.esc;
     if (!opcoes.length) return '';
-    return '<div class="linha" style="flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0">' +
+    return '<div class="linha" style="flex-wrap:wrap;gap:var(--sp-1);align-items:center;margin:4px 0">' +
       '<span class="subtipo" style="min-width:86px">' + esc(rotulo) + '</span>' +
       opcoes.map(function (o) {
         var rot = rotulos ? (rotulos[o] || o) : o;
@@ -12444,7 +12457,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     if (alvoId) {
       var alvo = obterMonstro(App, alvoId);
       painel = alvo
-        ? '<div class="card" id="comp-painel" style="margin-bottom:14px">' +
+        ? '<div class="card" id="comp-painel" style="margin-bottom:var(--sp-4)">' +
           '<div class="linha nao-imprimir" style="justify-content:space-between;align-items:center">' +
           '<h2 class="card-titulo">Ficha em destaque</h2>' +
           '<button class="btn btn-ghost btn-sm" id="comp-painel-fechar" aria-label="Fechar painel">' + icon('close') + ' Fechar</button></div>' +
@@ -12469,7 +12482,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     }
 
     corpo.innerHTML = painel +
-      '<div class="linha nao-imprimir" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+      '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca" placeholder="Buscar monstro (nome, inglês ou tag)…" value="' + esc(F.q) + '" aria-label="Buscar monstro" style="flex:1;min-width:220px">' +
       '<button class="btn btn-sm" id="comp-ord" title="Alternar ordenação">↕ Ordenar: ' + (F.ord === 'cr' ? 'ND' : 'Nome') + '</button>' +
       '<button class="btn btn-sm ' + (F.fav ? 'btn-primary' : '') + '" id="comp-fav">' + icon('star') + ' Favoritos</button>' +
@@ -12581,7 +12594,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       'aria-label="' + esc('Abrir magia ' + mg.nome) + '" style="cursor:pointer">' +
       '<b>' + esc(g.DND.ui.nomeBi(mg)) + '</b>' +
       '<div class="subtipo">' + esc((mg.circulo === 0 ? 'Truque' : 'Círculo ' + mg.circulo) + ' • ' + (mg.escola || '?')) + '</div>' +
-      '<div class="linha" style="gap:6px;margin-top:6px;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-2);margin-top:var(--sp-2);flex-wrap:wrap">' +
       (mg.concentracao ? '<span class="badge badge-cond">concentração</span>' : '') +
       (mg.ritual ? '<span class="badge">ritual</span>' : '') +
       (mg.classes || []).map(function (cl) { return '<span class="badge">' + g.DND.icons.classe(cl) + ' ' + esc(cl) + '</span>'; }).join('') +
@@ -12608,7 +12621,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       (mg.salvaguarda ? linhaStat('Salvaguarda', esc(mg.salvaguarda)) : '') +
       (mg.emNivelSuperior ? '<p style="margin:6px 0"><b>Em níveis superiores.</b> ' + esc(mg.emNivelSuperior) + '</p>' : '') +
       '</div>' +
-      (meta && meta.aviso ? '<p class="subtipo" style="margin-top:10px">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '');
+      (meta && meta.aviso ? '<p class="subtipo" style="margin-top:var(--sp-3)">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '');
   }
 
   function abrirMagia(App, id) {
@@ -12652,8 +12665,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     }
 
     corpo.innerHTML =
-      (meta && meta.aviso ? '<p class="subtipo nao-imprimir" style="margin-bottom:8px">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '') +
-      '<div class="linha nao-imprimir" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+      (meta && meta.aviso ? '<p class="subtipo nao-imprimir" style="margin-bottom:var(--sp-2)">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '') +
+      '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-mg" placeholder="Buscar magia (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar magia" style="flex:1;min-width:220px">' +
       '</div>' +
       '<div class="nao-imprimir">' +
@@ -12720,7 +12733,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         return '<td>' + (v == null ? '' : esc(String(v))) + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody>';
-    return '<div class="card" style="margin-bottom:14px"><h3 class="card-titulo">' + esc(titulo) + '</h3>' +
+    return '<div class="card" style="margin-bottom:var(--sp-4)"><h3 class="card-titulo">' + esc(titulo) + '</h3>' +
       '<div style="overflow-x:auto"><table class="tabela">' + thead + tbody + '</table></div></div>';
   }
 
@@ -12754,7 +12767,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     var recursos = poder.recursos || [];
     var alcance = poder.alcance || [];
     var rotAlc = poder.alcanceRotulo || {};
-    partes.push('<div class="card" style="margin-bottom:14px"><h3 class="card-titulo">📈 Poder & influência</h3>' +
+    partes.push('<div class="card" style="margin-bottom:var(--sp-4)"><h3 class="card-titulo">📈 Poder & influência</h3>' +
       '<p style="margin:6px 0"><b>Influência (0–100).</b> Escala de peso político/social de uma facção: 0–20 é marginal (mal notada), ' +
       '20–50 é reconhecida localmente, 50–80 é dominante numa região e 80–100 é uma potência que molda eventos em larga escala.</p>' +
       (recursos.length ? '<p style="margin:6px 0"><b>Recursos.</b></p><ul style="margin:0 0 6px 20px">' +
@@ -12780,7 +12793,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
        { rotulo: 'Notas', get: function (d) { return d.notas; } }],
       W.demografia || []));
 
-    partes.push('<p class="subtipo" style="margin-top:8px">' + icon('info') + ' Os domínios divinos vêm do SRD 5.1 © Wizards of the Coast (CC-BY-4.0). O restante desta página é referência original em PT-BR.</p>');
+    partes.push('<p class="subtipo" style="margin-top:var(--sp-2)">' + icon('info') + ' Os domínios divinos vêm do SRD 5.1 © Wizards of the Coast (CC-BY-4.0). O restante desta página é referência original em PT-BR.</p>');
 
     corpo.innerHTML = partes.join('');
   }
@@ -12854,7 +12867,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     if (o.preco) precoPeso.push(linhaStat('Preço', esc(o.preco)));
     if (o.peso != null) precoPeso.push(linhaStat('Peso', esc(o.peso + ' kg')));
     return '<div class="card">' +
-      '<div class="linha" style="gap:8px;align-items:baseline;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-2);align-items:baseline;flex-wrap:wrap">' +
       '<b>' + esc(g.DND.ui.nomeBi(o)) + '</b>' +
       '<span class="badge badge-acento">' + esc(it.categoria) + '</span></div>' +
       det.join('') + precoPeso.join('') +
@@ -12895,7 +12908,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     }
 
     corpo.innerHTML =
-      '<div class="linha nao-imprimir" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+      '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-eq" placeholder="Buscar equipamento (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar equipamento" style="flex:1;min-width:220px">' +
       '</div>' +
       '<div class="nao-imprimir">' +
@@ -12955,7 +12968,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       var sub = subs.indexOf(App.state.params.sub) >= 0 ? App.state.params.sub : 'monstros';
       el.innerHTML =
         '<h1 class="nao-imprimir">' + icon('book') + ' Compêndio</h1>' +
-        '<div class="linha nao-imprimir" style="gap:6px;margin-bottom:14px;flex-wrap:wrap">' +
+        '<div class="linha nao-imprimir" style="gap:var(--sp-2);margin-bottom:var(--sp-4);flex-wrap:wrap">' +
         '<button class="btn btn-sm ' + (sub === 'monstros' ? 'btn-primary' : '') + '" id="comp-tab-monstros">' + icon('dragon') + ' Monstros</button>' +
         '<button class="btn btn-sm ' + (sub === 'magias' ? 'btn-primary' : '') + '" id="comp-tab-magias">' + icon('sparkle') + ' Magias</button>' +
         '<button class="btn btn-sm ' + (sub === 'mundo' ? 'btn-primary' : '') + '" id="comp-tab-mundo">' + icon('world') + ' Mundo</button>' +
@@ -13511,7 +13524,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             </div>`;
           }).join('')}
           ${feitos === chaves.length ? `
-            <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px;padding:10px;border-radius:8px;background:rgba(80,160,90,.14)">
+            <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3);padding:10px;border-radius:8px;background:rgba(80,160,90,.14)">
               <b>${icon('party')} Pronto para a primeira sessão!</b>
               <button class="btn btn-primary" data-nav="sessao">→ Modo Sessão</button>
             </div>` : ''}
@@ -13582,7 +13595,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-faccao="${esc(f.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
               }).join('')}
             </tbody></table>` : estadoVazio('🏳️', 'Nenhuma facção', 'Guildas, cultos e casas nobres dão vida política ao mundo.')}
-            <button class="btn btn-sm" id="vg-nova-faccao" style="margin-top:8px">${icon('plus')} Nova facção</button>
+            <button class="btn btn-sm" id="vg-nova-faccao" style="margin-top:var(--sp-2)">${icon('plus')} Nova facção</button>
           </div>
         </details>`;
 
@@ -13601,7 +13614,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                   <td style="text-align:right"><button class="btn btn-sm" data-ed-local="${esc(l.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
               }).join('')}
             </tbody></table>` : estadoVazio(icon('pin'), 'Nenhum local', 'Anote vilas, masmorras e tavernas — e vincule mapas a elas.')}
-            <button class="btn btn-sm" id="vg-novo-local" style="margin-top:8px">${icon('plus')} Novo local</button>
+            <button class="btn btn-sm" id="vg-novo-local" style="margin-top:var(--sp-2)">${icon('plus')} Novo local</button>
           </div>
         </details>`;
 
@@ -13617,7 +13630,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 <td style="font-size:.82rem">${esc((d2.dominios || []).join(', '))}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-deidade="${esc(d2.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('deity'), 'Nenhuma divindade', 'Deuses, semideuses e heróis divinos que moldam o mundo.')}
-            <button class="btn btn-sm" id="vg-nova-deidade" style="margin-top:8px">${icon('plus')} Nova divindade</button>
+            <button class="btn btn-sm" id="vg-nova-deidade" style="margin-top:var(--sp-2)">${icon('plus')} Nova divindade</button>
           </div>
         </details>`;
 
@@ -13634,7 +13647,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 <td style="font-size:.82rem">${esc(a.demografia ? a.demografia.populacao : '')}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-assentamento="${esc(a.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('village'), 'Nenhum assentamento', 'Vilas, cidades e fortalezas que pontuam o mapa do mundo.')}
-            <button class="btn btn-sm" id="vg-novo-assentamento" style="margin-top:8px">${icon('plus')} Novo assentamento</button>
+            <button class="btn btn-sm" id="vg-novo-assentamento" style="margin-top:var(--sp-2)">${icon('plus')} Novo assentamento</button>
           </div>
         </details>`;
 
@@ -13648,7 +13661,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 <td><b>${esc(t.nome)}</b></td><td>${esc(t.valor || '')}</td><td>${esc(t.quem || '')}</td><td style="font-size:.82rem">${esc(t.notas || '')}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-tesouro="${esc(t.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('coin'), 'Cofre vazio', 'Registre itens e moedas entregues ao grupo — quem carrega o quê.')}
-            <button class="btn btn-sm" id="vg-novo-tesouro" style="margin-top:8px">${icon('plus')} Novo item</button>
+            <button class="btn btn-sm" id="vg-novo-tesouro" style="margin-top:var(--sp-2)">${icon('plus')} Novo item</button>
           </div>
         </details>`;
 
@@ -13673,7 +13686,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 <td>${ev.recorrente ? '↻ anual' : '—'}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-evento="${esc(ev.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('calendar'), 'Nenhum evento', 'Feriados, festivais religiosos e datas importantes aparecem aqui e alertam na sessão.')}
-            <button class="btn btn-sm" id="vg-novo-evento" style="margin-top:8px">${icon('plus')} Novo evento</button>
+            <button class="btn btn-sm" id="vg-novo-evento" style="margin-top:var(--sp-2)">${icon('plus')} Novo evento</button>
           </div>
         </details>`;
 
@@ -13689,13 +13702,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
       el.innerHTML = `
         <div class="card proclamacao">
-          <div class="linha" style="gap:8px;margin-bottom:6px">
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
             <span class="badge badge-selo">Campanha ativa</span>
             <span class="badge badge-acento">Sessão ${parseInt(c.meta.sessaoAtual, 10) || 0}</span>
           </div>
           <input type="text" id="vg-nome" class="procl-nome" value="${esc(c.meta.nome || '')}" placeholder="A Maldição de Vharzum" aria-label="Nome da campanha" title="Nome da campanha — clique para editar">
           <hr class="procl-regua">
-          <label class="campo" style="margin-bottom:8px"><span class="rotulo">Premissa</span>
+          <label class="campo" style="margin-bottom:var(--sp-2)"><span class="rotulo">Premissa</span>
             <input type="text" id="vg-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" style="font-style:italic"></label>
           <div class="linha" style="align-items:flex-end;flex-wrap:wrap">
             <label class="campo" style="max-width:120px"><span class="rotulo">Sessão atual ${tip('Número da sessão em andamento — usado nos recaps e save points.')}</span>
@@ -13704,7 +13717,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <label class="campo" style="max-width:90px"><span class="rotulo">Mês</span><input type="number" id="vg-mes" min="1" max="12" value="${parseInt(cal.mes, 10) || 1}"></label>
             <label class="campo" style="max-width:110px"><span class="rotulo">Ano</span><input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}"></label>
             <span class="badge" title="Calendário da campanha">${icon('calendar')} Dia ${parseInt(cal.dia, 10) || 1} do mês ${parseInt(cal.mes, 10) || 1}, ${parseInt(cal.ano, 10) || 1490}</span>
-            <span class="linha" style="gap:4px">
+            <span class="linha" style="gap:var(--sp-1)">
               <button class="btn btn-sm" id="vg-avancar-1" title="Avança o calendário e verifica prazos de missões ativas">+1 dia</button>
               <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
             </span>
@@ -13817,9 +13830,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${campo('Mês', `<input type="number" id="ev-mes" min="1" max="12" value="${d.mes}">`)}
       </div>
       ${campo('Divindade associada', `<select id="ev-deidade">${opcoesSelect(c.deidades, d.deidadeId, '— nenhuma —')}</select>`, null)}
-      <label class="linha" style="gap:8px"><input type="checkbox" id="ev-recorrente" ${d.recorrente ? 'checked' : ''}> Recorrente (todo ano) ${tip('Eventos recorrentes aparecem nos alertas "próximos" a cada ano do calendário.')}</label>
+      <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="ev-recorrente" ${d.recorrente ? 'checked' : ''}> Recorrente (todo ano) ${tip('Eventos recorrentes aparecem nos alertas "próximos" a cada ano do calendário.')}</label>
       ${campo('Notas', `<textarea id="ev-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="ev-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="ev-salvar">Salvar</button></span>
@@ -13861,19 +13874,19 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ? `<h2>${esc(titulo)}</h2>${itens.map(fn).join('')}` : '';
     let html = `<h1>${esc(c.meta.nome || 'Mundo')}</h1>`;
     if (c.meta.premissa) html += `<p><i>${esc(c.meta.premissa)}</i></p>`;
-    html += secao('Divindades', vis(c.deidades), (d) => `<div style="break-inside:avoid;margin-bottom:8px"><b>${esc(d.nome)}</b>${d.titulos ? ' — ' + esc(d.titulos) : ''}<br>
+    html += secao('Divindades', vis(c.deidades), (d) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(d.nome)}</b>${d.titulos ? ' — ' + esc(d.titulos) : ''}<br>
       <span style="font-size:.9em">${esc(d.tipo || '')} · ${esc(d.alinhamento || '')} · Domínios: ${esc((d.dominios || []).join(', ') || '—')}</span>
       ${d.simbolo ? `<br><span style="font-size:.9em">Símbolo: ${esc(d.simbolo)}</span>` : ''}
       ${d.descricao ? `<br>${esc(d.descricao)}` : ''}</div>`);
-    html += secao('Facções', vis(c.faccoes), (f) => `<div style="break-inside:avoid;margin-bottom:8px"><b>${esc(f.nome)}</b> <span style="font-size:.9em">(${esc(f.tipo || 'facção')})</span><br>
+    html += secao('Facções', vis(c.faccoes), (f) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(f.nome)}</b> <span style="font-size:.9em">(${esc(f.tipo || 'facção')})</span><br>
       <span style="font-size:.9em">${esc(f.objetivo || '')}</span></div>`);
-    html += secao('Assentamentos', vis(c.assentamentos), (a) => `<div style="break-inside:avoid;margin-bottom:8px"><b>${esc(a.nome)}</b> <span style="font-size:.9em">(${esc(a.tipo || '')}${a.demografia && a.demografia.populacao ? ', pop. ' + esc(a.demografia.populacao) : ''})</span>
+    html += secao('Assentamentos', vis(c.assentamentos), (a) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(a.nome)}</b> <span style="font-size:.9em">(${esc(a.tipo || '')}${a.demografia && a.demografia.populacao ? ', pop. ' + esc(a.demografia.populacao) : ''})</span>
       ${a.descricao ? `<br>${esc(a.descricao)}` : ''}
       ${a.governo ? `<br><span style="font-size:.9em">Governo: ${esc(a.governo.tipo || '')}</span>` : ''}</div>`);
-    html += secao('Locais', vis(c.locais), (l) => `<div style="break-inside:avoid;margin-bottom:6px"><b>${esc(l.nome)}</b>${l.descricao ? ' — ' + esc(l.descricao) : ''}</div>`);
-    html += secao('Personagens notáveis (NPCs)', vis(c.npcs), (n) => `<div style="break-inside:avoid;margin-bottom:6px"><b>${esc(n.nome)}</b>${n.papel ? ' — ' + esc(n.papel) : ''}
+    html += secao('Locais', vis(c.locais), (l) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(l.nome)}</b>${l.descricao ? ' — ' + esc(l.descricao) : ''}</div>`);
+    html += secao('Personagens notáveis (NPCs)', vis(c.npcs), (n) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(n.nome)}</b>${n.papel ? ' — ' + esc(n.papel) : ''}
       ${n.faccaoId ? ` · ${nome(c.faccoes, n.faccaoId)}` : ''}${n.localId ? ` · ${nome(c.locais, n.localId)}` : ''}</div>`);
-    html += `<p style="margin-top:16px;font-size:.75em;color:#666">Gerado pelo Grimório · Regras SRD 5.1 (CC-BY-4.0).</p>`;
+    html += `<p style="margin-top:var(--sp-4);font-size:.75em;color:#666">Gerado pelo Grimório · Regras SRD 5.1 (CC-BY-4.0).</p>`;
     return html;
   }
   function compilarMundoMd(c, incluirSegredos) {
@@ -13896,13 +13909,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     App.modal(`
       <div class="modal-titulo"><h2>${icon('world')} Exportar mundo</h2></div>
       <p>Compila divindades, facções, assentamentos, locais e NPCs num documento. A versão do jogador omite tudo marcado como "somente mestre".</p>
-      <div class="coluna" style="gap:8px">
+      <div class="coluna" style="gap:var(--sp-2)">
         <button class="btn btn-primary" data-exp="print-jogador">${icon('print')} Imprimir / PDF — versão do jogador</button>
         <button class="btn" data-exp="print-mestre">${icon('print')} Imprimir / PDF — versão completa (mestre)</button>
         <button class="btn" data-exp="md-jogador">⬇ Baixar Markdown — versão do jogador</button>
         <button class="btn" data-exp="md-mestre">⬇ Baixar Markdown — versão completa</button>
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
       const doPrint = (segredos) => {
         const antigo = document.getElementById('mundo-print');
         if (antigo) antigo.remove();
@@ -13963,7 +13976,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       </div>
       ${orig ? `<div class="card"><h3>Membros ${tip('NPCs vinculados a esta facção. Vincule pela ficha de cada NPC (campo Facção).')}</h3>
         ${(() => { const mem = (c.npcs || []).filter((n) => n.faccaoId === orig.id); return mem.length
-          ? '<div class="linha" style="flex-wrap:wrap;gap:6px">' + mem.map((n) => `<span class="badge">${esc(n.nome || '(sem nome)')}${n.papel ? ' · ' + esc(n.papel) : ''}</span>`).join('') + '</div>'
+          ? '<div class="linha" style="flex-wrap:wrap;gap:var(--sp-2)">' + mem.map((n) => `<span class="badge">${esc(n.nome || '(sem nome)')}${n.papel ? ' · ' + esc(n.papel) : ''}</span>`).join('') + '</div>'
           : '<p class="ajuda-inline">Nenhum NPC vinculado ainda.</p>'; })()}
       </div>` : ''}
       <div class="card"><h3>Reputação dos personagens ${tip('Quão bem cada PC é visto pela facção, de -100 (inimigo jurado) a +100 (aliado de confiança).')}</h3>
@@ -13972,7 +13985,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           : '<p class="ajuda-inline">Adicione personagens ao grupo para registrar reputação.</p>'}
       </div>
       ${campo('Notas', `<textarea id="fc-notas" rows="4">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="fc-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="fc-salvar">Salvar</button></span>
@@ -13989,7 +14002,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         var box = dr.querySelector('#fc-hierarquia');
         if (!box) return;
         box.innerHTML = d.hierarquia.map(function (h, i) {
-          return '<div class="linha" style="gap:6px;margin-bottom:6px;align-items:center">' +
+          return '<div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2);align-items:center">' +
             '<span class="badge">' + (i + 1) + '</span>' +
             '<input type="text" data-hierarquia-nome="' + i + '" value="' + esc(h.nome || '') + '" placeholder="Título do posto" style="flex:1">' +
             '<button class="btn btn-sm btn-ghost" data-hierarquia-rm="' + i + '" aria-label="Remover posto">' + icon('close') + '</button></div>';
@@ -14016,7 +14029,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         };
         repBox.innerHTML = pcs.map(function (pc) {
           var v = parseInt(d.reputacao[pc.id], 10) || 0;
-          return '<div style="margin-bottom:10px"><div class="linha" style="justify-content:space-between">' +
+          return '<div style="margin-bottom:var(--sp-3)"><div class="linha" style="justify-content:space-between">' +
             '<span>' + esc((pc.identidade && pc.identidade.nome) || '(sem nome)') + '</span>' +
             '<span class="badge" data-rep-lbl="' + esc(pc.id) + '">' + v + ' · ' + rotuloRep(v) + '</span></div>' +
             '<input type="range" min="-100" max="100" step="5" value="' + v + '" data-rep="' + esc(pc.id) + '" style="width:100%"></div>';
@@ -14082,13 +14095,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${campo('Mapa vinculado', `<select id="lc-mapa">${opcoesSelect(c.mapas, d.mapaId, '— sem mapa —')}</select>`, (c.mapas || []).length ? '' : 'Nenhum mapa criado ainda — crie um na aba Mapas.')}
       ${campo('Notas', `<textarea id="lc-notas" rows="3">${esc(d.notas)}</textarea>`)}
       ${orig ? `<div class="campo"><span class="rotulo">Neste local ${tip('Vínculos automáticos — clique para abrir a entidade.')}</span>
-        <div style="display:grid;gap:6px;font-size:.9rem;margin-top:4px">
+        <div style="display:grid;gap:var(--sp-2);font-size:.9rem;margin-top:var(--sp-1)">
           <div><b>Mapa:</b> ${d.mapaId ? ER.refChip('mapa', d.mapaId, c) : '<span style="color:var(--ink-faint)">— sem mapa —</span>'}</div>
           <div><b>NPCs:</b> ${chips('npc', npcsAqui)}</div>
           <div><b>Assentamentos:</b> ${chips('assentamento', assentAqui)}</div>
           <div><b>Missões:</b> ${chips('missao', missoesAqui)}</div>
         </div></div>` : ''}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="lc-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="lc-salvar">Salvar</button></span>
@@ -14133,7 +14146,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${campo('Com quem está', `<input type="text" id="ts-quem" value="${esc(d.quem)}" placeholder="Nome do PC ou 'no baú do grupo'" list="ts-pcs">
         <datalist id="ts-pcs">${(c.personagens || []).map((p) => `<option value="${esc(p.identidade.nome || '')}"></option>`).join('')}</datalist>`)}
       ${campo('Notas', `<textarea id="ts-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="ts-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="ts-salvar">Salvar</button></span>
@@ -14182,7 +14195,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${campo('Tipo', `<select id="de-tipo">${TIPO_DEIDADE.map(function (t) { return '<option value="' + t.id + '"' + (d.tipo === t.id ? ' selected' : '') + '>' + t.rotulo + '</option>'; }).join('')}</select>`)}
       </div>
       <label class="campo"><span class="rotulo">Domínios ${tip('Domínios divinos de Clérigo que esta divindade concede.')}</span>
-        <div id="de-dominios" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div></label>
+        <div id="de-dominios" style="display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)"></div></label>
       ${campo('Símbolo Sagrado', `<input type="text" id="de-simbolo" value="${esc(d.simbolo)}" placeholder="Caveira de lobo com chamas">`)}
       ${campo('Descrição', `<textarea id="de-descricao" rows="3" placeholder="Quem é, o que representa, como é retratado...">${esc(d.descricao)}</textarea>`)}
       ${campo('Áreas de Influência', `<input type="text" id="de-areas" value="${esc(d.areas)}" placeholder="Guerra, justiça, honra">`)}
@@ -14192,7 +14205,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${campo('Aliados (ids)', `<input type="text" id="de-aliados" value="${esc((d.aliados || []).join(', '))}" placeholder="dea_xxx, dea_yyy">`)}
         ${campo('Rivais (ids)', `<input type="text" id="de-rivais" value="${esc((d.rivais || []).join(', '))}" placeholder="dea_zzz">`)}
       </div>
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="de-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="de-salvar">Salvar</button></span>
@@ -14201,7 +14214,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         var box = dr.querySelector('#de-dominios');
         box.innerHTML = DOMINIOS.map(function (dom) {
           var ativo = (d.dominios || []).indexOf(dom) >= 0;
-          return '<label class="linha" style="gap:4px;align-items:center;cursor:pointer;padding:4px 8px;border-radius:4px;background:' + (ativo ? 'var(--accent-bg,rgba(100,150,255,.12))' : 'var(--borda,rgba(128,128,128,.1))') + '">' +
+          return '<label class="linha" style="gap:var(--sp-1);align-items:center;cursor:pointer;padding:4px 8px;border-radius:4px;background:' + (ativo ? 'var(--accent-bg,rgba(100,150,255,.12))' : 'var(--borda,rgba(128,128,128,.1))') + '">' +
             '<input type="checkbox" data-dom="' + esc(dom) + '" ' + (ativo ? 'checked' : '') + '>' + esc(dom) + '</label>';
         }).join('');
         box.querySelectorAll('[data-dom]').forEach(function (cb) {
@@ -14290,7 +14303,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${campo('Locais Importantes', `<input type="text" id="as-locais" value="${esc((d.locaisImportantes || []).join(', '))}" placeholder="Taverna, templo, quartel">`)}
       ${campo('Ganchos de Aventura', `<textarea id="as-ganchos" rows="3" placeholder="Conflitos vivos: rixas, problemas, rumores">${esc((d.ganchos || []).join('\n'))}</textarea>`)}
       ${campo('Notas', `<textarea id="as-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="as-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="as-salvar">Salvar</button></span>
@@ -14349,7 +14362,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:12px">
+        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
           <h2>${icon('mask')} NPCs <span class="badge">${(c.npcs || []).length}</span></h2>
           <span class="linha">
             <button class="btn" id="npc-grafo" ${(c.npcs || []).length ? '' : 'disabled'}>${icon('web')} Grafo</button>
@@ -14392,10 +14405,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const outros = (c.npcs || []).filter((n) => n.id !== d.id);
 
     App.drawer(orig ? 'Editar NPC' : 'Novo NPC', `
-      <div class="linha" style="align-items:center;gap:12px">
+      <div class="linha" style="align-items:center;gap:var(--sp-3)">
         <div id="np-portrait" aria-hidden="true">${portraitNpc(d, 96)}</div>
       </div>
-      ${campo('Nome', `<div class="linha" style="gap:6px">
+      ${campo('Nome', `<div class="linha" style="gap:var(--sp-2)">
         <input type="text" id="np-nome" value="${esc(d.nome)}" placeholder="Nome do NPC" style="flex:1">
         <select id="np-cultura" aria-label="Cultura do nome" style="max-width:130px">${culturas.map((cu) => `<option value="${esc(cu)}"${cu === 'humano' ? ' selected' : ''}>${esc(cu)}</option>`).join('')}</select>
         <button class="btn btn-sm" id="np-gerar-nome" title="Gerar nome aleatório">${icon('d20', { label: 'Gerar nome aleatório' })}</button></div>`)}
@@ -14428,7 +14441,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <textarea id="np-voz-ta" rows="2" placeholder="Rouco, fala devagar, arrasta o R...">${esc(d.notasVoz || '')}</textarea></label>
       <label class="campo campo-ia"><span class="rotulo">Notas / aparência${g.DND.aiUI ? g.DND.aiUI.botao({ rotulo: 'Gerar', onclick: "App.iaNpcCampo('aparencia')" }) : ''}</span>
         <textarea id="np-notas" rows="3" placeholder="Aparência, presença, detalhes...">${esc(d.notas || '')}</textarea></label>
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="np-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="np-salvar">Salvar</button></span>
@@ -14444,7 +14457,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const pintarRels = () => {
       const box = dr.querySelector('#np-rels');
       box.innerHTML = d.relacoes.map((r, i) => `
-        <div class="linha" style="gap:6px;margin-bottom:6px">
+        <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
           <select data-rel-npc="${i}" style="flex:1">${opcoesSelect(outros, r.npcId, '— escolha o NPC —')}</select>
           <input type="text" data-rel-tipo="${i}" value="${esc(r.tipo || '')}" placeholder="irmão, rival, credor..." aria-label="Tipo de relação" style="flex:1">
           <button class="btn btn-sm btn-ghost" data-rel-rm="${i}" aria-label="Remover relação">${icon('close')}</button>
@@ -14580,7 +14593,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
       const missoes = c.missoes || [];
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:12px">
+        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
           <h2>${icon('pin')} Missões <span class="badge">${missoes.length}</span></h2>
           <button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button>
         </div>
@@ -14592,15 +14605,15 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
               ${nesta.map((m) => {
                 const objs = m.objetivos || [];
                 const feitos = objs.filter((o) => o.feito).length;
-                return `<div class="card" style="margin-bottom:8px">
+                return `<div class="card" style="margin-bottom:var(--sp-2)">
                   <b>${esc(m.titulo || '(sem título)')}</b> ${m.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}
                   ${m.descricao ? `<p style="font-size:.82rem;color:var(--ink-dim);margin:4px 0">${esc(m.descricao.slice(0, 90))}${m.descricao.length > 90 ? '…' : ''}</p>` : ''}
-                  <div class="linha" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+                  <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-2)">
                     ${objs.length ? `<span class="badge">${icon('target')} ${feitos}/${objs.length}</span>` : ''}
                     ${m.localId ? `<span class="badge">${icon('pin')} ${esc(nomePorId(c.locais, m.localId) || '?')}</span>` : ''}
                   </div>
-                  <div class="linha" style="gap:4px;margin-top:8px;justify-content:space-between">
-                    <span class="linha" style="gap:4px">
+                  <div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);justify-content:space-between">
+                    <span class="linha" style="gap:var(--sp-1)">
                       ${idx > 0 ? `<button class="btn btn-sm btn-ghost" data-mover="${esc(m.id)}" data-para="${ESTADOS_MISSAO[idx - 1].id}" title="Mover para ${ESTADOS_MISSAO[idx - 1].rotulo}">◀</button>` : ''}
                       ${idx < ESTADOS_MISSAO.length - 1 ? `<button class="btn btn-sm btn-ghost" data-mover="${esc(m.id)}" data-para="${ESTADOS_MISSAO[idx + 1].id}" title="Mover para ${ESTADOS_MISSAO[idx + 1].rotulo}">▶</button>` : ''}
                     </span>
@@ -14666,12 +14679,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${campo('Recompensa', `<input type="text" id="ms-recompensa" value="${esc(d.recompensa || '')}" placeholder="200 PO + favor do barão">`)}
       ${campo('Local', `<select id="ms-local">${opcoesSelect(c.locais, d.localId, '— nenhum —')}</select>`)}
       <div class="card"><h3>NPCs envolvidos ${tip('Elenco da missão — aparecem ligados no Grafo de NPCs por aresta tracejada rotulada com o título.')}</h3>
-        <div class="linha" style="flex-wrap:wrap;gap:4px" id="ms-npcs"></div>
+        <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)" id="ms-npcs"></div>
       </div>
-      <label class="campo linha" style="gap:8px;align-items:center">
+      <label class="campo linha" style="gap:var(--sp-2);align-items:center">
         <input type="checkbox" id="ms-mestre" ${d.mestreOnly ? 'checked' : ''}>
         <span>${icon('lock')} Só o mestre vê (mestreOnly)</span></label>
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="ms-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="ms-salvar">Salvar</button></span>
@@ -14679,7 +14692,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const pintarObjs = () => {
         const box = dr.querySelector('#ms-objetivos');
         box.innerHTML = d.objetivos.map((o, i) => `
-          <div class="linha" style="gap:6px;margin-bottom:6px;align-items:center">
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2);align-items:center">
             <input type="checkbox" data-obj-feito="${i}" ${o.feito ? 'checked' : ''} aria-label="Objetivo concluído">
             <input type="text" data-obj-texto="${i}" value="${esc(o.texto || '')}" placeholder="Descreva o objetivo" aria-label="Descrição do objetivo" style="flex:1">
             <button class="btn btn-sm btn-ghost" data-obj-rm="${i}" aria-label="Remover objetivo">${icon('close')}</button>
@@ -14691,7 +14704,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const pintarPistas = () => {
         const box = dr.querySelector('#ms-pistas');
         box.innerHTML = d.pistas.map((p, i) => `
-          <div class="linha" style="gap:6px;margin-bottom:6px">
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
             <input type="text" data-pista="${i}" value="${esc(p || '')}" placeholder="Uma pista encontrável" aria-label="Descrição da pista" style="flex:1">
             <button class="btn btn-sm btn-ghost" data-pista-rm="${i}" aria-label="Remover pista">${icon('close')}</button>
           </div>`).join('') || '<p class="ajuda-inline">Nenhuma pista ainda.</p>';
@@ -14774,7 +14787,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         .sort((a, b) => String(b.quando || '').localeCompare(String(a.quando || '')));
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:12px">
+        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
           <h2>${icon('diary')} Diário da campanha <span class="badge">${entradas.length}</span></h2>
           <span class="linha">
             ${mestre ? `<button class="btn" id="di-recap">${icon('note')} Recap da sessão</button>` : ''}
@@ -14783,10 +14796,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           </span>
         </div>
         ${entradas.length ? entradas.map((e) => `
-          <div class="card" style="margin-bottom:10px">
+          <div class="card" style="margin-bottom:var(--sp-3)">
             <div class="card-titulo">
               <h3>${esc(e.titulo || '(sem título)')} ${e.mestreOnly ? `<span class="badge">${icon('lock')} mestre</span>` : ''}</h3>
-              <span class="linha" style="gap:6px">
+              <span class="linha" style="gap:var(--sp-2)">
                 <span class="badge">Sessão ${e.sessao != null ? e.sessao : '—'}</span>
                 ${mestre ? `<button class="btn btn-sm" data-di-ed="${esc(e.id)}">${icon('pencil', { label: 'Editar' })}</button>
                   <button class="btn btn-sm btn-ghost" data-di-rm="${esc(e.id)}" aria-label="Apagar entrada">${icon('trash')}</button>` : ''}
@@ -14845,10 +14858,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <p class="ajuda-inline">A IA transforma suas anotações rápidas num registro coeso, escrito no campo Texto abaixo (você edita depois).</p>
       </div>` : ''}
       <div class="campo-ia">${campo('Texto', `<textarea id="di-texto" rows="8" placeholder="O que aconteceu, decisões do grupo, NPCs marcantes...">${esc(d.texto)}</textarea>`)}</div>
-      ${mestre ? `<label class="campo linha" style="gap:8px;align-items:center">
+      ${mestre ? `<label class="campo linha" style="gap:var(--sp-2);align-items:center">
         <input type="checkbox" id="di-mestre" ${d.mestreOnly ? 'checked' : ''}>
         <span>${icon('lock')} Só o mestre vê (mestreOnly)</span></label>` : ''}
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="di-salvar">Salvar</button>
       </div>`, (dr) => {
@@ -14905,8 +14918,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           <button class="btn btn-sm" id="re-rand-governo" title="Randomizar governo" aria-label="Randomizar governo">🎲</button></div>`)}
       </div>
       ${campo('Capital', `<select id="re-capital">${opcoesSelect(c.assentamentos, d.capitalId, '— nenhuma —')}</select>`, tip('Assentamento-sede do poder. Cadastre assentamentos no bloco abaixo do hub.'))}
-      ${campo('Facções vinculadas', `<div class="linha" style="flex-wrap:wrap;gap:4px">${(c.faccoes || []).map((f) => `
-        <label class="linha" style="gap:4px"><input type="checkbox" data-re-faccao="${f.id}" ${d.faccoes.includes(f.id) ? 'checked' : ''}> ${esc(f.nome || '(sem nome)')}</label>`).join('') || '<span class="ajuda-inline">Nenhuma facção cadastrada ainda.</span>'}</div>`)}
+      ${campo('Facções vinculadas', `<div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)">${(c.faccoes || []).map((f) => `
+        <label class="linha" style="gap:var(--sp-1)"><input type="checkbox" data-re-faccao="${f.id}" ${d.faccoes.includes(f.id) ? 'checked' : ''}> ${esc(f.nome || '(sem nome)')}</label>`).join('') || '<span class="ajuda-inline">Nenhuma facção cadastrada ainda.</span>'}</div>`)}
       <div class="grid-2">
         ${campo('População', `<input type="text" id="re-pop" value="${esc(d.populacao)}" placeholder="~120 mil almas">`)}
         ${campo('Riqueza', `<select id="re-riqueza">${['miserável', 'pobre', 'média', 'próspera', 'opulenta'].map((r) => `<option${d.riqueza === r ? ' selected' : ''}>${r}</option>`).join('')}</select>`)}
@@ -14915,7 +14928,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ${campo('Tensões', `<div class="linha" style="align-items:flex-start"><textarea id="re-tensoes" rows="3" style="flex:1" placeholder="O que ferve sob a superfície?">${esc(d.tensoes)}</textarea>
         <button class="btn btn-sm" id="re-rand-tensao" title="Sortear uma tensão" aria-label="Sortear uma tensão">🎲</button></div>`)}
       ${campo('Notas do mestre', `<textarea id="re-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="re-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="re-salvar">Salvar reino</button></span>
@@ -14976,10 +14989,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${capital ? `<p style="margin:4px 0"><b>Capital:</b> <button class="btn btn-ghost btn-sm" data-fx-assent="${capital.id}">${esc(capital.nome || '(sem nome)')}</button></p>` : ''}
         ${fichaLinha('População', r.populacao)}${fichaLinha('Riqueza', r.riqueza)}${fichaLinha('Exército', r.exercito)}
         ${faccoes.length ? `<p style="margin:4px 0"><b>Facções:</b> ${faccoes.map((f) => `<button class="btn btn-ghost btn-sm" data-fx-faccao="${f.id}">${esc(f.nome || '(sem nome)')}</button>`).join(' ')}</p>` : ''}
-        ${r.tensoes ? `<h3 style="margin-top:10px">Tensões</h3><p style="white-space:pre-wrap">${esc(r.tensoes)}</p>` : ''}
-        ${r.notas ? `<h3 style="margin-top:10px">Notas do mestre</h3><p style="white-space:pre-wrap">${esc(r.notas)}</p>` : ''}
+        ${r.tensoes ? `<h3 style="margin-top:var(--sp-3)">Tensões</h3><p style="white-space:pre-wrap">${esc(r.tensoes)}</p>` : ''}
+        ${r.notas ? `<h3 style="margin-top:var(--sp-3)">Notas do mestre</h3><p style="white-space:pre-wrap">${esc(r.notas)}</p>` : ''}
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Fechar</button>
         <button class="btn btn-primary" id="fx-editar">${icon('pencil')} Editar</button>
       </div>`, (dr) => {
@@ -15000,9 +15013,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${f.poder ? `<p style="margin:4px 0"><b>Poder:</b> influência ${f.poder.influencia}/100 · recursos ${esc(f.poder.recursos || '')} · alcance ${esc(f.poder.alcance || '')}</p>` : ''}
         ${membros.length ? `<p style="margin:4px 0"><b>Membros:</b> ${membros.map((n) => `<button class="btn btn-ghost btn-sm" data-fx-npc="${n.id}">${esc(n.nome || '(sem nome)')}</button>`).join(' ')}</p>` : ''}
         ${reinos.length ? `<p style="margin:4px 0"><b>Presente em:</b> ${reinos.map((r) => `<button class="btn btn-ghost btn-sm" data-fx-reino="${r.id}">${esc(r.nome || '(sem nome)')}</button>`).join(' ')}</p>` : ''}
-        ${f.notas ? `<p style="white-space:pre-wrap;margin-top:8px">${esc(f.notas)}</p>` : ''}
+        ${f.notas ? `<p style="white-space:pre-wrap;margin-top:var(--sp-2)">${esc(f.notas)}</p>` : ''}
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Fechar</button>
         <button class="btn btn-primary" id="fx-editar">${icon('pencil')} Editar</button>
       </div>`, (dr) => {
@@ -15021,9 +15034,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${fichaLinha('Papel', n.papel)}${fichaLinha('Voz / maneirismo', n.notasVoz)}${fichaLinha('Segredos', n.segredos)}
         ${n.statBlock ? `<p style="margin:4px 0"><b>Stat block:</b> CA ${n.statBlock.ca} · PV ${n.statBlock.pv} · ${esc(n.statBlock.deslocamento || '')} · ${esc(n.statBlock.ataque || '')}</p>` : ''}
         ${fac ? `<p style="margin:4px 0"><b>Facção:</b> <button class="btn btn-ghost btn-sm" data-fx-faccao="${fac.id}">${esc(fac.nome || '(sem nome)')}</button></p>` : ''}
-        ${n.notas ? `<p style="white-space:pre-wrap;margin-top:8px">${esc(n.notas)}</p>` : ''}
+        ${n.notas ? `<p style="white-space:pre-wrap;margin-top:var(--sp-2)">${esc(n.notas)}</p>` : ''}
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Fechar</button>
         <button class="btn btn-primary" id="fx-editar">${icon('pencil')} Editar</button>
       </div>`, (dr) => {
@@ -15073,7 +15086,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             ${bloco('☀️ Divindades', deidades, 'mundo-nova-deidade', 'data-mn-deidade')}
             ${bloco('🏘️ Assentamentos', assentamentos, 'mundo-novo-assentamento', 'data-mn-assent')}
           </div>
-          ${bloco(icon('mask') + ' NPCs', npcs, 'mundo-novo-npc', 'data-mn-npc', `<p class="ajuda-inline" style="margin-top:6px">A lista completa com busca vive na aba NPCs.</p>`)}
+          ${bloco(icon('mask') + ' NPCs', npcs, 'mundo-novo-npc', 'data-mn-npc', `<p class="ajuda-inline" style="margin-top:var(--sp-2)">A lista completa com busca vive na aba NPCs.</p>`)}
         </div>`;
       const bb = (sel, fn) => { const b = el.querySelector(sel); if (b) b.onclick = fn; };
       bb('#mundo-mapas', () => App.navegar('mapas'));
@@ -15561,10 +15574,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <div class="linha">
           ${campo('Largura', '<input type="number" id="nm-w" value="30" min="10" max="60" style="width:80px">')}
           ${campo('Altura', '<input type="number" id="nm-h" value="30" min="10" max="60" style="width:80px">')}
-          ${campo('Seed', `<div class="linha" style="gap:4px"><input type="number" id="nm-seed" value="${seedIni}" style="width:110px"><button class="btn btn-sm" id="nm-sorteia" title="Sortear seed">${icon('d20',{label:'Sortear seed'})}</button></div>`, 'Mesma seed = mesmo mapa, sempre.')}
+          ${campo('Seed', `<div class="linha" style="gap:var(--sp-1)"><input type="number" id="nm-seed" value="${seedIni}" style="width:110px"><button class="btn btn-sm" id="nm-sorteia" title="Sortear seed">${icon('d20',{label:'Sortear seed'})}</button></div>`, 'Mesma seed = mesmo mapa, sempre.')}
         </div>
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharModal()">Cancelar</button>
         <button class="btn btn-primary" id="nm-ok">Criar mapa</button>
       </div>`, (m) => {
@@ -15612,9 +15625,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ${campo('Rótulo (1–2 letras)', '<input id="tk-rotulo" maxlength="2" style="width:70px">')}
         ${campo('Cor', `<input type="color" id="tk-cor" value="${ed ? esc(existente.cor || '#b0413e') : '#b0413e'}">`)}
       </div>
-      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3)">
         ${ed ? `<button class="btn btn-danger btn-sm" id="tk-del">${icon('trash')} Remover</button>` : '<span></span>'}
-        <span class="linha" style="gap:8px">
+        <span class="linha" style="gap:var(--sp-2)">
           <button class="btn" onclick="App.fecharModal()">Cancelar</button>
           <button class="btn btn-primary" id="tk-ok">${ed ? 'Salvar' : 'Adicionar'}</button>
         </span>
@@ -15691,8 +15704,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       return `
       <div class="card">
         <div style="max-width:170px;margin:0 auto;padding:24px 8px;text-align:center;border:1px dashed var(--border);color:var(--ink-faint);font-size:.82rem">${icon('world')}<br>Mapa político<br>(recurso descontinuado)</div>
-        <h3 style="margin-top:8px">${esc(m.nome)}</h3>
-        ${mestre ? `<div class="linha" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')} Apagar</button></div>` : ''}
+        <h3 style="margin-top:var(--sp-2)">${esc(m.nome)}</h3>
+        ${mestre ? `<div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-2)"><button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')} Apagar</button></div>` : ''}
       </div>`;
     }
     const wm = m.grid.largura, hm = m.grid.altura;
@@ -15701,16 +15714,16 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return `
       <div class="card">
         <div style="max-width:170px;margin:0 auto;border:1px solid var(--border);border-radius:4px;overflow:hidden;line-height:0">${prev}</div>
-        <h3 style="margin-top:8px">${esc(m.nome)}</h3>
-        <div class="linha" style="gap:4px;flex-wrap:wrap;margin:4px 0">
+        <h3 style="margin-top:var(--sp-2)">${esc(m.nome)}</h3>
+        <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap;margin:4px 0">
           <span class="badge">${esc((BIOMAS[m.bioma] || {}).nome || m.bioma)}</span><span class="badge">${wm}×${hm}</span>
           ${m.reveladoParaJogador ? '<span class="badge badge-acento">revelado</span>' : ''}
         </div>
-        <div class="linha" style="gap:6px;flex-wrap:wrap">
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
           <button class="btn btn-sm btn-primary" data-abrir="${esc(m.id)}">${mestre ? 'Abrir editor' : 'Ver mapa'}</button>
           ${mestre ? `<button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')}</button>` : ''}
         </div>
-        ${mestre ? `<label class="linha" style="gap:6px;font-size:.82rem;margin-top:6px"><input type="checkbox" data-rev="${esc(m.id)}" ${m.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>` : ''}
+        ${mestre ? `<label class="linha" style="gap:var(--sp-2);font-size:.82rem;margin-top:var(--sp-2)"><input type="checkbox" data-rev="${esc(m.id)}" ${m.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>` : ''}
       </div>`;
   }
 
@@ -15719,7 +15732,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const c = App.state.campanha;
     const mapas = c.mapas || [];
     el.innerHTML = `
-      <div class="card-titulo" style="margin-bottom:12px"><h2>${icon('compass')} Mapas</h2>
+      <div class="card-titulo" style="margin-bottom:var(--sp-3)"><h2>${icon('compass')} Mapas</h2>
         <button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></div>
       ${mapas.length
         ? `<div class="grid-3">${mapas.map((m) => cardMapa(m, true)).join('')}</div>`
@@ -15760,15 +15773,15 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
     el.innerHTML = `
       <div class="mapa-editor">
-      <div class="linha mapa-topo" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-        <div class="linha" style="gap:8px;flex-wrap:wrap">
+      <div class="linha mapa-topo" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2)">
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
           <button class="btn btn-sm" id="mp-voltar">← Mapas</button>
           <input id="mp-nome" value="${esc(mapa.nome)}" maxlength="60" style="font-weight:bold;min-width:150px" aria-label="Nome do mapa">
           <span class="badge">${esc(bio.nome)} · ${w}×${h} · seed ${esc(String(mapa.seed))}</span>
         </div>
-        <div class="linha" style="gap:10px;flex-wrap:wrap">
-          <label class="linha" style="gap:6px;font-size:.85rem"><input type="checkbox" id="mp-revelado" ${mapa.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>
-          <span class="linha" style="gap:4px;font-size:.85rem" role="group" aria-label="Zoom">Zoom
+        <div class="linha" style="gap:var(--sp-3);flex-wrap:wrap">
+          <label class="linha" style="gap:var(--sp-2);font-size:.85rem"><input type="checkbox" id="mp-revelado" ${mapa.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>
+          <span class="linha" style="gap:var(--sp-1);font-size:.85rem" role="group" aria-label="Zoom">Zoom
             <button class="btn btn-sm btn-ghost" id="mp-zoom-menos" title="Diminuir zoom (Ctrl+scroll)" aria-label="Diminuir zoom">−</button>
             <b id="mp-zoom-val" style="min-width:44px;text-align:center">${EDITOR.zoom}%</b>
             <button class="btn btn-sm btn-ghost" id="mp-zoom-mais" title="Aumentar zoom (Ctrl+scroll)" aria-label="Aumentar zoom">+</button>
@@ -15962,7 +15975,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       App.modal(`
         <div class="modal-titulo"><h2>${icon('save')} Exportar mapa</h2></div>
         <p>Aplicar o fog de guerra (visão do jogador)? Sem fog, o mapa sai completo — visão do mestre.</p>
-        <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:12px">
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)">
           <button class="btn" id="exp-sem-fog">Sem fog (mestre)</button>
           <button class="btn btn-primary" id="exp-com-fog">${icon('fog')} Com fog (jogador)</button>
         </div>`, (m) => {
@@ -16202,14 +16215,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         return;
       }
       el.innerHTML = `
-        <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
           <div class="linha"><button class="btn btn-sm" id="mp-voltar-j">← Mapas</button><h2 style="margin:0">${esc(m.nome)}</h2></div>
-          <label class="linha" style="gap:4px;font-size:.85rem">Zoom
+          <label class="linha" style="gap:var(--sp-1);font-size:.85rem">Zoom
             <select id="mp-zoom-j">${[50, 75, 100, 150].map((z) => `<option value="${z}" ${EDITOR.zoom === z ? 'selected' : ''}>${z}%</option>`).join('')}</select>
           </label>
         </div>
         <div class="mapa-canvas-wrap"><div style="display:inline-block;line-height:0">${renderSvg(m, { celula: CS, papel: 'jogador' })}</div></div>
-        <p class="ajuda-inline" style="margin-top:6px">Áreas escuras ainda não foram exploradas.</p>`;
+        <p class="ajuda-inline" style="margin-top:var(--sp-2)">Áreas escuras ainda não foram exploradas.</p>`;
       const svg = el.querySelector('svg');
       function zoomJ() {
         svg.setAttribute('width', Math.round(m.grid.largura * CS * EDITOR.zoom / 100));
@@ -16224,7 +16237,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       el.innerHTML = estadoVazio(icon('compass'), 'Nenhum mapa revelado', 'Quando o mestre revelar um mapa para o grupo, ele aparecerá aqui.');
       return;
     }
-    el.innerHTML = `<h2 style="margin-bottom:12px">${icon('compass')} Mapas da campanha</h2><div class="grid-3">${visiveis.map((m) => cardMapa(m, false)).join('')}</div>`;
+    el.innerHTML = `<h2 style="margin-bottom:var(--sp-3)">${icon('compass')} Mapas da campanha</h2><div class="grid-3">${visiveis.map((m) => cardMapa(m, false)).join('')}</div>`;
     el.querySelectorAll('[data-abrir]').forEach((b) => {
       b.onclick = () => App.navegar('mapas', { abrir: b.dataset.abrir });
     });
@@ -16643,8 +16656,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     });
 
     el.innerHTML = `
-      <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-        <div class="linha" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
           <select id="rot-sel" aria-label="Roteiro" style="min-width:150px;font-weight:bold">
             ${(c.roteiros).map((r) => `<option value="${r.id}" ${r.id === rot.id ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}
           </select>
@@ -16652,8 +16665,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           <button class="btn btn-sm btn-ghost" id="rot-renomear">Renomear</button>
           <span class="badge">${(rot.nodos || []).length} nós · ${(rot.arestas || []).length} arestas</span>
         </div>
-        <div class="linha" style="gap:6px;flex-wrap:wrap;align-items:center">
-          <span class="linha" style="gap:4px;font-size:.85rem" role="group" aria-label="Zoom">Zoom
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
+          <span class="linha" style="gap:var(--sp-1);font-size:.85rem" role="group" aria-label="Zoom">Zoom
             <button class="btn btn-sm btn-ghost" id="rot-zoom-menos">−</button>
             <b id="rot-zoom-val" style="min-width:44px;text-align:center">${EDITOR.zoom}%</b>
             <button class="btn btn-sm btn-ghost" id="rot-zoom-mais">+</button>
@@ -16666,7 +16679,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       <div class="mapa-wrap">
         <div class="mapa-toolbar">
           ${Object.keys(libGrupos).map((cat) => `<div class="grupo"><h4>${esc(CAT_ROTULO[cat] || cat)}</h4>
-            <div class="coluna" style="gap:5px">${libGrupos[cat].map(([k, d]) =>
+            <div class="coluna" style="gap:var(--sp-1)">${libGrupos[cat].map(([k, d]) =>
               `<button class="no-lib-item" data-add="${k}" title="Adicionar ${esc(d.rotulo)}"><span class="sw cat-${cat}"></span>${esc(d.rotulo)}</button>`).join('')}</div></div>`).join('')}
           <div class="grupo"><h4>Seleção</h4>
             <button class="btn btn-sm" id="rot-editar" ${EDITOR.sel ? '' : 'disabled'}>Editar</button>
@@ -16743,7 +16756,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     el.querySelector('#rot-renomear').onclick = () => {
       App.modal(`<div class="modal-titulo"><h2>Renomear roteiro</h2></div>
         <label class="campo"><span class="rotulo">Nome</span><input id="rot-rn" value="${esc(rot.nome)}" maxlength="60"></label>
-        <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="rot-rn-ok">Salvar</button></div>`, (m) => {
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="rot-rn-ok">Salvar</button></div>`, (m) => {
         m.querySelector('#rot-rn-ok').onclick = () => {
           const nome = m.querySelector('#rot-rn').value.trim() || 'Roteiro';
           App.commit('Renomear roteiro', (cc) => { const r = cc.roteiros.find((x) => x.id === rot.id); if (r) r.nome = nome; });
@@ -16943,7 +16956,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         return g.DND.ui.campo(cp.rotulo, `<input type="text" id="f-${cp.key}" value="${esc(val != null ? val : '')}">`);
       }).join('');
       App.drawer(def.rotulo, `${campoHtml}
-        <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="f-salvar">Salvar</button></div>`, (dr) => {
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="f-salvar">Salvar</button></div>`, (dr) => {
         dr.querySelector('#f-salvar').onclick = () => {
           const novo = {};
           def.campos.forEach((cp) => {
@@ -16979,9 +16992,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ? `<div class="campo"><span class="rotulo">Vínculo atual</span><div class="ref-lista">${E.refChip(no.ref.refTipo, no.ref.refId, c, { nome: no.ref.nomeSnapshot })}</div></div>`
         : '';
       App.drawer('Vincular entidade', `${vinculoAtual}<div id="e-form">${montar(tipoAtual)}</div>
-        <div class="linha" style="justify-content:space-between;gap:8px;margin-top:12px">
+        <div class="linha" style="justify-content:space-between;gap:var(--sp-2);margin-top:var(--sp-3)">
           <span>${no.ref ? `<button class="btn btn-sm" id="e-abrir">${icon('folder')} Abrir ${esc((E.def(no.ref.refTipo) || {}).rotulo || 'entidade')}</button>` : ''}</span>
-          <span class="linha" style="gap:8px"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="e-salvar">Vincular</button></span>
+          <span class="linha" style="gap:var(--sp-2)"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="e-salvar">Vincular</button></span>
         </div>`, (dr) => {
         const reMontar = (tipo) => { dr.querySelector('#e-form').innerHTML = montar(tipo); ligar(); };
         function ligar() {
@@ -17018,7 +17031,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     el.querySelector('#rot-md').onclick = () => {
       App.modal(`<div class="modal-titulo"><h2>Exportar História</h2></div>
         <p class="ajuda-inline">Percorre o grafo a partir do Início e gera um documento narrativo.</p>
-        <div class="coluna" style="gap:8px;margin-top:10px">
+        <div class="coluna" style="gap:var(--sp-2);margin-top:var(--sp-3)">
           <button class="btn btn-primary" id="rot-md-jog">Versão do jogador (.md)</button>
           <button class="btn" id="rot-md-mestre">Versão do mestre — com segredos (.md)</button>
           <button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button>
@@ -17300,7 +17313,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const listaHtml = !encontros.length
       ? estadoVazio(icon('sword'), 'Nenhum encontro salvo', 'Monte o primeiro no Encounter Builder ao lado.')
       : encontros.map((e) => `
-        <div class="linha" style="justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--borda,#0002)">
+        <div class="linha" style="justify-content:space-between;align-items:center;gap:var(--sp-2);padding:6px 0;border-bottom:1px solid var(--borda,#0002)">
           <span style="flex:1"><b>${esc(e.nome)}</b> <span class="badge">${e.combatentes.length} combatentes</span> <span class="badge">round ${e.round || 0}</span></span>
           <button class="btn btn-sm btn-primary" data-retomar="${esc(e.id)}">▶ Retomar</button>
           <button class="btn btn-sm btn-ghost btn-danger" data-apagar="${esc(e.id)}">${icon('trash',{label:'Apagar'})}</button>
@@ -17310,7 +17323,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       .concat((c.mapas || []).map((m) => `<option value="${esc(m.id)}" ${mapaNovo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`)).join('');
 
     el.innerHTML = `
-      <h1 style="margin-bottom:12px">${icon('sword')} Sessão</h1>
+      <h1 style="margin-bottom:var(--sp-3)">${icon('sword')} Sessão</h1>
       <div class="grid-2">
         <div class="card">
           <div class="card-titulo"><span>${icon('scholar')} Encontros salvos</span></div>
@@ -17321,9 +17334,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           ${campo('Nome do encontro', `<input type="text" id="eb-nome" value="${esc(nomeNovo)}" placeholder="Emboscada na ponte">`)}
           ${campo('Mapa (opcional)', `<select id="eb-mapa">${mapasOpts}</select>`)}
           ${campo('Buscar monstro', `<input type="search" id="eb-busca" value="${esc(buscaMonstro)}" placeholder="goblin, dragão...">`)}
-          <div id="eb-lista" style="max-height:260px;overflow:auto;margin-bottom:8px"></div>
+          <div id="eb-lista" style="max-height:260px;overflow:auto;margin-bottom:var(--sp-2)"></div>
           <div id="eb-resumo"></div>
-          <div class="linha" style="justify-content:flex-end;margin-top:8px">
+          <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-2)">
             <button class="btn btn-primary" id="eb-iniciar">▶ Iniciar encontro</button>
           </div>
         </div>
@@ -17386,7 +17399,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       : monstros.map((m) => {
         const qtd = selQtd[m.id] || 0;
         return `
-        <div class="linha" style="justify-content:space-between;align-items:center;gap:6px;padding:3px 0">
+        <div class="linha" style="justify-content:space-between;align-items:center;gap:var(--sp-2);padding:3px 0">
           <span style="flex:1">${esc(m.nome)} <span class="badge">CR ${esc(m.cr)}</span> <span class="badge">${m.xp} XP</span></span>
           <button class="btn btn-sm" data-menos="${esc(m.id)}" aria-label="menos ${esc(m.nome)}">−</button>
           <b style="min-width:1.4em;text-align:center;${qtd ? '' : 'opacity:.35'}">${qtd}</b>
@@ -17407,7 +17420,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const dif = classificarDificuldade(xpAjust, grupo.pcs ? grupo.limiares : null);
     const cor = COR_DIFICULDADE[dif] || '#666';
     resumo.innerHTML = !n ? '<p class="ajuda-inline">Escolha ao menos um monstro.</p>' : `
-      <div class="linha" style="flex-wrap:wrap;gap:6px;align-items:center">
+      <div class="linha" style="flex-wrap:wrap;gap:var(--sp-2);align-items:center">
         <span class="badge">${n} monstro${n > 1 ? 's' : ''}</span>
         <span class="badge">XP total: ${xpTotal.toLocaleString('pt-BR')}</span>
         <span class="badge">XP ajustado: ${xpAjust.toLocaleString('pt-BR')} (×${mult})</span>
@@ -17509,7 +17522,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         }).join('') + `<button type="button" class="badge ${cb.concentracao ? 'badge-acento' : ''}" data-conc="${esc(cb.id)}" style="cursor:pointer;${cb.concentracao ? '' : 'opacity:.35'}" title="Concentração" aria-pressed="${!!cb.concentracao}">✦ concentração</button>`;
         return `
         <div class="iniciativa-item ${idx === (e.turnoIdx || 0) ? 'ativo' : ''}" ${fora ? 'style="opacity:.55;filter:grayscale(.7)"' : ''}>
-          <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap">
+          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
             <input type="checkbox" data-sel="${esc(cb.id)}" title="Marcar para dano em área" aria-label="Marcar ${esc(cb.nome)} para dano em área">
             <input type="number" data-ini="${esc(cb.id)}" value="${cb.iniciativa == null ? '' : cb.iniciativa}" style="width:3.4em" aria-label="Iniciativa de ${esc(cb.nome)}" title="Iniciativa (editável)">
             <b style="flex:1">${esc(cb.nome)}</b>
@@ -17517,7 +17530,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             ${fora ? '<span class="badge">💤 0 PV</span>' : ''}
             <button class="btn btn-sm btn-ghost btn-danger" data-remover="${esc(cb.id)}" title="Remover do combate (morto)" aria-label="Remover ${esc(cb.nome)} do combate">💀</button>
           </div>
-          <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap">
+          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
             <span>PV</span>
             <input type="number" data-pv="${esc(cb.id)}" value="${cb.pv}" min="0" style="width:4.5em" aria-label="PV de ${esc(cb.nome)}">
             <span>/ ${cb.pvMax}</span>
@@ -17527,7 +17540,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <button class="btn btn-sm" data-dano="${esc(cb.id)}">− dano</button>
             <button class="btn btn-sm" data-cura="${esc(cb.id)}">+ cura</button>
           </div>
-          <div class="linha" style="flex-wrap:wrap;gap:4px">${condsHtml}</div>
+          <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)">${condsHtml}</div>
           <details ${cb.notas ? 'open' : ''}>
             <summary style="cursor:pointer;font-size:.85rem">${icon('note')} Notas</summary>
             <textarea data-notas="${esc(cb.id)}" rows="2" style="width:100%" placeholder="Ex.: abençoado até o fim do próximo turno">${esc(cb.notas || '')}</textarea>
@@ -17538,7 +17551,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const iniciativaHtml = `
       <div class="card">
         <div class="card-titulo"><span>${icon('bolt')} Iniciativa</span><button class="btn btn-sm" id="ses-iniciativa">${icon('d20')} Rolar iniciativa</button></div>
-        <div class="linha" style="gap:6px;align-items:center;flex-wrap:wrap;border:1px dashed var(--border);padding:6px;margin-bottom:8px">
+        <div class="linha" style="gap:var(--sp-2);align-items:center;flex-wrap:wrap;border:1px dashed var(--border);padding:6px;margin-bottom:var(--sp-2)">
           <span style="font-size:.85rem">Dano em área nos marcados</span>
           <input type="number" id="ses-area-val" value="1" min="1" style="width:4em" aria-label="Valor do dano em área">
           <button class="btn btn-sm btn-danger" id="ses-area-full">− cheio</button>
@@ -17558,14 +17571,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           const danoExpr = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
           const btnDano = danoExpr ? `<button class="btn btn-sm" data-danoacao="${i}">💥 ${esc(danoExpr[0])}${a.tipoDano ? ' ' + esc(a.tipoDano) : ''}</button>` : '';
           if (a.tipo === 'ataque') {
-            return `<div class="linha-stat" style="align-items:center;gap:6px;flex-wrap:wrap">
+            return `<div class="linha-stat" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
               <b>${esc(a.nome)}</b>
               <button class="btn btn-sm btn-primary" data-atq="${i}">${icon('d20')} ${esc(g.DND.calc.fmtMod(a.bonus || 0))} ataque</button>
               ${btnDano}
               <span class="subtipo">${esc(a.alcance || '')}</span>
             </div>`;
           }
-          return `<div class="linha-stat" style="flex-wrap:wrap;gap:6px">
+          return `<div class="linha-stat" style="flex-wrap:wrap;gap:var(--sp-2)">
             <b>${esc(a.nome)}</b>
             ${a.recarga ? `<span class="badge">recarga ${esc(a.recarga)}</span>` : ''}
             ${a.salvaguarda ? `<span class="badge badge-acento">salva: ${esc(a.salvaguarda)}</span>` : ''}
@@ -17574,7 +17587,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           </div>`;
         }).join('');
         const lendariasHtml = (m.acoesLendarias || []).length ? `
-          <p style="margin-top:8px"><b>Ações lendárias</b></p>
+          <p style="margin-top:var(--sp-2)"><b>Ações lendárias</b></p>
           ${m.acoesLendarias.map((a) => `<div class="linha-stat"><b>${esc(a.nome)}</b>${a.custo ? ` <span class="badge">custo ${esc(a.custo)}</span>` : ''} <span style="font-size:.85rem">${esc(a.resumo || '')}</span></div>`).join('')}` : '';
         painelHtml = `
           <div class="card statblock">
@@ -17603,9 +17616,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       </div>`;
 
     el.innerHTML = `
-      <div class="linha" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div class="linha" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
         <h1 style="margin:0">${icon('sword')} ${esc(e.nome)}</h1>
-        <div class="linha" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
           <span class="badge badge-acento">Round ${e.round || 1}</span>
           <button class="btn btn-primary" id="ses-proximo">Próximo turno ➡</button>
           <button class="btn" id="ses-pausar">⏸ Pausar</button>
@@ -17615,7 +17628,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       <div class="sessao-grid">
         <div class="sessao-mapa">${mapaHtml}</div>
         <div>${iniciativaHtml}</div>
-        <div class="coluna" style="gap:12px">${painelHtml}${logHtml}</div>
+        <div class="coluna" style="gap:var(--sp-3)">${painelHtml}${logHtml}</div>
       </div>`;
 
     // ---- Handlers
@@ -17809,7 +17822,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <div class="modal-titulo"><h2>🏁 Encontro encerrado</h2></div>
         <p><b>${esc(e.nome)}</b> — ${rounds} round${rounds > 1 ? 's' : ''}, ${derrotados}/${monstros.length} monstros derrotados.</p>
         <p>Somar XP? <b>${xpTotal.toLocaleString('pt-BR')} XP</b> ÷ ${nPcs} PC${nPcs > 1 ? 's' : ''} = <b>${porPc.toLocaleString('pt-BR')} XP por PC</b>.</p>
-        <div class="linha" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);flex-wrap:wrap">
           <button class="btn" id="enc-so-diario">${icon('diary')} Só registrar no diário</button>
           <button class="btn btn-primary" id="enc-xp">${icon('sparkle')} Somar XP e registrar</button>
         </div>`, (mEl) => {
@@ -17876,7 +17889,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       return { ev, d };
     }).filter((x) => x.d <= 7).sort((a, b) => a.d - b.d);
     if (!prox.length) return '';
-    return `<div class="card nao-imprimir" style="border-left:4px solid var(--accent);margin-bottom:12px">
+    return `<div class="card nao-imprimir" style="border-left:4px solid var(--accent);margin-bottom:var(--sp-3)">
       <b>${icon('calendar')} Eventos próximos</b> ${prox.map((p) => `<span class="badge badge-acento">${esc(p.ev.titulo)} — ${p.d === 0 ? 'hoje' : 'em ' + p.d + ' dia(s)'}</span>`).join(' ')}
     </div>`;
   }
@@ -18012,7 +18025,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ultimoLoot = { faixa: faixa, moedasTxt: moedasTxt, itens: itens.slice() };
         return {
           html: `<p><b>Moedas (CR ${esc(faixa)}):</b> ${esc(moedasTxt)}</p><ul>${itens.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
-            <button class="btn btn-sm" data-salvar-tesouro style="margin-top:6px">${icon('coin')} Enviar ao tesouro da campanha</button>`,
+            <button class="btn btn-sm" data-salvar-tesouro style="margin-top:var(--sp-2)">${icon('coin')} Enviar ao tesouro da campanha</button>`,
           texto: 'Loot (CR ' + faixa + ') — Moedas: ' + moedasTxt + '. Itens: ' + itens.join('; ') + '.',
         };
       },
@@ -18050,7 +18063,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         ultimoNpc = { nome, traco, mania, objetivo, segredo };
         return {
           html: `
-            <div class="linha" style="gap:10px;align-items:flex-start">
+            <div class="linha" style="gap:var(--sp-3);align-items:flex-start">
               <div>${g.DND.avatar.iniciais(nome, 96)}</div>
               <div style="flex:1">
                 <p><b>${esc(nome)}</b> <span class="badge">${esc(cultura)}</span></p>
@@ -18187,7 +18200,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
               <th>Nome</th><th>Tipo</th><th>Alinhamento</th><th>Domínios</th><th>Símbolo</th><th>Relações</th>
             </tr></thead><tbody>${linhas}</tbody></table>
           </div>
-          <button class="btn btn-sm" data-salvar-panteon style="margin-top:8px">${icon('save')} Salvar no panteão da campanha</button>`;
+          <button class="btn btn-sm" data-salvar-panteon style="margin-top:var(--sp-2)">${icon('save')} Salvar no panteão da campanha</button>`;
         const texto = 'Panteão (' + cultura + ', ' + deuses.length + ' divindades):\n'
           + deuses.map((d) => '- ' + d.nome + ' [' + d.tipo + ', ' + d.alinhamento + ']. Domínios: '
             + d.dominios.join(', ') + '. Símbolo: ' + d.simbolo + '.'
@@ -18223,7 +18236,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <div class="card" data-card="${id}">
           <div class="card-titulo"><span>${gd.icone} ${esc(gd.titulo)}</span></div>
           ${gd.controles ? gd.controles() : ''}
-          <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">
+          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:6px 0">
             <button class="btn btn-primary btn-sm" data-gerar="${id}">${icon('d20')} Gerar</button>
             <input type="text" data-seed="${id}" placeholder="seed (opcional)" value="${esc(seeds[id] || '')}" style="width:9em" title="Com uma seed, o resultado é sempre o mesmo (reproduzível)">
             <button class="btn btn-sm" data-diario="${id}">${icon('diary')} → Diário</button>
@@ -18235,8 +18248,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const cal = (c.meta && c.meta.calendario) || { dia: 1, mes: 1, ano: 1490, notas: '' };
 
       el.innerHTML = `<div id="ferr-raiz">
-        <h1 style="margin-bottom:4px">🧰 Ferramentas do mestre</h1>
-        <p class="ajuda-inline" style="margin-bottom:12px">Geradores com PRNG semeável ${tip('Deixe a seed vazia para resultados ao vivo. Preencha uma seed (número ou palavra) para reproduzir o mesmo resultado depois.')} — e o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p>
+        <h1 style="margin-bottom:var(--sp-1)">🧰 Ferramentas do mestre</h1>
+        <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Geradores com PRNG semeável ${tip('Deixe a seed vazia para resultados ao vivo. Preencha uma seed (número ou palavra) para reproduzir o mesmo resultado depois.')} — e o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p>
         <div class="grid-3">
           ${cardGerador('loot')}
           ${cardGerador('nomes')}
@@ -18252,7 +18265,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             ${campo('Nº de PCs', '<input type="number" data-ctl="npcs" value="4" min="1" max="10">')}
             ${campo('Nível do grupo', '<input type="number" data-ctl="nivel" value="3" min="1" max="20">')}
             ${campo('CRs dos monstros', '<input type="text" data-ctl="crs" placeholder="2, 1/4, 1/4">', 'Separe por vírgula. Frações como 1/8, 1/4, 1/2 valem.')}
-            <div class="linha" style="align-items:center;gap:6px;margin:6px 0">
+            <div class="linha" style="align-items:center;gap:var(--sp-2);margin:6px 0">
               <button class="btn btn-primary btn-sm" data-calcxp>🧮 Calcular</button>
               <button class="btn btn-sm" data-diario="calcxp">${icon('diary')} → Diário</button>
             </div>
@@ -18262,7 +18275,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           <div class="card" data-card="rolador">
             <div class="card-titulo"><span>${icon('d20')} Rolador universal</span></div>
             ${campo('Expressão', '<input type="text" data-ctl="expr" placeholder="2d6+3, 4d6dl, 1d20...">')}
-            <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">
+            <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:6px 0">
               <button class="btn btn-primary btn-sm" data-rolar>${icon('d20')} Rolar</button>
               <input type="text" data-seed="rolador" placeholder="seed (opcional)" value="${esc(seeds.rolador || '')}" style="width:9em">
               <button class="btn btn-sm" data-diario="rolador">${icon('diary')} → Diário</button>
@@ -18275,7 +18288,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             ${campo('Valor', '<input type="number" data-ctl="valor" value="100" step="any">')}
             ${campo('De', `<select data-ctl="de">${opcoes(Object.keys(NOME_MOEDA), NOME_MOEDA)}</select>`)}
             ${campo('Para', `<select data-ctl="para">${opcoes(Object.keys(NOME_MOEDA), NOME_MOEDA)}</select>`)}
-            <div class="linha" style="align-items:center;gap:6px;margin:6px 0">
+            <div class="linha" style="align-items:center;gap:var(--sp-2);margin:6px 0">
               <button class="btn btn-primary btn-sm" data-converter>↔ Converter</button>
             </div>
             <div data-resultado="moedas">${resultados.moedas ? resultados.moedas.html : '<p class="ajuda-inline">1 po = 10 pp = 100 pc · 1 pe = 5 pp · 1 pl = 10 po.</p>'}</div>
@@ -18285,7 +18298,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <div class="card-titulo"><span>📅 Calendário de campanha</span></div>
             <p style="font-size:1.15rem;margin:4px 0"><b>Dia ${cal.dia || 1} do mês ${cal.mes || 1}, ano ${cal.ano || 1}</b></p>
             <p class="ajuda-inline">Meses de 30 dias, 12 meses por ano.</p>
-            <div class="linha" style="gap:6px;margin:6px 0">
+            <div class="linha" style="gap:var(--sp-2);margin:6px 0">
               <button class="btn btn-sm" data-cal="1">☀️ +1 dia</button>
               <button class="btn btn-sm" data-cal="7">${icon('calendar')} +1 semana</button>
             </div>
@@ -18785,9 +18798,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           ${g.DND.ui.campo('Tom', `<select id="av-tom">${TONS.map((t) => `<option value="${t.id}" ${opts.tom === t.id ? 'selected' : ''}>${esc(t.rotulo)}</option>`).join('')}</select>`)}
           ${g.DND.ui.campo('Tamanho', `<select id="av-tam"><option value="enxuta" ${opts.tamanho === 'enxuta' ? 'selected' : ''}>Enxuta (2 locais · 3 NPCs · 1 missão)</option><option value="media" ${opts.tamanho === 'media' ? 'selected' : ''}>Média (3 · 5 · 2 + facção)</option><option value="completa" ${opts.tamanho === 'completa' ? 'selected' : ''}>Completa (4 · 7 · 3 + facção)</option></select>`)}
         </div>
-        <label class="linha" style="gap:8px;margin:6px 0"><input type="checkbox" id="av-ia" ${opts.usarIA ? 'checked' : ''} ${iaOk ? '' : 'disabled'}> Usar IA ${iaOk ? '' : '<span class="ajuda-inline">— configure a IA no menu, ou gere sem IA (tabelas).</span>'}</label>
+        <label class="linha" style="gap:var(--sp-2);margin:6px 0"><input type="checkbox" id="av-ia" ${opts.usarIA ? 'checked' : ''} ${iaOk ? '' : 'disabled'}> Usar IA ${iaOk ? '' : '<span class="ajuda-inline">— configure a IA no menu, ou gere sem IA (tabelas).</span>'}</label>
         <div id="av-prog" class="ajuda-inline" style="min-height:1.2em"></div>
-        <div class="linha" style="justify-content:space-between;margin-top:12px">
+        <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
           <span>${rascunho ? '<button class="btn" id="av-continuar">Continuar rascunho →</button>' : ''}</span>
           <button class="btn btn-primary" id="av-gerar">${icon('d20')} Gerar</button>
         </div>`;
@@ -18832,47 +18845,47 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     function pintarPreview(App2, corpo) {
       const d = rascunho;
       corpo.innerHTML = `
-        <div class="card" style="margin-bottom:8px">
+        <div class="card" style="margin-bottom:var(--sp-2)">
           ${g.DND.ui.campo('Título', `<input type="text" id="av-titulo" value="${esc(d.titulo)}">`)}
           ${g.DND.ui.campo('Premissa', `<textarea id="av-premissa" rows="2">${esc(d.premissa)}</textarea>`)}
         </div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('pin')} Locais (${d.locais.length})</h3><span><button class="btn btn-sm" data-av-add="local">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="locais">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-locais"></div></div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('flag')} Facção</h3><span>${d.faccao ? '' : '<button class="btn btn-sm" data-av-add="faccao">' + icon('plus') + ' Adicionar</button>'}${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="faccao">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-faccao"></div></div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('mask')} NPCs (${d.npcs.length})</h3><span><button class="btn btn-sm" data-av-add="npc">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="npcs">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-npcs"></div></div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('target')} Missões (${d.missoes.length})</h3><span><button class="btn btn-sm" data-av-add="missao">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="missoes">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-missoes"></div></div>
-        <div class="linha" style="justify-content:space-between;margin-top:6px">
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('pin')} Locais (${d.locais.length})</h3><span><button class="btn btn-sm" data-av-add="local">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="locais">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-locais"></div></div>
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('flag')} Facção</h3><span>${d.faccao ? '' : '<button class="btn btn-sm" data-av-add="faccao">' + icon('plus') + ' Adicionar</button>'}${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="faccao">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-faccao"></div></div>
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('mask')} NPCs (${d.npcs.length})</h3><span><button class="btn btn-sm" data-av-add="npc">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="npcs">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-npcs"></div></div>
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('target')} Missões (${d.missoes.length})</h3><span><button class="btn btn-sm" data-av-add="missao">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="missoes">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-missoes"></div></div>
+        <div class="linha" style="justify-content:space-between;margin-top:var(--sp-2)">
           <button class="btn btn-ghost" id="av-voltar">← Config</button>
-          <span class="linha" style="gap:8px"><button class="btn btn-danger btn-sm" id="av-descartar">${icon('trash')} Descartar</button>
+          <span class="linha" style="gap:var(--sp-2)"><button class="btn btn-danger btn-sm" id="av-descartar">${icon('trash')} Descartar</button>
           <button class="btn btn-primary" id="av-inserir">${icon('save')} Inserir na campanha</button></span>
         </div>`;
       // Premissa/título
       corpo.querySelector('#av-titulo').oninput = (e) => { d.titulo = e.target.value; };
       corpo.querySelector('#av-premissa').oninput = (e) => { d.premissa = e.target.value; };
       // Locais
-      corpo.querySelector('#av-locais').innerHTML = d.locais.map((l) => `<div class="linha" style="gap:6px;align-items:flex-start;margin-bottom:6px" data-lk="${esc(l._key)}">
+      corpo.querySelector('#av-locais').innerHTML = d.locais.map((l) => `<div class="linha" style="gap:var(--sp-2);align-items:flex-start;margin-bottom:var(--sp-2)" data-lk="${esc(l._key)}">
         <div style="flex:1"><input type="text" data-f="nome" value="${esc(l.nome)}" placeholder="Nome do local" style="width:100%;font-weight:600"><textarea data-f="descricao" rows="2" placeholder="Descrição" style="width:100%;margin-top:2px">${esc(l.descricao)}</textarea></div>
         <button class="btn btn-sm btn-ghost" data-av-rm="local" title="Remover">${icon('close')}</button></div>`).join('') || '<p class="ajuda-inline">Nenhum local.</p>';
       // Facção
-      corpo.querySelector('#av-faccao').innerHTML = d.faccao ? `<div class="linha" style="gap:6px;align-items:flex-start" data-fac="1">
+      corpo.querySelector('#av-faccao').innerHTML = d.faccao ? `<div class="linha" style="gap:var(--sp-2);align-items:flex-start" data-fac="1">
         <div style="flex:1"><input type="text" data-f="nome" value="${esc(d.faccao.nome)}" placeholder="Nome" style="width:100%;font-weight:600">
         <div class="grid-2" style="margin-top:2px"><select data-f="tipo">${TIPOS_FAC.map((t) => `<option value="${t}" ${d.faccao.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select><select data-f="atitude">${ATITUDES_FAC.map((a) => `<option value="${a}" ${d.faccao.atitude === a ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
         <textarea data-f="objetivo" rows="2" placeholder="Objetivo" style="width:100%;margin-top:2px">${esc(d.faccao.objetivo)}</textarea></div>
         <button class="btn btn-sm btn-ghost" data-av-rm="faccao" title="Remover">${icon('close')}</button></div>` : '<p class="ajuda-inline">Sem facção.</p>';
       // NPCs
-      corpo.querySelector('#av-npcs').innerHTML = d.npcs.map((n) => `<div class="linha" style="gap:6px;align-items:flex-start;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px" data-nk="${esc(n._key)}">
+      corpo.querySelector('#av-npcs').innerHTML = d.npcs.map((n) => `<div class="linha" style="gap:var(--sp-2);align-items:flex-start;margin-bottom:var(--sp-2);border-bottom:1px solid var(--border);padding-bottom:6px" data-nk="${esc(n._key)}">
         <div style="flex:1">
-          <div class="linha" style="gap:6px"><input type="text" data-f="nome" value="${esc(n.nome)}" placeholder="Nome" style="flex:1;font-weight:600"><input type="text" data-f="papel" value="${esc(n.papel)}" placeholder="Papel" style="flex:1"></div>
-          <div class="linha" style="gap:6px;margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(n.localKey)}</select>${d.faccao ? `<label class="linha" style="gap:4px"><input type="checkbox" data-f="naFaccao" ${n.naFaccao ? 'checked' : ''}> na facção</label>` : ''}</div>
+          <div class="linha" style="gap:var(--sp-2)"><input type="text" data-f="nome" value="${esc(n.nome)}" placeholder="Nome" style="flex:1;font-weight:600"><input type="text" data-f="papel" value="${esc(n.papel)}" placeholder="Papel" style="flex:1"></div>
+          <div class="linha" style="gap:var(--sp-2);margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(n.localKey)}</select>${d.faccao ? `<label class="linha" style="gap:var(--sp-1)"><input type="checkbox" data-f="naFaccao" ${n.naFaccao ? 'checked' : ''}> na facção</label>` : ''}</div>
           <textarea data-f="segredos" rows="1" placeholder="Segredo" style="width:100%;margin-top:2px">${esc(n.segredos)}</textarea>
           <textarea data-f="notas" rows="1" placeholder="Voz / notas" style="width:100%;margin-top:2px">${esc(n.notas)}</textarea>
         </div><button class="btn btn-sm btn-ghost" data-av-rm="npc" title="Remover">${icon('close')}</button></div>`).join('') || '<p class="ajuda-inline">Nenhum NPC.</p>';
       // Missões
-      corpo.querySelector('#av-missoes').innerHTML = d.missoes.map((m) => `<div style="margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px" data-mk="${esc(m._key)}">
-        <div class="linha" style="gap:6px;align-items:flex-start"><input type="text" data-f="titulo" value="${esc(m.titulo)}" placeholder="Título" style="flex:1;font-weight:600"><button class="btn btn-sm btn-ghost" data-av-rm="missao" title="Remover">${icon('close')}</button></div>
+      corpo.querySelector('#av-missoes').innerHTML = d.missoes.map((m) => `<div style="margin-bottom:var(--sp-2);border-bottom:1px solid var(--border);padding-bottom:6px" data-mk="${esc(m._key)}">
+        <div class="linha" style="gap:var(--sp-2);align-items:flex-start"><input type="text" data-f="titulo" value="${esc(m.titulo)}" placeholder="Título" style="flex:1;font-weight:600"><button class="btn btn-sm btn-ghost" data-av-rm="missao" title="Remover">${icon('close')}</button></div>
         <textarea data-f="descricao" rows="2" placeholder="Gancho / descrição" style="width:100%;margin-top:2px">${esc(m.descricao)}</textarea>
         <textarea data-f="objetivos" rows="2" placeholder="Objetivos (um por linha)" style="width:100%;margin-top:2px">${esc((m.objetivos || []).join('\n'))}</textarea>
-        <div class="linha" style="gap:6px;margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(m.localKey)}</select><input type="text" data-f="recompensa" value="${esc(m.recompensa)}" placeholder="Recompensa" style="flex:1"></div>
-        <div class="linha" style="flex-wrap:wrap;gap:4px;margin-top:4px">${d.npcs.map((n) => `<button type="button" class="badge" data-av-npctog="${esc(n._key)}" aria-pressed="${(m.npcKeys || []).indexOf(n._key) >= 0}" style="cursor:pointer;${(m.npcKeys || []).indexOf(n._key) >= 0 ? '' : 'opacity:.4'}">${esc(n.nome)}</button>`).join('')}</div>
+        <div class="linha" style="gap:var(--sp-2);margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(m.localKey)}</select><input type="text" data-f="recompensa" value="${esc(m.recompensa)}" placeholder="Recompensa" style="flex:1"></div>
+        <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)">${d.npcs.map((n) => `<button type="button" class="badge" data-av-npctog="${esc(n._key)}" aria-pressed="${(m.npcKeys || []).indexOf(n._key) >= 0}" style="cursor:pointer;${(m.npcKeys || []).indexOf(n._key) >= 0 ? '' : 'opacity:.4'}">${esc(n.nome)}</button>`).join('')}</div>
       </div>`).join('') || '<p class="ajuda-inline">Nenhuma missão.</p>';
 
       ligarPreview(App2, corpo);
@@ -19134,7 +19147,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ];
       el.innerHTML = `
         <h1>${icon('help')} Central de Ajuda</h1>
-        <div class="linha" style="margin-bottom:16px">
+        <div class="linha" style="margin-bottom:var(--sp-4)">
           ${abas.map(([id, r]) => `<button class="btn btn-sm ${sub === id ? 'btn-primary' : ''}" onclick="App.navegar('ajuda',{sub:'${id}'})">${r}</button>`).join('')}
         </div>
         <div class="card" id="ajuda-corpo" style="max-width:820px"></div>`;
@@ -20021,8 +20034,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       el.innerHTML = `
         <h1>${icon('stethoscope')} Painel de Diagnóstico</h1>
         <p><span class="badge ${pass === total ? 'badge-ok' : 'badge-err'}" style="font-size:1rem">${pass}/${total} asserções OK</span></p>
-        <div class="linha" style="margin-bottom:12px">
-          <label class="linha" style="gap:8px"><input type="checkbox" id="diag-offline" ${App.state.offlineSimulado ? 'checked' : ''}>
+        <div class="linha" style="margin-bottom:var(--sp-3)">
+          <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="diag-offline" ${App.state.offlineSimulado ? 'checked' : ''}>
             Simular modo offline (desliga qualquer CDN/LLM) ${g.DND.ui.tip('Com a flag ligada, recursos que dependeriam de internet degradam para os fallbacks embutidos — busca fuzzy e impressão via navegador.')}</label>
           <button class="btn btn-sm" onclick="App.navegar('diagnostico')">↻ Rodar de novo</button>
         </div>
@@ -20263,9 +20276,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <button class="qr-adv" data-adv="adv">Vantagem</button>
             <button class="qr-adv" data-adv="dis">Desvantagem</button>
           </div>
-          <p class="qr-rot" id="qr-rec-rot" style="margin-top:14px;display:none">Últimas rolagens</p>
+          <p class="qr-rot" id="qr-rec-rot" style="margin-top:var(--sp-4);display:none">Últimas rolagens</p>
           <div class="qr-presets" id="qr-recentes"></div>
-          <p class="qr-rot" style="margin-top:14px">Atalhos de D&amp;D</p>
+          <p class="qr-rot" style="margin-top:var(--sp-4)">Atalhos de D&amp;D</p>
           <div class="qr-presets" id="qr-presets"></div>
           <div class="qr-mesa vazia" id="qr-mesa"></div>
           <div class="qr-acao">
@@ -20700,7 +20713,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     App.modal(`
       <div class="modal-titulo"><h2>${esc(titulo)}</h2></div>
       <p>${esc(msg)}</p>
-      <div class="linha" style="justify-content:flex-end; margin-top:16px">
+      <div class="linha" style="justify-content:flex-end; margin-top:var(--sp-4)">
         <button class="btn" id="conf-nao">Cancelar</button>
         <button class="btn btn-danger" id="conf-sim">${esc(rotuloOk || 'Sim, continuar')}</button>
       </div>`, (m) => {
@@ -20775,12 +20788,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   };
   App.abrirSaveHub = function () {
     App.modal(`<div class="modal-titulo"><h2>${icon('save')} Salvar / Carregar</h2></div>
-      <div class="coluna" style="gap:10px;margin-top:10px">
+      <div class="coluna" style="gap:var(--sp-3);margin-top:var(--sp-3)">
         <button class="btn btn-primary" id="sh-salvar">${icon('save')} Salvar campanha (arquivo)</button>
         <button class="btn" id="sh-carregar">${icon('folder')} Carregar arquivo</button>
       </div>
-      <p class="ajuda-inline" style="margin-top:10px">O arquivo guarda a campanha inteira. Também aceita formatos antigos (campanha ou personagem soltos); carregar um personagem faz <b>merge por id</b> — nunca apaga o que já existe.</p>
-      <div class="linha" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
+      <p class="ajuda-inline" style="margin-top:var(--sp-3)">O arquivo guarda a campanha inteira. Também aceita formatos antigos (campanha ou personagem soltos); carregar um personagem faz <b>merge por id</b> — nunca apaga o que já existe.</p>
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-2)"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
       m.querySelector('#sh-salvar').onclick = () => App.exportarSave();
       m.querySelector('#sh-carregar').onclick = () => App.carregarSaveArquivo();
     });
@@ -20934,7 +20947,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const ult = i === passos.length - 1;
       ov.innerHTML = `<div class="tour-balao" role="dialog" aria-label="${esc(p.titulo)}">
         <h3 style="margin:0 0 4px">${esc(p.titulo)}</h3><p style="margin:0">${esc(p.texto)}</p>
-        <div class="linha" style="justify-content:space-between;align-items:center;margin-top:10px">
+        <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3)">
           <button class="btn btn-ghost btn-sm" id="tour-pular">Pular</button>
           <span class="ajuda-inline">${i + 1}/${passos.length}</span>
           <button class="btn btn-primary btn-sm" id="tour-prox">${ult ? 'Entendi' : 'Próximo →'}</button>
@@ -21007,7 +21020,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const cfg = g.DND.storage.lerConfig();
     App.drawer('Menu', `
       <div class="coluna">
-        <div class="papel-toggle" role="group" aria-label="Papel" style="width:100%;margin-bottom:8px">
+        <div class="papel-toggle" role="group" aria-label="Papel" style="width:100%;margin-bottom:var(--sp-2)">
           <button aria-pressed="${App.state.papel === 'jogador'}" onclick="App.fecharDrawer();App.definirPapel('jogador')">${icon('wizard')} Jogador</button>
           <button aria-pressed="${App.state.papel === 'mestre'}" onclick="App.fecharDrawer();App.definirPapel('mestre')">${icon('dragon')} Mestre</button>
         </div>
@@ -21032,7 +21045,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <input type="password" id="cfg-ia-key" value="${esc(cfg.apiKey || '')}" placeholder="(vazio para IA local)"></label>
           <label class="campo"><span class="rotulo">Modelo</span>
             <input type="text" id="cfg-ia-modelo" value="${esc((cfg.ia && cfg.ia.modelo) || '')}" placeholder="ex.: llama3.1, gpt-4o-mini"></label>
-          <div class="linha" style="gap:8px;align-items:center;margin:8px 0">
+          <div class="linha" style="gap:var(--sp-2);align-items:center;margin:8px 0">
             <button type="button" class="btn btn-sm" onclick="App.iaSalvar()">${icon('save')} Salvar</button>
             <button type="button" class="btn btn-sm btn-ghost" onclick="App.iaTestar()">Testar conexão</button>
             <span id="ia-status" style="font-size:.8rem"></span>
@@ -21140,7 +21153,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     App.modal(`<div class="modal-titulo"><h2>${icon('sparkle')} Recap das últimas ${entradas.length}</h2></div>
       <p class="ajuda-inline">A IA está montando o "no episódio anterior…".</p>
       <textarea id="recap-txt" rows="6" style="width:100%" placeholder="Gerando…"></textarea>
-      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:10px">
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharModal()">Fechar</button>
         <button class="btn" id="recap-copiar">Copiar</button>
         <button class="btn btn-primary" id="recap-salvar">Salvar como entrada</button>

@@ -225,7 +225,7 @@
             </div>`;
           }).join('')}
           ${feitos === chaves.length ? `
-            <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px;padding:10px;border-radius:8px;background:rgba(80,160,90,.14)">
+            <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3);padding:10px;border-radius:8px;background:rgba(80,160,90,.14)">
               <b>${icon('party')} Pronto para a primeira sessão!</b>
               <button class="btn btn-primary" data-nav="sessao">→ Modo Sessão</button>
             </div>` : ''}
@@ -296,7 +296,7 @@
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-faccao="${esc(f.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
               }).join('')}
             </tbody></table>` : estadoVazio('🏳️', 'Nenhuma facção', 'Guildas, cultos e casas nobres dão vida política ao mundo.')}
-            <button class="btn btn-sm" id="vg-nova-faccao" style="margin-top:8px">${icon('plus')} Nova facção</button>
+            <button class="btn btn-sm" id="vg-nova-faccao" style="margin-top:var(--sp-2)">${icon('plus')} Nova facção</button>
           </div>
         </details>`;
 
@@ -315,7 +315,7 @@
                   <td style="text-align:right"><button class="btn btn-sm" data-ed-local="${esc(l.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
               }).join('')}
             </tbody></table>` : estadoVazio(icon('pin'), 'Nenhum local', 'Anote vilas, masmorras e tavernas — e vincule mapas a elas.')}
-            <button class="btn btn-sm" id="vg-novo-local" style="margin-top:8px">${icon('plus')} Novo local</button>
+            <button class="btn btn-sm" id="vg-novo-local" style="margin-top:var(--sp-2)">${icon('plus')} Novo local</button>
           </div>
         </details>`;
 
@@ -331,7 +331,7 @@
                 <td style="font-size:.82rem">${esc((d2.dominios || []).join(', '))}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-deidade="${esc(d2.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('deity'), 'Nenhuma divindade', 'Deuses, semideuses e heróis divinos que moldam o mundo.')}
-            <button class="btn btn-sm" id="vg-nova-deidade" style="margin-top:8px">${icon('plus')} Nova divindade</button>
+            <button class="btn btn-sm" id="vg-nova-deidade" style="margin-top:var(--sp-2)">${icon('plus')} Nova divindade</button>
           </div>
         </details>`;
 
@@ -348,7 +348,7 @@
                 <td style="font-size:.82rem">${esc(a.demografia ? a.demografia.populacao : '')}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-assentamento="${esc(a.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('village'), 'Nenhum assentamento', 'Vilas, cidades e fortalezas que pontuam o mapa do mundo.')}
-            <button class="btn btn-sm" id="vg-novo-assentamento" style="margin-top:8px">${icon('plus')} Novo assentamento</button>
+            <button class="btn btn-sm" id="vg-novo-assentamento" style="margin-top:var(--sp-2)">${icon('plus')} Novo assentamento</button>
           </div>
         </details>`;
 
@@ -362,7 +362,7 @@
                 <td><b>${esc(t.nome)}</b></td><td>${esc(t.valor || '')}</td><td>${esc(t.quem || '')}</td><td style="font-size:.82rem">${esc(t.notas || '')}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-tesouro="${esc(t.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('coin'), 'Cofre vazio', 'Registre itens e moedas entregues ao grupo — quem carrega o quê.')}
-            <button class="btn btn-sm" id="vg-novo-tesouro" style="margin-top:8px">${icon('plus')} Novo item</button>
+            <button class="btn btn-sm" id="vg-novo-tesouro" style="margin-top:var(--sp-2)">${icon('plus')} Novo item</button>
           </div>
         </details>`;
 
@@ -387,7 +387,7 @@
                 <td>${ev.recorrente ? '↻ anual' : '—'}</td>
                 <td style="text-align:right"><button class="btn btn-sm" data-ed-evento="${esc(ev.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
             </tbody></table>` : estadoVazio(icon('calendar'), 'Nenhum evento', 'Feriados, festivais religiosos e datas importantes aparecem aqui e alertam na sessão.')}
-            <button class="btn btn-sm" id="vg-novo-evento" style="margin-top:8px">${icon('plus')} Novo evento</button>
+            <button class="btn btn-sm" id="vg-novo-evento" style="margin-top:var(--sp-2)">${icon('plus')} Novo evento</button>
           </div>
         </details>`;
 
@@ -403,13 +403,13 @@
 
       el.innerHTML = `
         <div class="card proclamacao">
-          <div class="linha" style="gap:8px;margin-bottom:6px">
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
             <span class="badge badge-selo">Campanha ativa</span>
             <span class="badge badge-acento">Sessão ${parseInt(c.meta.sessaoAtual, 10) || 0}</span>
           </div>
           <input type="text" id="vg-nome" class="procl-nome" value="${esc(c.meta.nome || '')}" placeholder="A Maldição de Vharzum" aria-label="Nome da campanha" title="Nome da campanha — clique para editar">
           <hr class="procl-regua">
-          <label class="campo" style="margin-bottom:8px"><span class="rotulo">Premissa</span>
+          <label class="campo" style="margin-bottom:var(--sp-2)"><span class="rotulo">Premissa</span>
             <input type="text" id="vg-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" style="font-style:italic"></label>
           <div class="linha" style="align-items:flex-end;flex-wrap:wrap">
             <label class="campo" style="max-width:120px"><span class="rotulo">Sessão atual ${tip('Número da sessão em andamento — usado nos recaps e save points.')}</span>
@@ -418,7 +418,7 @@
             <label class="campo" style="max-width:90px"><span class="rotulo">Mês</span><input type="number" id="vg-mes" min="1" max="12" value="${parseInt(cal.mes, 10) || 1}"></label>
             <label class="campo" style="max-width:110px"><span class="rotulo">Ano</span><input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}"></label>
             <span class="badge" title="Calendário da campanha">${icon('calendar')} Dia ${parseInt(cal.dia, 10) || 1} do mês ${parseInt(cal.mes, 10) || 1}, ${parseInt(cal.ano, 10) || 1490}</span>
-            <span class="linha" style="gap:4px">
+            <span class="linha" style="gap:var(--sp-1)">
               <button class="btn btn-sm" id="vg-avancar-1" title="Avança o calendário e verifica prazos de missões ativas">+1 dia</button>
               <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
             </span>
@@ -531,9 +531,9 @@
         ${campo('Mês', `<input type="number" id="ev-mes" min="1" max="12" value="${d.mes}">`)}
       </div>
       ${campo('Divindade associada', `<select id="ev-deidade">${opcoesSelect(c.deidades, d.deidadeId, '— nenhuma —')}</select>`, null)}
-      <label class="linha" style="gap:8px"><input type="checkbox" id="ev-recorrente" ${d.recorrente ? 'checked' : ''}> Recorrente (todo ano) ${tip('Eventos recorrentes aparecem nos alertas "próximos" a cada ano do calendário.')}</label>
+      <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="ev-recorrente" ${d.recorrente ? 'checked' : ''}> Recorrente (todo ano) ${tip('Eventos recorrentes aparecem nos alertas "próximos" a cada ano do calendário.')}</label>
       ${campo('Notas', `<textarea id="ev-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="ev-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="ev-salvar">Salvar</button></span>
@@ -575,19 +575,19 @@
       ? `<h2>${esc(titulo)}</h2>${itens.map(fn).join('')}` : '';
     let html = `<h1>${esc(c.meta.nome || 'Mundo')}</h1>`;
     if (c.meta.premissa) html += `<p><i>${esc(c.meta.premissa)}</i></p>`;
-    html += secao('Divindades', vis(c.deidades), (d) => `<div style="break-inside:avoid;margin-bottom:8px"><b>${esc(d.nome)}</b>${d.titulos ? ' — ' + esc(d.titulos) : ''}<br>
+    html += secao('Divindades', vis(c.deidades), (d) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(d.nome)}</b>${d.titulos ? ' — ' + esc(d.titulos) : ''}<br>
       <span style="font-size:.9em">${esc(d.tipo || '')} · ${esc(d.alinhamento || '')} · Domínios: ${esc((d.dominios || []).join(', ') || '—')}</span>
       ${d.simbolo ? `<br><span style="font-size:.9em">Símbolo: ${esc(d.simbolo)}</span>` : ''}
       ${d.descricao ? `<br>${esc(d.descricao)}` : ''}</div>`);
-    html += secao('Facções', vis(c.faccoes), (f) => `<div style="break-inside:avoid;margin-bottom:8px"><b>${esc(f.nome)}</b> <span style="font-size:.9em">(${esc(f.tipo || 'facção')})</span><br>
+    html += secao('Facções', vis(c.faccoes), (f) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(f.nome)}</b> <span style="font-size:.9em">(${esc(f.tipo || 'facção')})</span><br>
       <span style="font-size:.9em">${esc(f.objetivo || '')}</span></div>`);
-    html += secao('Assentamentos', vis(c.assentamentos), (a) => `<div style="break-inside:avoid;margin-bottom:8px"><b>${esc(a.nome)}</b> <span style="font-size:.9em">(${esc(a.tipo || '')}${a.demografia && a.demografia.populacao ? ', pop. ' + esc(a.demografia.populacao) : ''})</span>
+    html += secao('Assentamentos', vis(c.assentamentos), (a) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(a.nome)}</b> <span style="font-size:.9em">(${esc(a.tipo || '')}${a.demografia && a.demografia.populacao ? ', pop. ' + esc(a.demografia.populacao) : ''})</span>
       ${a.descricao ? `<br>${esc(a.descricao)}` : ''}
       ${a.governo ? `<br><span style="font-size:.9em">Governo: ${esc(a.governo.tipo || '')}</span>` : ''}</div>`);
-    html += secao('Locais', vis(c.locais), (l) => `<div style="break-inside:avoid;margin-bottom:6px"><b>${esc(l.nome)}</b>${l.descricao ? ' — ' + esc(l.descricao) : ''}</div>`);
-    html += secao('Personagens notáveis (NPCs)', vis(c.npcs), (n) => `<div style="break-inside:avoid;margin-bottom:6px"><b>${esc(n.nome)}</b>${n.papel ? ' — ' + esc(n.papel) : ''}
+    html += secao('Locais', vis(c.locais), (l) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(l.nome)}</b>${l.descricao ? ' — ' + esc(l.descricao) : ''}</div>`);
+    html += secao('Personagens notáveis (NPCs)', vis(c.npcs), (n) => `<div style="break-inside:avoid;margin-bottom:var(--sp-2)"><b>${esc(n.nome)}</b>${n.papel ? ' — ' + esc(n.papel) : ''}
       ${n.faccaoId ? ` · ${nome(c.faccoes, n.faccaoId)}` : ''}${n.localId ? ` · ${nome(c.locais, n.localId)}` : ''}</div>`);
-    html += `<p style="margin-top:16px;font-size:.75em;color:#666">Gerado pelo Grimório · Regras SRD 5.1 (CC-BY-4.0).</p>`;
+    html += `<p style="margin-top:var(--sp-4);font-size:.75em;color:#666">Gerado pelo Grimório · Regras SRD 5.1 (CC-BY-4.0).</p>`;
     return html;
   }
   function compilarMundoMd(c, incluirSegredos) {
@@ -610,13 +610,13 @@
     App.modal(`
       <div class="modal-titulo"><h2>${icon('world')} Exportar mundo</h2></div>
       <p>Compila divindades, facções, assentamentos, locais e NPCs num documento. A versão do jogador omite tudo marcado como "somente mestre".</p>
-      <div class="coluna" style="gap:8px">
+      <div class="coluna" style="gap:var(--sp-2)">
         <button class="btn btn-primary" data-exp="print-jogador">${icon('print')} Imprimir / PDF — versão do jogador</button>
         <button class="btn" data-exp="print-mestre">${icon('print')} Imprimir / PDF — versão completa (mestre)</button>
         <button class="btn" data-exp="md-jogador">⬇ Baixar Markdown — versão do jogador</button>
         <button class="btn" data-exp="md-mestre">⬇ Baixar Markdown — versão completa</button>
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
       const doPrint = (segredos) => {
         const antigo = document.getElementById('mundo-print');
         if (antigo) antigo.remove();
@@ -677,7 +677,7 @@
       </div>
       ${orig ? `<div class="card"><h3>Membros ${tip('NPCs vinculados a esta facção. Vincule pela ficha de cada NPC (campo Facção).')}</h3>
         ${(() => { const mem = (c.npcs || []).filter((n) => n.faccaoId === orig.id); return mem.length
-          ? '<div class="linha" style="flex-wrap:wrap;gap:6px">' + mem.map((n) => `<span class="badge">${esc(n.nome || '(sem nome)')}${n.papel ? ' · ' + esc(n.papel) : ''}</span>`).join('') + '</div>'
+          ? '<div class="linha" style="flex-wrap:wrap;gap:var(--sp-2)">' + mem.map((n) => `<span class="badge">${esc(n.nome || '(sem nome)')}${n.papel ? ' · ' + esc(n.papel) : ''}</span>`).join('') + '</div>'
           : '<p class="ajuda-inline">Nenhum NPC vinculado ainda.</p>'; })()}
       </div>` : ''}
       <div class="card"><h3>Reputação dos personagens ${tip('Quão bem cada PC é visto pela facção, de -100 (inimigo jurado) a +100 (aliado de confiança).')}</h3>
@@ -686,7 +686,7 @@
           : '<p class="ajuda-inline">Adicione personagens ao grupo para registrar reputação.</p>'}
       </div>
       ${campo('Notas', `<textarea id="fc-notas" rows="4">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="fc-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="fc-salvar">Salvar</button></span>
@@ -703,7 +703,7 @@
         var box = dr.querySelector('#fc-hierarquia');
         if (!box) return;
         box.innerHTML = d.hierarquia.map(function (h, i) {
-          return '<div class="linha" style="gap:6px;margin-bottom:6px;align-items:center">' +
+          return '<div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2);align-items:center">' +
             '<span class="badge">' + (i + 1) + '</span>' +
             '<input type="text" data-hierarquia-nome="' + i + '" value="' + esc(h.nome || '') + '" placeholder="Título do posto" style="flex:1">' +
             '<button class="btn btn-sm btn-ghost" data-hierarquia-rm="' + i + '" aria-label="Remover posto">' + icon('close') + '</button></div>';
@@ -730,7 +730,7 @@
         };
         repBox.innerHTML = pcs.map(function (pc) {
           var v = parseInt(d.reputacao[pc.id], 10) || 0;
-          return '<div style="margin-bottom:10px"><div class="linha" style="justify-content:space-between">' +
+          return '<div style="margin-bottom:var(--sp-3)"><div class="linha" style="justify-content:space-between">' +
             '<span>' + esc((pc.identidade && pc.identidade.nome) || '(sem nome)') + '</span>' +
             '<span class="badge" data-rep-lbl="' + esc(pc.id) + '">' + v + ' · ' + rotuloRep(v) + '</span></div>' +
             '<input type="range" min="-100" max="100" step="5" value="' + v + '" data-rep="' + esc(pc.id) + '" style="width:100%"></div>';
@@ -796,13 +796,13 @@
       ${campo('Mapa vinculado', `<select id="lc-mapa">${opcoesSelect(c.mapas, d.mapaId, '— sem mapa —')}</select>`, (c.mapas || []).length ? '' : 'Nenhum mapa criado ainda — crie um na aba Mapas.')}
       ${campo('Notas', `<textarea id="lc-notas" rows="3">${esc(d.notas)}</textarea>`)}
       ${orig ? `<div class="campo"><span class="rotulo">Neste local ${tip('Vínculos automáticos — clique para abrir a entidade.')}</span>
-        <div style="display:grid;gap:6px;font-size:.9rem;margin-top:4px">
+        <div style="display:grid;gap:var(--sp-2);font-size:.9rem;margin-top:var(--sp-1)">
           <div><b>Mapa:</b> ${d.mapaId ? ER.refChip('mapa', d.mapaId, c) : '<span style="color:var(--ink-faint)">— sem mapa —</span>'}</div>
           <div><b>NPCs:</b> ${chips('npc', npcsAqui)}</div>
           <div><b>Assentamentos:</b> ${chips('assentamento', assentAqui)}</div>
           <div><b>Missões:</b> ${chips('missao', missoesAqui)}</div>
         </div></div>` : ''}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="lc-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="lc-salvar">Salvar</button></span>
@@ -847,7 +847,7 @@
       ${campo('Com quem está', `<input type="text" id="ts-quem" value="${esc(d.quem)}" placeholder="Nome do PC ou 'no baú do grupo'" list="ts-pcs">
         <datalist id="ts-pcs">${(c.personagens || []).map((p) => `<option value="${esc(p.identidade.nome || '')}"></option>`).join('')}</datalist>`)}
       ${campo('Notas', `<textarea id="ts-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="ts-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="ts-salvar">Salvar</button></span>
@@ -896,7 +896,7 @@
         ${campo('Tipo', `<select id="de-tipo">${TIPO_DEIDADE.map(function (t) { return '<option value="' + t.id + '"' + (d.tipo === t.id ? ' selected' : '') + '>' + t.rotulo + '</option>'; }).join('')}</select>`)}
       </div>
       <label class="campo"><span class="rotulo">Domínios ${tip('Domínios divinos de Clérigo que esta divindade concede.')}</span>
-        <div id="de-dominios" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div></label>
+        <div id="de-dominios" style="display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)"></div></label>
       ${campo('Símbolo Sagrado', `<input type="text" id="de-simbolo" value="${esc(d.simbolo)}" placeholder="Caveira de lobo com chamas">`)}
       ${campo('Descrição', `<textarea id="de-descricao" rows="3" placeholder="Quem é, o que representa, como é retratado...">${esc(d.descricao)}</textarea>`)}
       ${campo('Áreas de Influência', `<input type="text" id="de-areas" value="${esc(d.areas)}" placeholder="Guerra, justiça, honra">`)}
@@ -906,7 +906,7 @@
         ${campo('Aliados (ids)', `<input type="text" id="de-aliados" value="${esc((d.aliados || []).join(', '))}" placeholder="dea_xxx, dea_yyy">`)}
         ${campo('Rivais (ids)', `<input type="text" id="de-rivais" value="${esc((d.rivais || []).join(', '))}" placeholder="dea_zzz">`)}
       </div>
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="de-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="de-salvar">Salvar</button></span>
@@ -915,7 +915,7 @@
         var box = dr.querySelector('#de-dominios');
         box.innerHTML = DOMINIOS.map(function (dom) {
           var ativo = (d.dominios || []).indexOf(dom) >= 0;
-          return '<label class="linha" style="gap:4px;align-items:center;cursor:pointer;padding:4px 8px;border-radius:4px;background:' + (ativo ? 'var(--accent-bg,rgba(100,150,255,.12))' : 'var(--borda,rgba(128,128,128,.1))') + '">' +
+          return '<label class="linha" style="gap:var(--sp-1);align-items:center;cursor:pointer;padding:4px 8px;border-radius:4px;background:' + (ativo ? 'var(--accent-bg,rgba(100,150,255,.12))' : 'var(--borda,rgba(128,128,128,.1))') + '">' +
             '<input type="checkbox" data-dom="' + esc(dom) + '" ' + (ativo ? 'checked' : '') + '>' + esc(dom) + '</label>';
         }).join('');
         box.querySelectorAll('[data-dom]').forEach(function (cb) {
@@ -1004,7 +1004,7 @@
       ${campo('Locais Importantes', `<input type="text" id="as-locais" value="${esc((d.locaisImportantes || []).join(', '))}" placeholder="Taverna, templo, quartel">`)}
       ${campo('Ganchos de Aventura', `<textarea id="as-ganchos" rows="3" placeholder="Conflitos vivos: rixas, problemas, rumores">${esc((d.ganchos || []).join('\n'))}</textarea>`)}
       ${campo('Notas', `<textarea id="as-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="as-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="as-salvar">Salvar</button></span>
@@ -1063,7 +1063,7 @@
       else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:12px">
+        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
           <h2>${icon('mask')} NPCs <span class="badge">${(c.npcs || []).length}</span></h2>
           <span class="linha">
             <button class="btn" id="npc-grafo" ${(c.npcs || []).length ? '' : 'disabled'}>${icon('web')} Grafo</button>
@@ -1106,10 +1106,10 @@
     const outros = (c.npcs || []).filter((n) => n.id !== d.id);
 
     App.drawer(orig ? 'Editar NPC' : 'Novo NPC', `
-      <div class="linha" style="align-items:center;gap:12px">
+      <div class="linha" style="align-items:center;gap:var(--sp-3)">
         <div id="np-portrait" aria-hidden="true">${portraitNpc(d, 96)}</div>
       </div>
-      ${campo('Nome', `<div class="linha" style="gap:6px">
+      ${campo('Nome', `<div class="linha" style="gap:var(--sp-2)">
         <input type="text" id="np-nome" value="${esc(d.nome)}" placeholder="Nome do NPC" style="flex:1">
         <select id="np-cultura" aria-label="Cultura do nome" style="max-width:130px">${culturas.map((cu) => `<option value="${esc(cu)}"${cu === 'humano' ? ' selected' : ''}>${esc(cu)}</option>`).join('')}</select>
         <button class="btn btn-sm" id="np-gerar-nome" title="Gerar nome aleatório">${icon('d20', { label: 'Gerar nome aleatório' })}</button></div>`)}
@@ -1142,7 +1142,7 @@
         <textarea id="np-voz-ta" rows="2" placeholder="Rouco, fala devagar, arrasta o R...">${esc(d.notasVoz || '')}</textarea></label>
       <label class="campo campo-ia"><span class="rotulo">Notas / aparência${g.DND.aiUI ? g.DND.aiUI.botao({ rotulo: 'Gerar', onclick: "App.iaNpcCampo('aparencia')" }) : ''}</span>
         <textarea id="np-notas" rows="3" placeholder="Aparência, presença, detalhes...">${esc(d.notas || '')}</textarea></label>
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="np-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="np-salvar">Salvar</button></span>
@@ -1158,7 +1158,7 @@
     const pintarRels = () => {
       const box = dr.querySelector('#np-rels');
       box.innerHTML = d.relacoes.map((r, i) => `
-        <div class="linha" style="gap:6px;margin-bottom:6px">
+        <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
           <select data-rel-npc="${i}" style="flex:1">${opcoesSelect(outros, r.npcId, '— escolha o NPC —')}</select>
           <input type="text" data-rel-tipo="${i}" value="${esc(r.tipo || '')}" placeholder="irmão, rival, credor..." aria-label="Tipo de relação" style="flex:1">
           <button class="btn btn-sm btn-ghost" data-rel-rm="${i}" aria-label="Remover relação">${icon('close')}</button>
@@ -1294,7 +1294,7 @@
 
       const missoes = c.missoes || [];
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:12px">
+        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
           <h2>${icon('pin')} Missões <span class="badge">${missoes.length}</span></h2>
           <button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button>
         </div>
@@ -1306,15 +1306,15 @@
               ${nesta.map((m) => {
                 const objs = m.objetivos || [];
                 const feitos = objs.filter((o) => o.feito).length;
-                return `<div class="card" style="margin-bottom:8px">
+                return `<div class="card" style="margin-bottom:var(--sp-2)">
                   <b>${esc(m.titulo || '(sem título)')}</b> ${m.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}
                   ${m.descricao ? `<p style="font-size:.82rem;color:var(--ink-dim);margin:4px 0">${esc(m.descricao.slice(0, 90))}${m.descricao.length > 90 ? '…' : ''}</p>` : ''}
-                  <div class="linha" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+                  <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-2)">
                     ${objs.length ? `<span class="badge">${icon('target')} ${feitos}/${objs.length}</span>` : ''}
                     ${m.localId ? `<span class="badge">${icon('pin')} ${esc(nomePorId(c.locais, m.localId) || '?')}</span>` : ''}
                   </div>
-                  <div class="linha" style="gap:4px;margin-top:8px;justify-content:space-between">
-                    <span class="linha" style="gap:4px">
+                  <div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);justify-content:space-between">
+                    <span class="linha" style="gap:var(--sp-1)">
                       ${idx > 0 ? `<button class="btn btn-sm btn-ghost" data-mover="${esc(m.id)}" data-para="${ESTADOS_MISSAO[idx - 1].id}" title="Mover para ${ESTADOS_MISSAO[idx - 1].rotulo}">◀</button>` : ''}
                       ${idx < ESTADOS_MISSAO.length - 1 ? `<button class="btn btn-sm btn-ghost" data-mover="${esc(m.id)}" data-para="${ESTADOS_MISSAO[idx + 1].id}" title="Mover para ${ESTADOS_MISSAO[idx + 1].rotulo}">▶</button>` : ''}
                     </span>
@@ -1380,12 +1380,12 @@
       ${campo('Recompensa', `<input type="text" id="ms-recompensa" value="${esc(d.recompensa || '')}" placeholder="200 PO + favor do barão">`)}
       ${campo('Local', `<select id="ms-local">${opcoesSelect(c.locais, d.localId, '— nenhum —')}</select>`)}
       <div class="card"><h3>NPCs envolvidos ${tip('Elenco da missão — aparecem ligados no Grafo de NPCs por aresta tracejada rotulada com o título.')}</h3>
-        <div class="linha" style="flex-wrap:wrap;gap:4px" id="ms-npcs"></div>
+        <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)" id="ms-npcs"></div>
       </div>
-      <label class="campo linha" style="gap:8px;align-items:center">
+      <label class="campo linha" style="gap:var(--sp-2);align-items:center">
         <input type="checkbox" id="ms-mestre" ${d.mestreOnly ? 'checked' : ''}>
         <span>${icon('lock')} Só o mestre vê (mestreOnly)</span></label>
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="ms-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="ms-salvar">Salvar</button></span>
@@ -1393,7 +1393,7 @@
       const pintarObjs = () => {
         const box = dr.querySelector('#ms-objetivos');
         box.innerHTML = d.objetivos.map((o, i) => `
-          <div class="linha" style="gap:6px;margin-bottom:6px;align-items:center">
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2);align-items:center">
             <input type="checkbox" data-obj-feito="${i}" ${o.feito ? 'checked' : ''} aria-label="Objetivo concluído">
             <input type="text" data-obj-texto="${i}" value="${esc(o.texto || '')}" placeholder="Descreva o objetivo" aria-label="Descrição do objetivo" style="flex:1">
             <button class="btn btn-sm btn-ghost" data-obj-rm="${i}" aria-label="Remover objetivo">${icon('close')}</button>
@@ -1405,7 +1405,7 @@
       const pintarPistas = () => {
         const box = dr.querySelector('#ms-pistas');
         box.innerHTML = d.pistas.map((p, i) => `
-          <div class="linha" style="gap:6px;margin-bottom:6px">
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
             <input type="text" data-pista="${i}" value="${esc(p || '')}" placeholder="Uma pista encontrável" aria-label="Descrição da pista" style="flex:1">
             <button class="btn btn-sm btn-ghost" data-pista-rm="${i}" aria-label="Remover pista">${icon('close')}</button>
           </div>`).join('') || '<p class="ajuda-inline">Nenhuma pista ainda.</p>';
@@ -1488,7 +1488,7 @@
         .sort((a, b) => String(b.quando || '').localeCompare(String(a.quando || '')));
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:12px">
+        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
           <h2>${icon('diary')} Diário da campanha <span class="badge">${entradas.length}</span></h2>
           <span class="linha">
             ${mestre ? `<button class="btn" id="di-recap">${icon('note')} Recap da sessão</button>` : ''}
@@ -1497,10 +1497,10 @@
           </span>
         </div>
         ${entradas.length ? entradas.map((e) => `
-          <div class="card" style="margin-bottom:10px">
+          <div class="card" style="margin-bottom:var(--sp-3)">
             <div class="card-titulo">
               <h3>${esc(e.titulo || '(sem título)')} ${e.mestreOnly ? `<span class="badge">${icon('lock')} mestre</span>` : ''}</h3>
-              <span class="linha" style="gap:6px">
+              <span class="linha" style="gap:var(--sp-2)">
                 <span class="badge">Sessão ${e.sessao != null ? e.sessao : '—'}</span>
                 ${mestre ? `<button class="btn btn-sm" data-di-ed="${esc(e.id)}">${icon('pencil', { label: 'Editar' })}</button>
                   <button class="btn btn-sm btn-ghost" data-di-rm="${esc(e.id)}" aria-label="Apagar entrada">${icon('trash')}</button>` : ''}
@@ -1559,10 +1559,10 @@
         <p class="ajuda-inline">A IA transforma suas anotações rápidas num registro coeso, escrito no campo Texto abaixo (você edita depois).</p>
       </div>` : ''}
       <div class="campo-ia">${campo('Texto', `<textarea id="di-texto" rows="8" placeholder="O que aconteceu, decisões do grupo, NPCs marcantes...">${esc(d.texto)}</textarea>`)}</div>
-      ${mestre ? `<label class="campo linha" style="gap:8px;align-items:center">
+      ${mestre ? `<label class="campo linha" style="gap:var(--sp-2);align-items:center">
         <input type="checkbox" id="di-mestre" ${d.mestreOnly ? 'checked' : ''}>
         <span>${icon('lock')} Só o mestre vê (mestreOnly)</span></label>` : ''}
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="di-salvar">Salvar</button>
       </div>`, (dr) => {
@@ -1619,8 +1619,8 @@
           <button class="btn btn-sm" id="re-rand-governo" title="Randomizar governo" aria-label="Randomizar governo">🎲</button></div>`)}
       </div>
       ${campo('Capital', `<select id="re-capital">${opcoesSelect(c.assentamentos, d.capitalId, '— nenhuma —')}</select>`, tip('Assentamento-sede do poder. Cadastre assentamentos no bloco abaixo do hub.'))}
-      ${campo('Facções vinculadas', `<div class="linha" style="flex-wrap:wrap;gap:4px">${(c.faccoes || []).map((f) => `
-        <label class="linha" style="gap:4px"><input type="checkbox" data-re-faccao="${f.id}" ${d.faccoes.includes(f.id) ? 'checked' : ''}> ${esc(f.nome || '(sem nome)')}</label>`).join('') || '<span class="ajuda-inline">Nenhuma facção cadastrada ainda.</span>'}</div>`)}
+      ${campo('Facções vinculadas', `<div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)">${(c.faccoes || []).map((f) => `
+        <label class="linha" style="gap:var(--sp-1)"><input type="checkbox" data-re-faccao="${f.id}" ${d.faccoes.includes(f.id) ? 'checked' : ''}> ${esc(f.nome || '(sem nome)')}</label>`).join('') || '<span class="ajuda-inline">Nenhuma facção cadastrada ainda.</span>'}</div>`)}
       <div class="grid-2">
         ${campo('População', `<input type="text" id="re-pop" value="${esc(d.populacao)}" placeholder="~120 mil almas">`)}
         ${campo('Riqueza', `<select id="re-riqueza">${['miserável', 'pobre', 'média', 'próspera', 'opulenta'].map((r) => `<option${d.riqueza === r ? ' selected' : ''}>${r}</option>`).join('')}</select>`)}
@@ -1629,7 +1629,7 @@
       ${campo('Tensões', `<div class="linha" style="align-items:flex-start"><textarea id="re-tensoes" rows="3" style="flex:1" placeholder="O que ferve sob a superfície?">${esc(d.tensoes)}</textarea>
         <button class="btn btn-sm" id="re-rand-tensao" title="Sortear uma tensão" aria-label="Sortear uma tensão">🎲</button></div>`)}
       ${campo('Notas do mestre', `<textarea id="re-notas" rows="3">${esc(d.notas)}</textarea>`)}
-      <div class="linha" style="justify-content:space-between;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
         <span>${orig ? `<button class="btn btn-danger btn-sm" id="re-apagar">${icon('trash')} Apagar</button>` : ''}</span>
         <span class="linha"><button class="btn" onclick="App.fecharDrawer()">Cancelar</button>
         <button class="btn btn-primary" id="re-salvar">Salvar reino</button></span>
@@ -1690,10 +1690,10 @@
         ${capital ? `<p style="margin:4px 0"><b>Capital:</b> <button class="btn btn-ghost btn-sm" data-fx-assent="${capital.id}">${esc(capital.nome || '(sem nome)')}</button></p>` : ''}
         ${fichaLinha('População', r.populacao)}${fichaLinha('Riqueza', r.riqueza)}${fichaLinha('Exército', r.exercito)}
         ${faccoes.length ? `<p style="margin:4px 0"><b>Facções:</b> ${faccoes.map((f) => `<button class="btn btn-ghost btn-sm" data-fx-faccao="${f.id}">${esc(f.nome || '(sem nome)')}</button>`).join(' ')}</p>` : ''}
-        ${r.tensoes ? `<h3 style="margin-top:10px">Tensões</h3><p style="white-space:pre-wrap">${esc(r.tensoes)}</p>` : ''}
-        ${r.notas ? `<h3 style="margin-top:10px">Notas do mestre</h3><p style="white-space:pre-wrap">${esc(r.notas)}</p>` : ''}
+        ${r.tensoes ? `<h3 style="margin-top:var(--sp-3)">Tensões</h3><p style="white-space:pre-wrap">${esc(r.tensoes)}</p>` : ''}
+        ${r.notas ? `<h3 style="margin-top:var(--sp-3)">Notas do mestre</h3><p style="white-space:pre-wrap">${esc(r.notas)}</p>` : ''}
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Fechar</button>
         <button class="btn btn-primary" id="fx-editar">${icon('pencil')} Editar</button>
       </div>`, (dr) => {
@@ -1714,9 +1714,9 @@
         ${f.poder ? `<p style="margin:4px 0"><b>Poder:</b> influência ${f.poder.influencia}/100 · recursos ${esc(f.poder.recursos || '')} · alcance ${esc(f.poder.alcance || '')}</p>` : ''}
         ${membros.length ? `<p style="margin:4px 0"><b>Membros:</b> ${membros.map((n) => `<button class="btn btn-ghost btn-sm" data-fx-npc="${n.id}">${esc(n.nome || '(sem nome)')}</button>`).join(' ')}</p>` : ''}
         ${reinos.length ? `<p style="margin:4px 0"><b>Presente em:</b> ${reinos.map((r) => `<button class="btn btn-ghost btn-sm" data-fx-reino="${r.id}">${esc(r.nome || '(sem nome)')}</button>`).join(' ')}</p>` : ''}
-        ${f.notas ? `<p style="white-space:pre-wrap;margin-top:8px">${esc(f.notas)}</p>` : ''}
+        ${f.notas ? `<p style="white-space:pre-wrap;margin-top:var(--sp-2)">${esc(f.notas)}</p>` : ''}
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Fechar</button>
         <button class="btn btn-primary" id="fx-editar">${icon('pencil')} Editar</button>
       </div>`, (dr) => {
@@ -1735,9 +1735,9 @@
         ${fichaLinha('Papel', n.papel)}${fichaLinha('Voz / maneirismo', n.notasVoz)}${fichaLinha('Segredos', n.segredos)}
         ${n.statBlock ? `<p style="margin:4px 0"><b>Stat block:</b> CA ${n.statBlock.ca} · PV ${n.statBlock.pv} · ${esc(n.statBlock.deslocamento || '')} · ${esc(n.statBlock.ataque || '')}</p>` : ''}
         ${fac ? `<p style="margin:4px 0"><b>Facção:</b> <button class="btn btn-ghost btn-sm" data-fx-faccao="${fac.id}">${esc(fac.nome || '(sem nome)')}</button></p>` : ''}
-        ${n.notas ? `<p style="white-space:pre-wrap;margin-top:8px">${esc(n.notas)}</p>` : ''}
+        ${n.notas ? `<p style="white-space:pre-wrap;margin-top:var(--sp-2)">${esc(n.notas)}</p>` : ''}
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharDrawer()">Fechar</button>
         <button class="btn btn-primary" id="fx-editar">${icon('pencil')} Editar</button>
       </div>`, (dr) => {
@@ -1787,7 +1787,7 @@
             ${bloco('☀️ Divindades', deidades, 'mundo-nova-deidade', 'data-mn-deidade')}
             ${bloco('🏘️ Assentamentos', assentamentos, 'mundo-novo-assentamento', 'data-mn-assent')}
           </div>
-          ${bloco(icon('mask') + ' NPCs', npcs, 'mundo-novo-npc', 'data-mn-npc', `<p class="ajuda-inline" style="margin-top:6px">A lista completa com busca vive na aba NPCs.</p>`)}
+          ${bloco(icon('mask') + ' NPCs', npcs, 'mundo-novo-npc', 'data-mn-npc', `<p class="ajuda-inline" style="margin-top:var(--sp-2)">A lista completa com busca vive na aba NPCs.</p>`)}
         </div>`;
       const bb = (sel, fn) => { const b = el.querySelector(sel); if (b) b.onclick = fn; };
       bb('#mundo-mapas', () => App.navegar('mapas'));

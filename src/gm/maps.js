@@ -464,10 +464,10 @@
         <div class="linha">
           ${campo('Largura', '<input type="number" id="nm-w" value="30" min="10" max="60" style="width:80px">')}
           ${campo('Altura', '<input type="number" id="nm-h" value="30" min="10" max="60" style="width:80px">')}
-          ${campo('Seed', `<div class="linha" style="gap:4px"><input type="number" id="nm-seed" value="${seedIni}" style="width:110px"><button class="btn btn-sm" id="nm-sorteia" title="Sortear seed">${icon('d20',{label:'Sortear seed'})}</button></div>`, 'Mesma seed = mesmo mapa, sempre.')}
+          ${campo('Seed', `<div class="linha" style="gap:var(--sp-1)"><input type="number" id="nm-seed" value="${seedIni}" style="width:110px"><button class="btn btn-sm" id="nm-sorteia" title="Sortear seed">${icon('d20',{label:'Sortear seed'})}</button></div>`, 'Mesma seed = mesmo mapa, sempre.')}
         </div>
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharModal()">Cancelar</button>
         <button class="btn btn-primary" id="nm-ok">Criar mapa</button>
       </div>`, (m) => {
@@ -515,9 +515,9 @@
         ${campo('Rótulo (1–2 letras)', '<input id="tk-rotulo" maxlength="2" style="width:70px">')}
         ${campo('Cor', `<input type="color" id="tk-cor" value="${ed ? esc(existente.cor || '#b0413e') : '#b0413e'}">`)}
       </div>
-      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px">
+      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3)">
         ${ed ? `<button class="btn btn-danger btn-sm" id="tk-del">${icon('trash')} Remover</button>` : '<span></span>'}
-        <span class="linha" style="gap:8px">
+        <span class="linha" style="gap:var(--sp-2)">
           <button class="btn" onclick="App.fecharModal()">Cancelar</button>
           <button class="btn btn-primary" id="tk-ok">${ed ? 'Salvar' : 'Adicionar'}</button>
         </span>
@@ -594,8 +594,8 @@
       return `
       <div class="card">
         <div style="max-width:170px;margin:0 auto;padding:24px 8px;text-align:center;border:1px dashed var(--border);color:var(--ink-faint);font-size:.82rem">${icon('world')}<br>Mapa político<br>(recurso descontinuado)</div>
-        <h3 style="margin-top:8px">${esc(m.nome)}</h3>
-        ${mestre ? `<div class="linha" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')} Apagar</button></div>` : ''}
+        <h3 style="margin-top:var(--sp-2)">${esc(m.nome)}</h3>
+        ${mestre ? `<div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-2)"><button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')} Apagar</button></div>` : ''}
       </div>`;
     }
     const wm = m.grid.largura, hm = m.grid.altura;
@@ -604,16 +604,16 @@
     return `
       <div class="card">
         <div style="max-width:170px;margin:0 auto;border:1px solid var(--border);border-radius:4px;overflow:hidden;line-height:0">${prev}</div>
-        <h3 style="margin-top:8px">${esc(m.nome)}</h3>
-        <div class="linha" style="gap:4px;flex-wrap:wrap;margin:4px 0">
+        <h3 style="margin-top:var(--sp-2)">${esc(m.nome)}</h3>
+        <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap;margin:4px 0">
           <span class="badge">${esc((BIOMAS[m.bioma] || {}).nome || m.bioma)}</span><span class="badge">${wm}×${hm}</span>
           ${m.reveladoParaJogador ? '<span class="badge badge-acento">revelado</span>' : ''}
         </div>
-        <div class="linha" style="gap:6px;flex-wrap:wrap">
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
           <button class="btn btn-sm btn-primary" data-abrir="${esc(m.id)}">${mestre ? 'Abrir editor' : 'Ver mapa'}</button>
           ${mestre ? `<button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')}</button>` : ''}
         </div>
-        ${mestre ? `<label class="linha" style="gap:6px;font-size:.82rem;margin-top:6px"><input type="checkbox" data-rev="${esc(m.id)}" ${m.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>` : ''}
+        ${mestre ? `<label class="linha" style="gap:var(--sp-2);font-size:.82rem;margin-top:var(--sp-2)"><input type="checkbox" data-rev="${esc(m.id)}" ${m.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>` : ''}
       </div>`;
   }
 
@@ -622,7 +622,7 @@
     const c = App.state.campanha;
     const mapas = c.mapas || [];
     el.innerHTML = `
-      <div class="card-titulo" style="margin-bottom:12px"><h2>${icon('compass')} Mapas</h2>
+      <div class="card-titulo" style="margin-bottom:var(--sp-3)"><h2>${icon('compass')} Mapas</h2>
         <button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></div>
       ${mapas.length
         ? `<div class="grid-3">${mapas.map((m) => cardMapa(m, true)).join('')}</div>`
@@ -663,15 +663,15 @@
 
     el.innerHTML = `
       <div class="mapa-editor">
-      <div class="linha mapa-topo" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-        <div class="linha" style="gap:8px;flex-wrap:wrap">
+      <div class="linha mapa-topo" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2)">
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
           <button class="btn btn-sm" id="mp-voltar">← Mapas</button>
           <input id="mp-nome" value="${esc(mapa.nome)}" maxlength="60" style="font-weight:bold;min-width:150px" aria-label="Nome do mapa">
           <span class="badge">${esc(bio.nome)} · ${w}×${h} · seed ${esc(String(mapa.seed))}</span>
         </div>
-        <div class="linha" style="gap:10px;flex-wrap:wrap">
-          <label class="linha" style="gap:6px;font-size:.85rem"><input type="checkbox" id="mp-revelado" ${mapa.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>
-          <span class="linha" style="gap:4px;font-size:.85rem" role="group" aria-label="Zoom">Zoom
+        <div class="linha" style="gap:var(--sp-3);flex-wrap:wrap">
+          <label class="linha" style="gap:var(--sp-2);font-size:.85rem"><input type="checkbox" id="mp-revelado" ${mapa.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>
+          <span class="linha" style="gap:var(--sp-1);font-size:.85rem" role="group" aria-label="Zoom">Zoom
             <button class="btn btn-sm btn-ghost" id="mp-zoom-menos" title="Diminuir zoom (Ctrl+scroll)" aria-label="Diminuir zoom">−</button>
             <b id="mp-zoom-val" style="min-width:44px;text-align:center">${EDITOR.zoom}%</b>
             <button class="btn btn-sm btn-ghost" id="mp-zoom-mais" title="Aumentar zoom (Ctrl+scroll)" aria-label="Aumentar zoom">+</button>
@@ -865,7 +865,7 @@
       App.modal(`
         <div class="modal-titulo"><h2>${icon('save')} Exportar mapa</h2></div>
         <p>Aplicar o fog de guerra (visão do jogador)? Sem fog, o mapa sai completo — visão do mestre.</p>
-        <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:12px">
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)">
           <button class="btn" id="exp-sem-fog">Sem fog (mestre)</button>
           <button class="btn btn-primary" id="exp-com-fog">${icon('fog')} Com fog (jogador)</button>
         </div>`, (m) => {
@@ -1105,14 +1105,14 @@
         return;
       }
       el.innerHTML = `
-        <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
           <div class="linha"><button class="btn btn-sm" id="mp-voltar-j">← Mapas</button><h2 style="margin:0">${esc(m.nome)}</h2></div>
-          <label class="linha" style="gap:4px;font-size:.85rem">Zoom
+          <label class="linha" style="gap:var(--sp-1);font-size:.85rem">Zoom
             <select id="mp-zoom-j">${[50, 75, 100, 150].map((z) => `<option value="${z}" ${EDITOR.zoom === z ? 'selected' : ''}>${z}%</option>`).join('')}</select>
           </label>
         </div>
         <div class="mapa-canvas-wrap"><div style="display:inline-block;line-height:0">${renderSvg(m, { celula: CS, papel: 'jogador' })}</div></div>
-        <p class="ajuda-inline" style="margin-top:6px">Áreas escuras ainda não foram exploradas.</p>`;
+        <p class="ajuda-inline" style="margin-top:var(--sp-2)">Áreas escuras ainda não foram exploradas.</p>`;
       const svg = el.querySelector('svg');
       function zoomJ() {
         svg.setAttribute('width', Math.round(m.grid.largura * CS * EDITOR.zoom / 100));
@@ -1127,7 +1127,7 @@
       el.innerHTML = estadoVazio(icon('compass'), 'Nenhum mapa revelado', 'Quando o mestre revelar um mapa para o grupo, ele aparecerá aqui.');
       return;
     }
-    el.innerHTML = `<h2 style="margin-bottom:12px">${icon('compass')} Mapas da campanha</h2><div class="grid-3">${visiveis.map((m) => cardMapa(m, false)).join('')}</div>`;
+    el.innerHTML = `<h2 style="margin-bottom:var(--sp-3)">${icon('compass')} Mapas da campanha</h2><div class="grid-3">${visiveis.map((m) => cardMapa(m, false)).join('')}</div>`;
     el.querySelectorAll('[data-abrir]').forEach((b) => {
       b.onclick = () => App.navegar('mapas', { abrir: b.dataset.abrir });
     });

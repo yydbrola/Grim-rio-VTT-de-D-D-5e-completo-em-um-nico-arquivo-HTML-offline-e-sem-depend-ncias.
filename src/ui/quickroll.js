@@ -82,9 +82,9 @@
             <button class="qr-adv" data-adv="adv">Vantagem</button>
             <button class="qr-adv" data-adv="dis">Desvantagem</button>
           </div>
-          <p class="qr-rot" id="qr-rec-rot" style="margin-top:14px;display:none">Últimas rolagens</p>
+          <p class="qr-rot" id="qr-rec-rot" style="margin-top:var(--sp-4);display:none">Últimas rolagens</p>
           <div class="qr-presets" id="qr-recentes"></div>
-          <p class="qr-rot" style="margin-top:14px">Atalhos de D&amp;D</p>
+          <p class="qr-rot" style="margin-top:var(--sp-4)">Atalhos de D&amp;D</p>
           <div class="qr-presets" id="qr-presets"></div>
           <div class="qr-mesa vazia" id="qr-mesa"></div>
           <div class="qr-acao">

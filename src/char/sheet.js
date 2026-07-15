@@ -38,11 +38,11 @@
   }
   function blocoTestesMorte(pc) {
     const tm = pc.testesMorte || { sucessos: 0, falhas: 0 };
-    return `<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">
+    return `<div style="margin-top:var(--sp-3);border-top:1px solid var(--border);padding-top:8px">
       <div class="card-titulo" style="margin:0"><h3 style="color:var(--err)">☠ Testes contra a Morte</h3>
         <span><button class="btn btn-sm" id="tm-rolar">${icon('d20')} Rolar 1d20</button>
         <button class="btn btn-sm btn-ghost" id="tm-reset" title="Zerar" aria-label="Zerar testes contra a morte">${icon('restore')}</button></span></div>
-      <div class="linha" style="gap:16px;flex-wrap:wrap;margin-top:4px">
+      <div class="linha" style="gap:var(--sp-4);flex-wrap:wrap;margin-top:var(--sp-1)">
         <span><b style="color:var(--ok)">Sucessos</b> ${bolinhasMorte('suc', tm.sucessos)}</span>
         <span><b style="color:var(--err)">Falhas</b> ${bolinhasMorte('fal', tm.falhas)}</span>
       </div>
@@ -104,33 +104,33 @@
             <div class="card-titulo"><h3>Pontos de Vida ${tip('A 0 PV você cai inconsciente. PV temporário absorve dano primeiro e não acumula.')}</h3>
               <b style="font-size:1.3rem">${pvAtual}${pc.pv.temp ? ' <span style="color:var(--info)">+' + pc.pv.temp + '</span>' : ''} / ${d.pvMax}</b></div>
             <div class="pv-barra" role="progressbar" aria-valuenow="${pvAtual}" aria-valuemax="${d.pvMax}"><div style="width:${pct}%"></div></div>
-            <div class="linha" style="margin-top:10px">
+            <div class="linha" style="margin-top:var(--sp-3)">
               <input type="number" id="pv-delta" value="1" min="1" style="width:80px" aria-label="Quantidade">
               <button class="btn btn-sm btn-danger" id="pv-dano">− Dano</button>
               <button class="btn btn-sm" id="pv-cura">+ Cura</button>
               <button class="btn btn-sm" id="pv-temp">+ Temp</button>
             </div>
-            <div class="coluna" style="gap:8px;margin-top:10px">
-              <div class="linha" style="gap:8px;align-items:center">
+            <div class="coluna" style="gap:var(--sp-2);margin-top:var(--sp-3)">
+              <div class="linha" style="gap:var(--sp-2);align-items:center">
                 <button class="btn btn-sm" id="desc-curto">${icon('moon')} Descanso curto</button>
                 <button class="btn btn-sm" id="desc-longo">${icon('bed')} Descanso longo</button>
                 <span class="badge" style="white-space:nowrap">Dados de Vida: ${d.nivelTotal - (pc.pv.dadosVidaGastos || 0)}/${d.nivelTotal} ${d.dadosVida.map((x) => x.dado).join('+')}</span>
               </div>
-              <div class="grid-2" style="gap:8px">
+              <div class="grid-2" style="gap:var(--sp-2)">
                 <span class="ajuda-inline">Curto (1h): gaste Dados de Vida para curar (1 dado + mod. CON cada).</span>
                 <span class="ajuda-inline">Longo (8h): PV cheios, espaços de magia e recursos de volta.</span>
               </div>
             </div>
             ${pvAtual <= 0 ? blocoTestesMorte(pc) : ''}
           </div>
-          <div class="grid-3" style="gap:8px">
+          <div class="grid-3" style="gap:var(--sp-2)">
             <div class="atributo-caixa"><div class="nome">CA ${tip('Classe de Armadura: ' + d.caFonte)}</div><div class="modif">${d.ca}</div></div>
             <div class="atributo-caixa"><div class="nome">Iniciativa</div><div class="modif">${C().fmtMod(d.iniciativa)}</div></div>
             <div class="atributo-caixa"><div class="nome">Desloc.</div><div class="modif" style="font-size:1.1rem">${d.deslocamento} m</div></div>
           </div>
           <div class="card">
             <h3>Atributos & Salvaguardas ${tip('Clique para rolar. Shift = vantagem, Alt = desvantagem. ● = proficiente.')}</h3>
-            <div class="grid-3" style="gap:8px">
+            <div class="grid-3" style="gap:var(--sp-2)">
               ${C().ATRIBUTOS.map((a) => `
                 <div class="atributo-caixa">
                   <div class="nome">${C().NOME_ATRIBUTO[a]}</div>
@@ -143,7 +143,7 @@
           </div>
           <div class="card">
             <div class="card-titulo"><h3>Condições</h3>
-              <label class="linha" style="gap:6px;font-size:.85rem"><input type="checkbox" id="pc-insp" ${pc.inspiracao ? 'checked' : ''}> Inspiração ${tip('Gaste para ter vantagem em uma rolagem — recompensa do mestre por bom roleplay.')}</label></div>
+              <label class="linha" style="gap:var(--sp-2);font-size:.85rem"><input type="checkbox" id="pc-insp" ${pc.inspiracao ? 'checked' : ''}> Inspiração ${tip('Gaste para ter vantagem em uma rolagem — recompensa do mestre por bom roleplay.')}</label></div>
             <div class="linha">
               ${CONDICOES.map((cd) => `<button class="badge ${pc.condicoes.includes(cd) ? 'badge-cond' : ''}" data-cond="${cd}" style="cursor:pointer">${cd}</button>`).join('')}
             </div>
@@ -177,7 +177,7 @@
             ${d.recursos.map((r) => `
               <div class="linha" style="justify-content:space-between;padding:4px 0">
                 <span>${esc(r.nome)} <span class="badge">${r.recupera === 'curto' ? 'desc. curto' : 'desc. longo'}</span></span>
-                <span class="linha" style="gap:4px">
+                <span class="linha" style="gap:var(--sp-1)">
                   <button class="btn btn-sm" data-rec-usa="${esc(r.nome)}" ${r.gastos >= r.max ? 'disabled' : ''}>usar</button>
                   <b>${r.max === Infinity ? '∞' : (r.max - r.gastos) + '/' + r.max}</b>
                 </span>
@@ -305,7 +305,7 @@
         <h3 style="margin-top:0">${icon('arrowup')} Melhoria de Atributo (ASI) <span class="badge" id="lu-st-asi">pendente</span></h3>
         <p class="ajuda-inline">+2 num atributo, ou +1 em dois (máx. 20). Talentos são a alternativa avançada — nesta versão, aplique como homebrew via overrides.</p>
         <div class="linha">
-          ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:4px">${a.toUpperCase()} <select data-lu-asi="${a}">${[0, 1, 2].map((v) => `<option ${((st.asi[a] || 0) === v) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
+          ${C().ATRIBUTOS.map((a) => `<label class="linha" style="gap:var(--sp-1)">${a.toUpperCase()} <select data-lu-asi="${a}">${[0, 1, 2].map((v) => `<option ${((st.asi[a] || 0) === v) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
         </div>
         <p class="ajuda-inline" id="lu-asi-res">Distribua exatamente 2 pontos.</p>
       </div>` : ''}
@@ -317,16 +317,16 @@
       ${pedirSub ? `
       <div class="card">
         <h3 style="margin-top:0">${icon('target')} Subclasse <span class="badge">nível ${nivelSub}+</span> <span class="badge" id="lu-st-sub">pendente</span></h3>
-        <div class="coluna" style="gap:6px">${subs.map((sc) => `
+        <div class="coluna" style="gap:var(--sp-2)">${subs.map((sc) => `
           <button class="btn ${st.subEscolhida === sc.id ? 'btn-primary' : ''}" data-lu-sub="${sc.id}" style="text-align:left;display:block">
             <b>${esc(sc.nome)}</b>${sc.nomeOriginal ? ` <span class="ajuda-inline">(${esc(sc.nomeOriginal)})</span>` : ''}<br>
             <span class="ajuda-inline">${(sc.features || []).filter((f) => f.nivel <= nvNovo).map((f) => esc(f.nome)).join(' · ') || ''}</span>
           </button>`).join('')}</div>
         <p class="ajuda-inline" id="lu-sub-res">${st.subEscolhida ? '✓ ' + esc((subs.find((x) => x.id === st.subEscolhida) || {}).nome || '') + ' escolhida.' : 'Escolha uma subclasse para confirmar o nível.'}</p>
       </div>` : ''}
-      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap">
+      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3);gap:var(--sp-3);flex-wrap:wrap">
         <span class="ajuda-inline" id="lu-resumo"></span>
-        <span class="linha" style="gap:8px">
+        <span class="linha" style="gap:var(--sp-2)">
           <button class="btn" onclick="App.fecharModal()">Cancelar</button>
           <button class="btn btn-primary" id="lu-ok" disabled>Confirmar nível ${nvNovo}</button>
         </span>
@@ -465,12 +465,12 @@
     const corpo = () => `
       ${aviso ? `<p class="ajuda-inline">${aviso}</p>` : ''}
       <p><b>${esc(sc.nome)}</b> — escolha ${qtd} ${esc(oi.rotulo)}: <span class="badge">${sel.length}/${qtd}</span></p>
-      <div class="coluna" style="gap:6px">${(oi.opcoes || []).map((op) => `
+      <div class="coluna" style="gap:var(--sp-2)">${(oi.opcoes || []).map((op) => `
         <button class="btn ${sel.includes(op.id) ? 'btn-primary' : ''}" data-eo="${op.id}" style="text-align:left;display:block">
           <b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<br>
           <span class="ajuda-inline">${esc(op.resumo || '')}</span>
         </button>`).join('')}</div>
-      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharModal()">Cancelar</button>
         <button class="btn btn-primary" id="eo-ok">Salvar</button>
       </div>`;
@@ -540,17 +540,17 @@
       concede.push(`Escolhe ${qtd || '?'} ${oi.rotulo || 'opções'}`);
     }
     const concedeHtml = concede.length
-      ? `<h3 style="margin-top:12px">O que esta subclasse concede</h3><ul style="margin:4px 0 0 18px">${concede.map((c) => `<li>${c}</li>`).join('')}</ul>`
+      ? `<h3 style="margin-top:var(--sp-3)">O que esta subclasse concede</h3><ul style="margin:4px 0 0 18px">${concede.map((c) => `<li>${c}</li>`).join('')}</ul>`
       : '';
 
     App.modal(`
       <div class="modal-titulo"><h2>${icon('wizard')} ${esc(sc.nome)}</h2></div>
       <p class="ajuda-inline">${sc.nomeOriginal ? esc(sc.nomeOriginal) + ' · ' : ''}${esc(cl.nome)} ${sc.fonte ? '· ' + badge(sc.fonte) : ''} ${tagsPapel} ${complex}</p>
       ${sc.descricao ? `<p class="lore">${esc(sc.descricao)}</p>` : ''}
-      <h3 style="margin-top:12px">Características</h3>
+      <h3 style="margin-top:var(--sp-3)">Características</h3>
       ${featHtml || '<p class="ajuda-inline">Sem características detalhadas nesta versão.</p>'}
       ${concedeHtml}
-      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:14px">
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-4)">
         <button class="btn" id="det-voltar">← Voltar</button>
         <button class="btn btn-primary" id="det-confirmar">${opts.jaSelecionada ? 'Confirmar' : 'Escolher esta subclasse'}</button>
       </div>`, (m) => {
@@ -621,7 +621,7 @@
         ? [icon('close') + ' Despreparar', icon('plus', { label: 'Preparar' }) + ' Preparar hoje']
         : [icon('close') + ' Remover do repertório', icon('plus', { label: 'Adicionar' }) + ' Adicionar ao repertório'];
       return `${ficha}
-        <div class="linha" style="margin-top:10px">
+        <div class="linha" style="margin-top:var(--sp-3)">
           <button class="btn ${marcada ? '' : 'btn-primary'}" data-gm-toggle="${esc(m.id)}">${marcada ? rotulos[0] : rotulos[1]}</button>
         </div>`;
     };
@@ -630,13 +630,13 @@
       ${aviso ? `<p class="ajuda-inline">${aviso}</p>` : ''}
       ${modoPrep ? `<p class="ajuda-inline">Sua classe tem acesso a <b>toda</b> a lista — escolha aqui as <b>${cj.preparadasMax}</b> magias <b>preparadas do dia</b> (troque a cada descanso longo).</p>` : ''}
       ${!modoPrep && cj.preparada ? `<p class="ajuda-inline">Seu <b>grimório</b> comporta ${cj.conhecidasMax} magias neste nível (6 no 1º + 2 por nível); dentre elas, prepare até <b>${cj.preparadasMax}</b>/dia na ficha.</p>` : ''}
-      <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+      <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2);align-items:center">
         <input type="search" id="gm-busca" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:180px">
-        <span id="gm-badges" class="linha" style="gap:6px;flex-wrap:wrap;align-items:center">${badgesHtml()}</span>
+        <span id="gm-badges" class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">${badgesHtml()}</span>
       </div>
       <div class="wz-master">
         <div class="wz-mg-esq" style="min-width:0">
-          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+          <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
             ${circos.map((c2) => `<button class="btn btn-sm ${circ === c2 ? 'btn-primary' : ''}" data-gm-circ="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
           </div>
           <div class="wz-mg-listawrap"><div class="wz-lista" id="gm-lista">
@@ -645,7 +645,7 @@
         </div>
         <div class="wz-detalhe" id="gm-det">${detalheHtml()}</div>
       </div>
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)">
         <button class="btn" id="gm-cancelar">Cancelar</button>
         <button class="btn btn-primary" id="gm-ok">Salvar magias</button>
       </div>`, (m) => {
@@ -743,24 +743,24 @@
         .sort((a, b) => Number(prep.includes(b.id)) - Number(prep.includes(a.id)) || a.nome.localeCompare(b.nome, 'pt'));
     };
     return `
-      <div class="card" style="margin-bottom:12px">
+      <div class="card" style="margin-bottom:var(--sp-3)">
         <div class="linha" style="justify-content:space-between">
           <span>CD <b>${cj.cd}</b> · Ataque mágico <b>${C().fmtMod(cj.ataque)}</b> ${btnRolar('🎲 Ataque mágico', '1d20+' + cj.ataque, `data-rotulo="Ataque mágico"`)}</span>
           ${cj.preparada ? `<span>Preparadas: <b>${pc.magias.preparadas.length}/${cj.preparadasMax}</b> ${tip('Após cada descanso longo você pode trocar quais magias estão preparadas.')}</span>` : ''}
           <button class="btn btn-sm" id="btn-gerenciar-magias">${icon('sparkle')} Gerenciar magias</button>
         </div>
-        ${bonus.length ? `<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
+        ${bonus.length ? `<div style="margin-top:var(--sp-2);border-top:1px solid var(--border);padding-top:8px">
           <b>${d.subclassePrimaria ? esc(d.subclassePrimaria.nome) : 'Subclasse'} — sempre preparadas</b> ${tip('Concedidas pela subclasse; não contam no seu limite de magias conhecidas e não podem ser removidas.')}<br>
           ${bonus.map((mg) => `<span class="badge" title="${esc(mg.resumo || '')}">${esc(mg.nome)} (${mg.circulo === 0 ? 'truque' : mg.circulo + 'º'})</span>`).join(' ')}
         </div>` : ''}
-        ${cj.slots ? `<div class="linha" style="margin-top:8px">${cj.slots.map((s, i) => {
+        ${cj.slots ? `<div class="linha" style="margin-top:var(--sp-2)">${cj.slots.map((s, i) => {
           if (s <= 0) return '';
           const usados = gastos[i + 1] || 0;
           return `<span class="badge" style="font-size:.85rem">${i + 1}º: ${'●'.repeat(Math.max(0, s - usados))}${'○'.repeat(usados)}
             <button class="btn btn-sm btn-ghost" data-slot-usa="${i + 1}" ${usados >= s ? 'disabled' : ''} title="gastar espaço">−</button>
             <button class="btn btn-sm btn-ghost" data-slot-volta="${i + 1}" ${usados <= 0 ? 'disabled' : ''} title="recuperar espaço">+</button></span>`;
         }).join('')}</div>` : ''}
-        ${cj.slotsPacto ? `<div class="linha" style="margin-top:8px"><span class="badge">Pacto: ${cj.slotsPacto.slots}× espaços de ${cj.slotsPacto.circulo}º círculo
+        ${cj.slotsPacto ? `<div class="linha" style="margin-top:var(--sp-2)"><span class="badge">Pacto: ${cj.slotsPacto.slots}× espaços de ${cj.slotsPacto.circulo}º círculo
           <button class="btn btn-sm btn-ghost" data-slot-usa="pacto" ${(gastos.pacto || 0) >= cj.slotsPacto.slots ? 'disabled' : ''}>−</button>
           <span>${(cj.slotsPacto.slots - (gastos.pacto || 0))} livres</span></span></div>` : ''}
       </div>
@@ -769,7 +769,7 @@
       ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((circ) => {
         const doCirc = listaDoCirc(circ);
         if (!doCirc.length) return '';
-        return `<h3 style="margin-top:12px">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
+        return `<h3 style="margin-top:var(--sp-3)">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
           ${doCirc.map((m) => `
             <div class="linha" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0">
               <span>${cj.preparada && circ > 0 ? `<input type="checkbox" data-prep="${m.id}" ${pc.magias.preparadas.includes(m.id) ? 'checked' : ''} aria-label="preparada"> ` : ''}
@@ -857,7 +857,7 @@
                 <option value="">Sem armadura</option>
                 ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${pc.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? '+DES' + (a.maxDes ? ' máx' + a.maxDes : '') : ''})</option>`).join('')}
               </select>
-              <label class="linha" style="gap:6px"><input type="checkbox" id="inv-escudo" ${pc.armadura.escudo ? 'checked' : ''}> Escudo</label>
+              <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="inv-escudo" ${pc.armadura.escudo ? 'checked' : ''}> Escudo</label>
             </div>
             <p class="ajuda-inline">CA atual: <b>${d.ca}</b> (${esc(d.caFonte)})</p>
           </div>
@@ -1211,7 +1211,7 @@
       // Sub-abas (Combate/Magias/Inventário/História) vivem na rail lateral e na tabbar mobile —
       // a tira duplicada sob o nome foi removida (toda navegação é pela barra lateral).
       el.innerHTML = `
-        <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
+        <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:var(--sp-3);flex-wrap:wrap">
           <div class="linha">
             <span class="avatar-aro">${g.DND.avatar.iniciais(pc.identidade.nome, 56, { spriteId: pc.spriteId || g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}</span>
             <div>

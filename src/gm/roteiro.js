@@ -375,8 +375,8 @@
     });
 
     el.innerHTML = `
-      <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-        <div class="linha" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
           <select id="rot-sel" aria-label="Roteiro" style="min-width:150px;font-weight:bold">
             ${(c.roteiros).map((r) => `<option value="${r.id}" ${r.id === rot.id ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}
           </select>
@@ -384,8 +384,8 @@
           <button class="btn btn-sm btn-ghost" id="rot-renomear">Renomear</button>
           <span class="badge">${(rot.nodos || []).length} nós · ${(rot.arestas || []).length} arestas</span>
         </div>
-        <div class="linha" style="gap:6px;flex-wrap:wrap;align-items:center">
-          <span class="linha" style="gap:4px;font-size:.85rem" role="group" aria-label="Zoom">Zoom
+        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
+          <span class="linha" style="gap:var(--sp-1);font-size:.85rem" role="group" aria-label="Zoom">Zoom
             <button class="btn btn-sm btn-ghost" id="rot-zoom-menos">−</button>
             <b id="rot-zoom-val" style="min-width:44px;text-align:center">${EDITOR.zoom}%</b>
             <button class="btn btn-sm btn-ghost" id="rot-zoom-mais">+</button>
@@ -398,7 +398,7 @@
       <div class="mapa-wrap">
         <div class="mapa-toolbar">
           ${Object.keys(libGrupos).map((cat) => `<div class="grupo"><h4>${esc(CAT_ROTULO[cat] || cat)}</h4>
-            <div class="coluna" style="gap:5px">${libGrupos[cat].map(([k, d]) =>
+            <div class="coluna" style="gap:var(--sp-1)">${libGrupos[cat].map(([k, d]) =>
               `<button class="no-lib-item" data-add="${k}" title="Adicionar ${esc(d.rotulo)}"><span class="sw cat-${cat}"></span>${esc(d.rotulo)}</button>`).join('')}</div></div>`).join('')}
           <div class="grupo"><h4>Seleção</h4>
             <button class="btn btn-sm" id="rot-editar" ${EDITOR.sel ? '' : 'disabled'}>Editar</button>
@@ -475,7 +475,7 @@
     el.querySelector('#rot-renomear').onclick = () => {
       App.modal(`<div class="modal-titulo"><h2>Renomear roteiro</h2></div>
         <label class="campo"><span class="rotulo">Nome</span><input id="rot-rn" value="${esc(rot.nome)}" maxlength="60"></label>
-        <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="rot-rn-ok">Salvar</button></div>`, (m) => {
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="rot-rn-ok">Salvar</button></div>`, (m) => {
         m.querySelector('#rot-rn-ok').onclick = () => {
           const nome = m.querySelector('#rot-rn').value.trim() || 'Roteiro';
           App.commit('Renomear roteiro', (cc) => { const r = cc.roteiros.find((x) => x.id === rot.id); if (r) r.nome = nome; });
@@ -675,7 +675,7 @@
         return g.DND.ui.campo(cp.rotulo, `<input type="text" id="f-${cp.key}" value="${esc(val != null ? val : '')}">`);
       }).join('');
       App.drawer(def.rotulo, `${campoHtml}
-        <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="f-salvar">Salvar</button></div>`, (dr) => {
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="f-salvar">Salvar</button></div>`, (dr) => {
         dr.querySelector('#f-salvar').onclick = () => {
           const novo = {};
           def.campos.forEach((cp) => {
@@ -711,9 +711,9 @@
         ? `<div class="campo"><span class="rotulo">Vínculo atual</span><div class="ref-lista">${E.refChip(no.ref.refTipo, no.ref.refId, c, { nome: no.ref.nomeSnapshot })}</div></div>`
         : '';
       App.drawer('Vincular entidade', `${vinculoAtual}<div id="e-form">${montar(tipoAtual)}</div>
-        <div class="linha" style="justify-content:space-between;gap:8px;margin-top:12px">
+        <div class="linha" style="justify-content:space-between;gap:var(--sp-2);margin-top:var(--sp-3)">
           <span>${no.ref ? `<button class="btn btn-sm" id="e-abrir">${icon('folder')} Abrir ${esc((E.def(no.ref.refTipo) || {}).rotulo || 'entidade')}</button>` : ''}</span>
-          <span class="linha" style="gap:8px"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="e-salvar">Vincular</button></span>
+          <span class="linha" style="gap:var(--sp-2)"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="e-salvar">Vincular</button></span>
         </div>`, (dr) => {
         const reMontar = (tipo) => { dr.querySelector('#e-form').innerHTML = montar(tipo); ligar(); };
         function ligar() {
@@ -750,7 +750,7 @@
     el.querySelector('#rot-md').onclick = () => {
       App.modal(`<div class="modal-titulo"><h2>Exportar História</h2></div>
         <p class="ajuda-inline">Percorre o grafo a partir do Início e gera um documento narrativo.</p>
-        <div class="coluna" style="gap:8px;margin-top:10px">
+        <div class="coluna" style="gap:var(--sp-2);margin-top:var(--sp-3)">
           <button class="btn btn-primary" id="rot-md-jog">Versão do jogador (.md)</button>
           <button class="btn" id="rot-md-mestre">Versão do mestre — com segredos (.md)</button>
           <button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button>

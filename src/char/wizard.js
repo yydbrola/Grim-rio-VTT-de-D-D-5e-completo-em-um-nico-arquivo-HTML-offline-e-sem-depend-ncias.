@@ -94,7 +94,7 @@
     const { esc, tip } = U();
     const asiTxt = (r) => Object.entries(r.asi || {}).map(([k, v]) => k.toUpperCase() + ' +' + v).join(', ') || 'à escolha';
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">A raça define traços natos: bônus de atributo, deslocamento, visão no escuro e habilidades como resistências. ${tip('Não existe escolha errada — os bônus de atributo é que combinam melhor com certas classes (ex.: +2 DES favorece ladinos).')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">A raça define traços natos: bônus de atributo, deslocamento, visão no escuro e habilidades como resistências. ${tip('Não existe escolha errada — os bônus de atributo é que combinam melhor com certas classes (ex.: +2 DES favorece ladinos).')}</p>
       ${masterDetail({
         itens: racas(), ativoId: draft.racas[0] || null, attr: 'raca', rotulo: 'Raças',
         renderItem: (r) => `${g.DND.icons.raca(r.id)} ${esc(r.nome)}<span class="wz-item-sub">${esc(asiTxt(r))}</span>`,
@@ -144,7 +144,7 @@
     const sel = draft.classes[0];
     const nomesPer = (ids) => (ids || []).map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? pp.nome : p; });
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">A classe é a profissão do herói — define o que você faz em combate, seus pontos de vida e se conjura magias. ${tip('Para a primeira vez: Guerreiro é direto, Clérigo cura e luta, Mago tem o maior arsenal de magias (mas é frágil).')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">A classe é a profissão do herói — define o que você faz em combate, seus pontos de vida e se conjura magias. ${tip('Para a primeira vez: Guerreiro é direto, Clérigo cura e luta, Mago tem o maior arsenal de magias (mas é frágil).')}</p>
       ${masterDetail({
         itens: classesLista(), ativoId: sel ? sel.classe : null, attr: 'classe', rotulo: 'Classes',
         renderItem: (c) => `${g.DND.icons.classe(c.id)} ${esc(c.nome)}<span class="wz-item-sub">d${c.dadoVida} PV · ${c.conjuracao ? 'conjurador' : 'marcial'}</span>`,
@@ -167,14 +167,14 @@
             </div>
             <p style="margin:6px 0"><b>Perícias.</b> Escolhe ${c.pericias ? c.pericias.escolhe : 0} entre: ${esc(nomesPer(c.pericias && c.pericias.de).join(', '))}.</p>
             <p style="margin:6px 0"><b>Proficiências.</b> ${esc([(c.armaduras || []).join(', '), (c.armas || []).join(', ')].filter(Boolean).join(' · ') || '—')}</p>
-            ${feats.length ? `<h3 style="font-size:1rem;margin-top:10px">O que você ganha cedo (nv 1–3)</h3>
+            ${feats.length ? `<h3 style="font-size:1rem;margin-top:var(--sp-3)">O que você ganha cedo (nv 1–3)</h3>
               ${feats.map((f) => `<p style="margin:6px 0"><span class="badge">nv ${f.nivel}</span> <b>${esc(f.nome)}.</b> ${esc(f.resumo)}</p>`).join('')}` : ''}
             ${eSel ? `
             <hr>
             <div class="linha">
               ${U().campo('Nível inicial', `<input type="number" id="cl-nivel" min="1" max="20" value="${sel.nivel || 1}" style="width:90px">`, 'Comece no 1 se for sua primeira vez.')}
             </div>
-            <div id="cl-sub"></div>` : `<p class="ajuda-inline" style="margin-top:8px">Clique no item da lista para escolher esta classe.</p>`}
+            <div id="cl-sub"></div>` : `<p class="ajuda-inline" style="margin-top:var(--sp-2)">Clique no item da lista para escolher esta classe.</p>`}
           </div>`;
         },
       })}`;
@@ -202,12 +202,12 @@
         // Seleção explícita (nível inicial já dá acesso à subclasse).
         const { esc, nomeBi } = U();
         sub.innerHTML = `<p><b>Subclasse</b> <span class="badge">nível ${nivelSub}+</span> — escolha uma:</p>
-          <div class="coluna" style="gap:6px">${subs.map((sc) => `
+          <div class="coluna" style="gap:var(--sp-2)">${subs.map((sc) => `
             <button class="btn ${draft.classes[0].subclasse === sc.id ? 'btn-primary' : ''}" data-sub="${sc.id}" style="text-align:left;display:block">
               <b>${esc(nomeBi(sc))}</b><br>
               <span class="ajuda-inline">${(sc.features || []).filter((f) => f.nivel <= (draft.classes[0].nivel || 1)).map((f) => esc(f.nome)).join(' · ') || ''}</span>
             </button>`).join('')}</div>
-          ${!draft.classes[0].subclasse ? '<p class="estado-erro" style="margin-top:6px">Escolha uma subclasse para continuar.</p>' : ''}
+          ${!draft.classes[0].subclasse ? '<p class="estado-erro" style="margin-top:var(--sp-2)">Escolha uma subclasse para continuar.</p>' : ''}
           ${(() => {
             const scSel = subs.find((x) => x.id === draft.classes[0].subclasse);
             const oi = scSel && scSel.opcoesInternas;
@@ -217,9 +217,9 @@
             draft.escolhasSubclasse = draft.escolhasSubclasse || {};
             const escolhidas = draft.escolhasSubclasse[oi.categoria] || [];
             const { esc } = U();
-            return `<div style="margin-top:12px"><p><b>${esc(scSel.nome)}</b> — escolha ${qtd} ${esc(oi.rotulo)}:
+            return `<div style="margin-top:var(--sp-3)"><p><b>${esc(scSel.nome)}</b> — escolha ${qtd} ${esc(oi.rotulo)}:
               <span class="badge">${escolhidas.length}/${qtd}</span></p>
-              <div class="coluna" style="gap:6px">${(oi.opcoes || []).map((op) => `
+              <div class="coluna" style="gap:var(--sp-2)">${(oi.opcoes || []).map((op) => `
                 <button class="btn ${escolhidas.includes(op.id) ? 'btn-primary' : ''}" data-opcao-interna="${op.id}" style="text-align:left;display:block">
                   <b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<br>
                   <span class="ajuda-inline">${esc(op.resumo || '')}</span>
@@ -290,11 +290,11 @@
       manual: `<p class="ajuda-inline" style="margin:0"><b>Como preencher:</b> digite qualquer valor de 3 a 18 — para mesas com regras próprias ou personagens importados.</p>`,
     }[met];
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Os 6 atributos são a base de tudo. O que importa é o <b>modificador</b>: (valor − 10) ÷ 2. ${tip('Priorize o atributo-chave da classe: FOR/DES para marciais, INT para mago, SAB para clérigo/druida, CAR para bardo/bruxo/feiticeiro/paladino.')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Os 6 atributos são a base de tudo. O que importa é o <b>modificador</b>: (valor − 10) ÷ 2. ${tip('Priorize o atributo-chave da classe: FOR/DES para marciais, INT para mago, SAB para clérigo/druida, CAR para bardo/bruxo/feiticeiro/paladino.')}</p>
       <div class="wz-metodos">
         ${metodos.map(([id, r, d2]) => `<button class="wz-metodo" aria-pressed="${met === id}" data-met="${id}"><b>${r}</b><span class="wz-item-sub">${esc(d2)}</span></button>`).join('')}
       </div>
-      <div class="card" style="margin-bottom:12px">${guia}</div>
+      <div class="card" style="margin-bottom:var(--sp-3)">${guia}</div>
       <div class="grid-3">
         ${C().ATRIBUTOS.map((a) => {
           const base = draft.atributos[a];
@@ -379,7 +379,7 @@
     const escolhidas = draft.pericias.filter((p) => opcoes.includes(p) && !fixasAnt.includes(p));
     const nomesPer = (ids) => (ids || []).map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? pp.nome : p; });
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">O antecedente é a vida do herói antes da aventura — dá 2 perícias e tabelas de personalidade. ${tip('As perícias do antecedente somam-se às da classe. Perícia treinada = seu bônus de proficiência entra na rolagem.')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">O antecedente é a vida do herói antes da aventura — dá 2 perícias e tabelas de personalidade. ${tip('As perícias do antecedente somam-se às da classe. Perícia treinada = seu bônus de proficiência entra na rolagem.')}</p>
       ${masterDetail({
         itens: antecedentes(), ativoId: draft.identidade.antecedente || null, attr: 'ant', rotulo: 'Antecedentes',
         renderItem: (a) => `${esc(a.nome)}<span class="wz-item-sub">${esc(nomesPer(a.pericias).join(', '))}</span>`,
@@ -395,7 +395,7 @@
         </div>`,
       })}
       ${cl ? `
-      <div class="card" style="margin-top:12px">
+      <div class="card" style="margin-top:var(--sp-3)">
         <h3>Perícias da classe ${tip('Sua classe deixa escolher ' + escolhe + ' perícias desta lista. As do antecedente já estão garantidas.')}</h3>
         <p class="ajuda-inline">Escolha ${escolhe} — selecionadas: ${escolhidas.length}/${escolhe}</p>
         <div class="linha">
@@ -623,7 +623,7 @@
       for (let k = 0; k < qtd; k++) {
         const chave = prefixo + n;
         const val = st.armas[chave] || '';
-        html += `<select data-kit-arma="${chave}" aria-label="Escolher arma" style="margin-top:6px;margin-right:6px;max-width:100%">
+        html += `<select data-kit-arma="${chave}" aria-label="Escolher arma" style="margin-top:var(--sp-2);margin-right:var(--sp-2);max-width:100%">
           <option value="">— escolha a arma —</option>
           ${lista.map((a) => `<option value="${a.id}" ${val === a.id ? 'selected' : ''}>${esc(a.nome)} (${a.dano} ${a.tipoDano})</option>`).join('')}
         </select>`;
@@ -653,7 +653,7 @@
       const opAtiva = sel ? linha.opcoes['abc'.indexOf(sel)] : null;
       return `<div class="wz-kit-linha">
         <b>${esc(linha.rotulo)}</b><span class="ajuda-inline"> — escolha uma opção${sel ? '' : ' ↓'}</span>
-        <div class="${linha.opcoes.length >= 3 ? 'grid-3' : 'grid-2'}" style="margin-top:4px;gap:8px">
+        <div class="${linha.opcoes.length >= 3 ? 'grid-3' : 'grid-2'}" style="margin-top:var(--sp-1);gap:var(--sp-2)">
           ${linha.opcoes.map((op, oi) => {
             const key = 'abc'[oi];
             return `<button class="opcao-cartao" aria-pressed="${sel === key}" data-kit-op="${li}:${key}" style="margin-bottom:0">
@@ -667,8 +667,8 @@
     }).join('');
     const fixos = ki.fixo || [];
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Seu enxoval inicial: o kit de ${esc(cl.nome)} traz escolhas prontas, e o antecedente completa a mochila. Tudo vira item de verdade no inventário. ${tip('Regra do 5e: equipamento inicial = kit da classe + itens do antecedente. Alternativa: abrir mão do kit e começar só com ouro para comprar tudo na loja.')}</p>
-      <label class="linha" style="gap:8px;align-items:center;margin-bottom:8px">
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Seu enxoval inicial: o kit de ${esc(cl.nome)} traz escolhas prontas, e o antecedente completa a mochila. Tudo vira item de verdade no inventário. ${tip('Regra do 5e: equipamento inicial = kit da classe + itens do antecedente. Alternativa: abrir mão do kit e começar só com ouro para comprar tudo na loja.')}</p>
+      <label class="linha" style="gap:var(--sp-2);align-items:center;margin-bottom:var(--sp-2)">
         <input type="checkbox" id="eq-so-ouro" ${soOuro ? 'checked' : ''}>
         <b>Prefiro começar só com ouro</b> <span class="badge">${esc(ki.ouroAlternativo || '—')}</span>
         <span class="ajuda-inline">— descarta o kit da classe e libera a rolagem de ouro (itens do antecedente ficam).</span>
@@ -679,9 +679,9 @@
         ${fixos.length ? `<p style="margin:4px 0 0">Vem automaticamente: ${fixos.map((c) => `<span class="badge">${esc(nomeConcessao(c))}</span>`).join(' ')}</p>${selectsArmaHtml(fixos, 'fixo:', st)}` : ''}
         ${kitLinhas}
       </div>` : ''}
-      <div class="card" style="margin-top:8px">
+      <div class="card" style="margin-top:var(--sp-2)">
         <div class="linha" style="align-items:center">
-          <label class="linha" style="gap:6px;align-items:center"><b>Ouro:</b>
+          <label class="linha" style="gap:var(--sp-2);align-items:center"><b>Ouro:</b>
             <input type="number" id="eq-ouro-in" min="0" value="${draft.moedas.po || 0}" style="width:110px" aria-label="Ouro em peças de ouro"> po
           </label>
           ${soOuro ? `<button class="btn btn-sm" id="rolar-ouro">${icon('d20')} Rolar ${esc(ki.ouroAlternativo || '5d4 × 10 po')}</button>` : ''}
@@ -689,11 +689,11 @@
           ${draft._equipAnt && draft._equipAnt.ouroPC ? `<span class="badge">${fmtPreco(draft._equipAnt.ouroPC)} do antecedente</span>` : ''}
         </div>
       </div>
-      <div class="wz-master" style="margin-top:8px">
+      <div class="wz-master" style="margin-top:var(--sp-2)">
         <div class="wz-mg-esq" style="min-width:0">
           <h3 style="margin:0 0 6px">${icon('coin')} Extras — loja</h3>
-          <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:6px">
-          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+          <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:var(--sp-2)">
+          <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
             ${cats.map(([id, r]) => `<button class="btn btn-sm ${lojaCat === id ? 'btn-primary' : ''}" data-lojacat="${id}">${r}</button>`).join('')}
           </div>
           <div class="wz-mg-listawrap"><div class="wz-lista wz-loja" id="eq-loja">
@@ -708,21 +708,21 @@
                 <div style="flex:1;min-width:0"><b>${esc(i.nome)}</b>${badgeOrigem(i)}</div>
                 ${travado(i) ? `<span>×${i.qtd || 1}</span>` : `<button class="btn btn-sm" data-eq-menos="${idx}" aria-label="Diminuir">−</button><span>×${i.qtd || 1}</span><button class="btn btn-sm" data-eq-mais="${idx}" aria-label="Aumentar">+</button><button class="btn btn-sm btn-ghost" data-eq-remover="${idx}" aria-label="Remover">${icon('trash', { label: 'Remover' })}</button>`}
               </div>`).join('') : '<p class="ajuda-inline">Vazia — escolha as opções do kit acima, compre na loja ao lado ou adicione um item seu.</p>'}
-            <div class="linha" style="margin-top:8px">
+            <div class="linha" style="margin-top:var(--sp-2)">
               <input type="text" id="eq-cust-nome" placeholder="Item próprio (ex.: mapa da vila)" style="flex:1;min-width:140px" aria-label="Item personalizado">
               <button class="btn btn-sm" id="eq-cust-add">${icon('plus')} Adicionar</button>
             </div>
           </div>
         </div>
       </div>
-      <div class="card" style="margin-top:12px">
+      <div class="card" style="margin-top:var(--sp-3)">
         <h3>Armadura equipada <span class="badge badge-acento">CA resultante: ${dCalc.ca}</span> ${tip('A armadura define sua CA. Sem armadura: 10 + DES (bárbaro e monge têm cálculos próprios).')}</h3>
         <div class="linha">
           <select id="eq-arm" aria-label="Armadura">
             <option value="">Sem armadura</option>
             ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${draft.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? ' + DES' + (a.maxDes ? ' máx ' + a.maxDes : '') : ''})</option>`).join('')}
           </select>
-          <label class="linha" style="gap:6px"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo (+2)</label>
+          <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo (+2)</label>
         </div>
         ${armSel ? `
         <p style="margin:8px 0 0">
@@ -733,8 +733,8 @@
           <span class="badge">${armSel.peso} kg</span>
           <span class="badge">${esc(armSel.preco || '')}</span>
         </p>
-        <p class="ajuda-inline" style="margin-top:4px">${armSel.tipo === 'leve' ? 'Leve: some toda a sua DES — ideal para ágeis e furtivos.' : armSel.tipo === 'media' ? 'Média: soma DES até +2 — equilíbrio entre proteção e mobilidade.' : 'Pesada: CA fixa e alta, ignora DES — o tanque clássico.'}</p>` : `
-        <p class="ajuda-inline" style="margin-top:6px">Sem armadura: CA 10 + modificador de DES. Leves somam toda a DES; médias até +2; pesadas têm CA fixa (e as maiores exigem Força mínima).</p>`}
+        <p class="ajuda-inline" style="margin-top:var(--sp-1)">${armSel.tipo === 'leve' ? 'Leve: some toda a sua DES — ideal para ágeis e furtivos.' : armSel.tipo === 'media' ? 'Média: soma DES até +2 — equilíbrio entre proteção e mobilidade.' : 'Pesada: CA fixa e alta, ignora DES — o tanque clássico.'}</p>` : `
+        <p class="ajuda-inline" style="margin-top:var(--sp-2)">Sem armadura: CA 10 + modificador de DES. Leves somam toda a DES; médias até +2; pesadas têm CA fixa (e as maiores exigem Força mínima).</p>`}
       </div>`;
   }
   function bindEquipamento(el, App) {
@@ -869,7 +869,7 @@
     const prep = cj && modoPrepDe(cj) && m.circulo > 0;
     const ficha = g.DND.compendio && g.DND.compendio.fichaMagiaHtml ? g.DND.compendio.fichaMagiaHtml(m) : `<div class="card"><h3>${esc(m.nome)}</h3><p>${esc(m.resumo || '')}</p></div>`;
     return `${ficha}
-      <div class="linha" style="margin-top:10px">
+      <div class="linha" style="margin-top:var(--sp-3)">
         <button class="btn ${sel ? '' : 'btn-primary'}" data-mgtoggle="${m.id}">${sel ? icon('close') + (prep ? ' Despreparar' : ' Remover do repertório') : icon('plus', { label: 'Adicionar' }) + (prep ? ' Preparar hoje' : ' Adicionar ao repertório')}</button>
       </div>`;
   }
@@ -896,8 +896,8 @@
     const circos = [null].concat([0, 1, 2, 3, 4, 5].filter((c2) => c2 <= maxCirc && todas.some((m) => m.circulo === c2)));
     const lista = magiasFiltradas(maxCirc);
     return `
-      ${!cobertura ? `<p class="estado-erro" style="margin-bottom:8px">Lista de magias de ${esc(cl.nome)} é <b>parcial</b> nesta versão — mago e clérigo estão completos até o 3º círculo.</p>` : ''}
-      <div class="linha" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+      ${!cobertura ? `<p class="estado-erro" style="margin-bottom:var(--sp-2)">Lista de magias de ${esc(cl.nome)} é <b>parcial</b> nesta versão — mago e clérigo estão completos até o 3º círculo.</p>` : ''}
+      <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2);align-items:center">
         <input type="search" id="wz-mg-busca" value="${esc(magiaBusca)}" placeholder="Buscar magia…" aria-label="Buscar magia" style="flex:1;min-width:200px">
         <span class="badge ${truquesSel.length >= (cj.truques || 0) ? 'badge-ok' : ''}">truques ${truquesSel.length}/${cj.truques || 0}</span>
         ${modoPrep
@@ -912,7 +912,7 @@
       </div>
       <div class="wz-master">
         <div class="wz-mg-esq" style="min-width:0">
-          <div class="linha" style="gap:4px;margin-bottom:6px;flex-wrap:wrap">
+          <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
             ${circos.map((c2) => `<button class="btn btn-sm ${magiaCirc === c2 ? 'btn-primary' : ''}" data-mgcirc="${c2 == null ? '' : c2}">${c2 == null ? 'Todos' : (c2 === 0 ? 'Truques' : c2 + 'º')}</button>`).join('')}
           </div>
           <div class="wz-mg-listawrap"><div class="wz-lista" id="wz-mg-lista">
@@ -991,14 +991,14 @@
     const ant = draft.identidade.antecedente ? C().getAntecedente(draft.identidade.antecedente) : null;
     const h = draft.historia;
     const grupo = (chave, rotulo, fonte) => `
-      <div class="card" style="margin-bottom:8px"><h3 style="font-size:1rem">${rotulo} ${tip('Clique em 🎲 para sortear da tabela do seu antecedente, ou escreva o seu.')}</h3>
+      <div class="card" style="margin-bottom:var(--sp-2)"><h3 style="font-size:1rem">${rotulo} ${tip('Clique em 🎲 para sortear da tabela do seu antecedente, ou escreva o seu.')}</h3>
         <div class="linha">
           <input type="text" data-hist="${chave}" value="${esc((h[chave] || [])[0] || '')}" placeholder="—" style="flex:1">
           <button class="btn btn-sm" data-sorteia="${chave}" ${fonte && fonte.length ? '' : 'disabled'}>${icon('d20',{label:'Sortear'})}</button>
         </div></div>`;
     return `
-      <p class="ajuda-inline" style="margin-bottom:12px">Personalidade transforma números em personagem. As tabelas vêm do antecedente <b>${ant ? esc(ant.nome) : '—'}</b>.</p>
-      <div class="grid-2" style="gap:8px">
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Personalidade transforma números em personagem. As tabelas vêm do antecedente <b>${ant ? esc(ant.nome) : '—'}</b>.</p>
+      <div class="grid-2" style="gap:var(--sp-2)">
         ${grupo('tracos', 'Traço de personalidade', ant && ant.tracos)}
         ${grupo('ideais', 'Ideal', ant && ant.ideais)}
         ${grupo('vinculos', 'Vínculo', ant && ant.vinculos)}
@@ -1007,7 +1007,7 @@
       <div class="card">
         <h3 style="font-size:1rem">História (backstory) ${tip('2–5 frases bastam: de onde veio, o que quer, o que perdeu. O botão gera um gancho para destravar.')}</h3>
         <textarea data-hist-back placeholder="Órfã criada por mercadores anões, Kira aprendeu que todo segredo tem um preço...">${esc(h.backstory || '')}</textarea>
-        <div class="linha" style="margin-top:8px"><button class="btn btn-sm" id="hist-gancho">${icon('d20')} Gancho de história</button></div>
+        <div class="linha" style="margin-top:var(--sp-2)"><button class="btn btn-sm" id="hist-gancho">${icon('d20')} Gancho de história</button></div>
       </div>`;
   }
   function bindHistoria(el, App) {
@@ -1051,12 +1051,12 @@
     if (!(draft.idiomas && draft.idiomas.length)) vazios.push('Idiomas');
     if (!hh.backstory) vazios.push('História');
     return `
-      ${erros.length ? `<div class="estado-erro" style="margin-bottom:12px"><b>Antes de concluir:</b><ul>${erros.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
-      ${vazios.length ? `<div class="card" style="margin-bottom:12px"><b>${icon('note')} Campos em branco (opcionais):</b> ${vazios.map(esc).join(', ')}. <span class="ajuda-inline">A ficha funciona assim, mas preencher deixa-a completa.</span></div>` : ''}
+      ${erros.length ? `<div class="estado-erro" style="margin-bottom:var(--sp-3)"><b>Antes de concluir:</b><ul>${erros.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
+      ${vazios.length ? `<div class="card" style="margin-bottom:var(--sp-3)"><b>${icon('note')} Campos em branco (opcionais):</b> ${vazios.map(esc).join(', ')}. <span class="ajuda-inline">A ficha funciona assim, mas preencher deixa-a completa.</span></div>` : ''}
       <div class="grid-2">
         <div class="card" style="text-align:center">
           ${g.DND.avatar.iniciais(draft.identidade.nome, 192, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id) })}
-          <h2 style="margin-top:8px">${esc(draft.identidade.nome || 'Sem nome')}</h2>
+          <h2 style="margin-top:var(--sp-2)">${esc(draft.identidade.nome || 'Sem nome')}</h2>
           <p style="color:var(--ink-dim)">${raca ? esc(raca.nome) : '?'} ${cl ? esc(cl.nome) : '?'}${d.subclassePrimaria ? ' (' + esc(d.subclassePrimaria.nome) + ')' : ''} nível ${d.nivelTotal}</p>
           ${(() => {
             // Galeria: o jogador escolhe QUAL imagem representa o personagem (os da classe primeiro).
@@ -1065,20 +1065,20 @@
             const clId = cl ? cl.id : null;
             ids.sort((a, b) => Number(b.indexOf('pc-' + clId + '-') === 0) - Number(a.indexOf('pc-' + clId + '-') === 0));
             const atual = draft.spriteId || g.DND_DATA.spriteRetratoPC(cl && cl.id, raca && raca.id);
-            return `<h3 style="font-size:.95rem;margin-top:10px">Retrato ${U().tip('Clique para escolher a imagem que representa seu personagem — qualquer uma serve.')}</h3>
+            return `<h3 style="font-size:.95rem;margin-top:var(--sp-3)">Retrato ${U().tip('Clique para escolher a imagem que representa seu personagem — qualquer uma serve.')}</h3>
               <div class="wz-galeria">${ids.map((id) => `<button class="wz-retrato" aria-pressed="${atual === id}" data-retrato="${id}" aria-label="Retrato ${esc(id.replace('pc-', '').replace(/-/g, ' '))}">${g.DND.avatar.iniciais(draft.identidade.nome, 48, { spriteId: id })}</button>`).join('')}</div>`;
           })()}
         </div>
         <div class="card">
-          <div class="grid-3" style="gap:8px">
+          <div class="grid-3" style="gap:var(--sp-2)">
             ${C().ATRIBUTOS.map((a) => `<div class="atributo-caixa"><div class="nome">${a.toUpperCase()}</div><div class="modif">${C().fmtMod(d.mods[a])}</div><div class="valor">${d.atributos[a]}</div></div>`).join('')}
           </div>
-          <p style="margin-top:12px">PV <b>${d.pvMax}</b> · CA <b>${d.ca}</b> · Iniciativa <b>${C().fmtMod(d.iniciativa)}</b> · Desloc. <b>${d.deslocamento} m</b> · Prof. <b>+${d.prof}</b> · Percepção passiva <b>${d.percepcaoPassiva}</b></p>
+          <p style="margin-top:var(--sp-3)">PV <b>${d.pvMax}</b> · CA <b>${d.ca}</b> · Iniciativa <b>${C().fmtMod(d.iniciativa)}</b> · Desloc. <b>${d.deslocamento} m</b> · Prof. <b>+${d.prof}</b> · Percepção passiva <b>${d.percepcaoPassiva}</b></p>
           ${d.conjuracao ? `<p>Magia: CD <b>${d.conjuracao.cd}</b>, ataque <b>${C().fmtMod(d.conjuracao.ataque)}</b></p>` : ''}
           <p>Perícias: ${d.proficientes.map((p) => { const pp = (D().pericias || []).find((x) => x.id === p); return pp ? esc(pp.nome) : p; }).join(', ') || '—'}</p>
         </div>
       </div>
-      <div class="linha" style="justify-content:center;margin-top:16px">
+      <div class="linha" style="justify-content:center;margin-top:var(--sp-4)">
         <button class="btn btn-primary" id="rev-concluir" ${erros.length ? 'disabled' : ''} style="font-size:1.05rem;min-height:52px">${icon('sword')} Concluir e abrir a ficha</button>
       </div>`;
   }
@@ -1206,11 +1206,11 @@
               ${campo('Antecedente', `<select id="lv-ant"><option value="">—</option>${antecedentes().map((a) => `<option value="${a.id}" ${draft.identidade.antecedente === a.id ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select>`)}
               ${campo('Alinhamento', `<select id="lv-alin"><option value="">—</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>`)}
             </div>
-            <label class="linha" style="gap:8px"><input type="checkbox" id="lv-homebrew" ${draft.homebrew ? 'checked' : ''}> Modo Homebrew (desliga validações) ${U().tip('Com Homebrew ligado, limites como Point Buy 27 e magias conhecidas deixam de ser aplicados. Os cálculos continuam automáticos, com override manual disponível.')}</label>
+            <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="lv-homebrew" ${draft.homebrew ? 'checked' : ''}> Modo Homebrew (desliga validações) ${U().tip('Com Homebrew ligado, limites como Point Buy 27 e magias conhecidas deixam de ser aplicados. Os cálculos continuam automáticos, com override manual disponível.')}</label>
           </div>
           <div class="card">
             <h3>Atributos (base, sem bônus racial)</h3>
-            <div class="grid-3" style="gap:8px">
+            <div class="grid-3" style="gap:var(--sp-2)">
               ${C().ATRIBUTOS.map((a) => `<div class="atributo-caixa"><div class="nome">${C().NOME_ATRIBUTO[a]}</div>
                 <input type="number" data-lv-attr="${a}" min="1" max="30" value="${draft.atributos[a]}" style="text-align:center" aria-label="${C().NOME_ATRIBUTO[a]}">
                 <div class="valor">final ${d.atributos[a]} (${C().fmtMod(d.mods[a])})</div></div>`).join('')}
@@ -1294,7 +1294,7 @@
       const { esc } = U();
       const clTopo = classeDraft();
       el.innerHTML = `
-        <div class="linha" style="justify-content:space-between;margin-bottom:8px">
+        <div class="linha" style="justify-content:space-between;margin-bottom:var(--sp-2)">
           <h1>${icon('wizard')} Criar personagem</h1>
           <div class="papel-toggle" role="group" aria-label="Modo de criação">
             <button aria-pressed="${modo === 'guiado'}" id="modo-guiado">Guiado</button>
@@ -1313,7 +1313,7 @@
             ${PASSOS.map((p, i) => `<button class="passo ${i < passo ? 'feito' : ''}" ${i === passo ? 'aria-current="step"' : ''} data-passo="${i}">${i < passo ? '✓ ' : ''}${p.rotulo}</button>`).join('')}
           </div>
           <div id="wizard-corpo"></div>
-          <div class="linha" style="justify-content:space-between;margin-top:16px" id="wizard-nav">
+          <div class="linha" style="justify-content:space-between;margin-top:var(--sp-4)" id="wizard-nav">
             <button class="btn" id="wz-voltar" ${passo === 0 ? 'disabled' : ''}>← Voltar</button>
             ${passo < PASSOS.length - 1 ? '<button class="btn btn-primary" id="wz-avancar">Avançar →</button>' : ''}
           </div>` : '<div id="livre-corpo"></div>'}`;

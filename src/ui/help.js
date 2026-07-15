@@ -102,7 +102,7 @@
       ];
       el.innerHTML = `
         <h1>${icon('help')} Central de Ajuda</h1>
-        <div class="linha" style="margin-bottom:16px">
+        <div class="linha" style="margin-bottom:var(--sp-4)">
           ${abas.map(([id, r]) => `<button class="btn btn-sm ${sub === id ? 'btn-primary' : ''}" onclick="App.navegar('ajuda',{sub:'${id}'})">${r}</button>`).join('')}
         </div>
         <div class="card" id="ajuda-corpo" style="max-width:820px"></div>`;

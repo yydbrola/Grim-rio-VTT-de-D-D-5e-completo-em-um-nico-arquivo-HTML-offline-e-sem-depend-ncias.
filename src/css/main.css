@@ -190,6 +190,15 @@ input[type="color"] { min-height: 44px; width: 60px; padding: 2px; border: 1px s
 input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px; }
 input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--accent); }
 
+/* ====================================================================
+   PADRÃO DE ESPAÇAMENTO (escala --sp-*: 4/8/12/16/24/32)
+   - entre BOXES empilhados (cards/blocos): container com gap OU o
+     margin-bottom padrão do .card = --sp-4 (16px). Nunca px cru.
+   - entre LINHAS internas de um card: --sp-3 (12px, .coluna/.linha).
+   - entre CHIPS/botões: --sp-2 (8px).  micro: --sp-1 (4px).
+   Cards dentro de um container com gap (grid-*/coluna/wz-*) zeram a
+   própria margem — o gap do container faz o espaçamento.
+   ==================================================================== */
 /* ---------- Cards / painéis ---------- */
 .card {
   background:
@@ -197,8 +206,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
     var(--surface);
   border-radius: 0;
   padding: var(--sp-4);
+  margin-bottom: var(--sp-4); /* espaçamento padrão entre boxes empilhados */
   position: relative;
 }
+/* Em containers com gap, o gap manda — zera a margem do card p/ não somar. */
+.grid-2 > .card, .grid-3 > .card, .grid-4 > .card, .grid-5 > .card,
+.coluna > .card, .medalhoes > .card { margin-bottom: 0; }
 /* ==================== Acabamento ornamentado (aprox. referência) ==================== */
 /* Moldura dourada com cantos decorados — o traço visual que define o estilo. */
 :root{

@@ -252,7 +252,7 @@
     const listaHtml = !encontros.length
       ? estadoVazio(icon('sword'), 'Nenhum encontro salvo', 'Monte o primeiro no Encounter Builder ao lado.')
       : encontros.map((e) => `
-        <div class="linha" style="justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--borda,#0002)">
+        <div class="linha" style="justify-content:space-between;align-items:center;gap:var(--sp-2);padding:6px 0;border-bottom:1px solid var(--borda,#0002)">
           <span style="flex:1"><b>${esc(e.nome)}</b> <span class="badge">${e.combatentes.length} combatentes</span> <span class="badge">round ${e.round || 0}</span></span>
           <button class="btn btn-sm btn-primary" data-retomar="${esc(e.id)}">▶ Retomar</button>
           <button class="btn btn-sm btn-ghost btn-danger" data-apagar="${esc(e.id)}">${icon('trash',{label:'Apagar'})}</button>
@@ -262,7 +262,7 @@
       .concat((c.mapas || []).map((m) => `<option value="${esc(m.id)}" ${mapaNovo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`)).join('');
 
     el.innerHTML = `
-      <h1 style="margin-bottom:12px">${icon('sword')} Sessão</h1>
+      <h1 style="margin-bottom:var(--sp-3)">${icon('sword')} Sessão</h1>
       <div class="grid-2">
         <div class="card">
           <div class="card-titulo"><span>${icon('scholar')} Encontros salvos</span></div>
@@ -273,9 +273,9 @@
           ${campo('Nome do encontro', `<input type="text" id="eb-nome" value="${esc(nomeNovo)}" placeholder="Emboscada na ponte">`)}
           ${campo('Mapa (opcional)', `<select id="eb-mapa">${mapasOpts}</select>`)}
           ${campo('Buscar monstro', `<input type="search" id="eb-busca" value="${esc(buscaMonstro)}" placeholder="goblin, dragão...">`)}
-          <div id="eb-lista" style="max-height:260px;overflow:auto;margin-bottom:8px"></div>
+          <div id="eb-lista" style="max-height:260px;overflow:auto;margin-bottom:var(--sp-2)"></div>
           <div id="eb-resumo"></div>
-          <div class="linha" style="justify-content:flex-end;margin-top:8px">
+          <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-2)">
             <button class="btn btn-primary" id="eb-iniciar">▶ Iniciar encontro</button>
           </div>
         </div>
@@ -338,7 +338,7 @@
       : monstros.map((m) => {
         const qtd = selQtd[m.id] || 0;
         return `
-        <div class="linha" style="justify-content:space-between;align-items:center;gap:6px;padding:3px 0">
+        <div class="linha" style="justify-content:space-between;align-items:center;gap:var(--sp-2);padding:3px 0">
           <span style="flex:1">${esc(m.nome)} <span class="badge">CR ${esc(m.cr)}</span> <span class="badge">${m.xp} XP</span></span>
           <button class="btn btn-sm" data-menos="${esc(m.id)}" aria-label="menos ${esc(m.nome)}">−</button>
           <b style="min-width:1.4em;text-align:center;${qtd ? '' : 'opacity:.35'}">${qtd}</b>
@@ -359,7 +359,7 @@
     const dif = classificarDificuldade(xpAjust, grupo.pcs ? grupo.limiares : null);
     const cor = COR_DIFICULDADE[dif] || '#666';
     resumo.innerHTML = !n ? '<p class="ajuda-inline">Escolha ao menos um monstro.</p>' : `
-      <div class="linha" style="flex-wrap:wrap;gap:6px;align-items:center">
+      <div class="linha" style="flex-wrap:wrap;gap:var(--sp-2);align-items:center">
         <span class="badge">${n} monstro${n > 1 ? 's' : ''}</span>
         <span class="badge">XP total: ${xpTotal.toLocaleString('pt-BR')}</span>
         <span class="badge">XP ajustado: ${xpAjust.toLocaleString('pt-BR')} (×${mult})</span>
@@ -461,7 +461,7 @@
         }).join('') + `<button type="button" class="badge ${cb.concentracao ? 'badge-acento' : ''}" data-conc="${esc(cb.id)}" style="cursor:pointer;${cb.concentracao ? '' : 'opacity:.35'}" title="Concentração" aria-pressed="${!!cb.concentracao}">✦ concentração</button>`;
         return `
         <div class="iniciativa-item ${idx === (e.turnoIdx || 0) ? 'ativo' : ''}" ${fora ? 'style="opacity:.55;filter:grayscale(.7)"' : ''}>
-          <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap">
+          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
             <input type="checkbox" data-sel="${esc(cb.id)}" title="Marcar para dano em área" aria-label="Marcar ${esc(cb.nome)} para dano em área">
             <input type="number" data-ini="${esc(cb.id)}" value="${cb.iniciativa == null ? '' : cb.iniciativa}" style="width:3.4em" aria-label="Iniciativa de ${esc(cb.nome)}" title="Iniciativa (editável)">
             <b style="flex:1">${esc(cb.nome)}</b>
@@ -469,7 +469,7 @@
             ${fora ? '<span class="badge">💤 0 PV</span>' : ''}
             <button class="btn btn-sm btn-ghost btn-danger" data-remover="${esc(cb.id)}" title="Remover do combate (morto)" aria-label="Remover ${esc(cb.nome)} do combate">💀</button>
           </div>
-          <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap">
+          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
             <span>PV</span>
             <input type="number" data-pv="${esc(cb.id)}" value="${cb.pv}" min="0" style="width:4.5em" aria-label="PV de ${esc(cb.nome)}">
             <span>/ ${cb.pvMax}</span>
@@ -479,7 +479,7 @@
             <button class="btn btn-sm" data-dano="${esc(cb.id)}">− dano</button>
             <button class="btn btn-sm" data-cura="${esc(cb.id)}">+ cura</button>
           </div>
-          <div class="linha" style="flex-wrap:wrap;gap:4px">${condsHtml}</div>
+          <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)">${condsHtml}</div>
           <details ${cb.notas ? 'open' : ''}>
             <summary style="cursor:pointer;font-size:.85rem">${icon('note')} Notas</summary>
             <textarea data-notas="${esc(cb.id)}" rows="2" style="width:100%" placeholder="Ex.: abençoado até o fim do próximo turno">${esc(cb.notas || '')}</textarea>
@@ -490,7 +490,7 @@
     const iniciativaHtml = `
       <div class="card">
         <div class="card-titulo"><span>${icon('bolt')} Iniciativa</span><button class="btn btn-sm" id="ses-iniciativa">${icon('d20')} Rolar iniciativa</button></div>
-        <div class="linha" style="gap:6px;align-items:center;flex-wrap:wrap;border:1px dashed var(--border);padding:6px;margin-bottom:8px">
+        <div class="linha" style="gap:var(--sp-2);align-items:center;flex-wrap:wrap;border:1px dashed var(--border);padding:6px;margin-bottom:var(--sp-2)">
           <span style="font-size:.85rem">Dano em área nos marcados</span>
           <input type="number" id="ses-area-val" value="1" min="1" style="width:4em" aria-label="Valor do dano em área">
           <button class="btn btn-sm btn-danger" id="ses-area-full">− cheio</button>
@@ -510,14 +510,14 @@
           const danoExpr = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
           const btnDano = danoExpr ? `<button class="btn btn-sm" data-danoacao="${i}">💥 ${esc(danoExpr[0])}${a.tipoDano ? ' ' + esc(a.tipoDano) : ''}</button>` : '';
           if (a.tipo === 'ataque') {
-            return `<div class="linha-stat" style="align-items:center;gap:6px;flex-wrap:wrap">
+            return `<div class="linha-stat" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
               <b>${esc(a.nome)}</b>
               <button class="btn btn-sm btn-primary" data-atq="${i}">${icon('d20')} ${esc(g.DND.calc.fmtMod(a.bonus || 0))} ataque</button>
               ${btnDano}
               <span class="subtipo">${esc(a.alcance || '')}</span>
             </div>`;
           }
-          return `<div class="linha-stat" style="flex-wrap:wrap;gap:6px">
+          return `<div class="linha-stat" style="flex-wrap:wrap;gap:var(--sp-2)">
             <b>${esc(a.nome)}</b>
             ${a.recarga ? `<span class="badge">recarga ${esc(a.recarga)}</span>` : ''}
             ${a.salvaguarda ? `<span class="badge badge-acento">salva: ${esc(a.salvaguarda)}</span>` : ''}
@@ -526,7 +526,7 @@
           </div>`;
         }).join('');
         const lendariasHtml = (m.acoesLendarias || []).length ? `
-          <p style="margin-top:8px"><b>Ações lendárias</b></p>
+          <p style="margin-top:var(--sp-2)"><b>Ações lendárias</b></p>
           ${m.acoesLendarias.map((a) => `<div class="linha-stat"><b>${esc(a.nome)}</b>${a.custo ? ` <span class="badge">custo ${esc(a.custo)}</span>` : ''} <span style="font-size:.85rem">${esc(a.resumo || '')}</span></div>`).join('')}` : '';
         painelHtml = `
           <div class="card statblock">
@@ -555,9 +555,9 @@
       </div>`;
 
     el.innerHTML = `
-      <div class="linha" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <div class="linha" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
         <h1 style="margin:0">${icon('sword')} ${esc(e.nome)}</h1>
-        <div class="linha" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
           <span class="badge badge-acento">Round ${e.round || 1}</span>
           <button class="btn btn-primary" id="ses-proximo">Próximo turno ➡</button>
           <button class="btn" id="ses-pausar">⏸ Pausar</button>
@@ -567,7 +567,7 @@
       <div class="sessao-grid">
         <div class="sessao-mapa">${mapaHtml}</div>
         <div>${iniciativaHtml}</div>
-        <div class="coluna" style="gap:12px">${painelHtml}${logHtml}</div>
+        <div class="coluna" style="gap:var(--sp-3)">${painelHtml}${logHtml}</div>
       </div>`;
 
     // ---- Handlers
@@ -761,7 +761,7 @@
         <div class="modal-titulo"><h2>🏁 Encontro encerrado</h2></div>
         <p><b>${esc(e.nome)}</b> — ${rounds} round${rounds > 1 ? 's' : ''}, ${derrotados}/${monstros.length} monstros derrotados.</p>
         <p>Somar XP? <b>${xpTotal.toLocaleString('pt-BR')} XP</b> ÷ ${nPcs} PC${nPcs > 1 ? 's' : ''} = <b>${porPc.toLocaleString('pt-BR')} XP por PC</b>.</p>
-        <div class="linha" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);flex-wrap:wrap">
           <button class="btn" id="enc-so-diario">${icon('diary')} Só registrar no diário</button>
           <button class="btn btn-primary" id="enc-xp">${icon('sparkle')} Somar XP e registrar</button>
         </div>`, (mEl) => {
@@ -828,7 +828,7 @@
       return { ev, d };
     }).filter((x) => x.d <= 7).sort((a, b) => a.d - b.d);
     if (!prox.length) return '';
-    return `<div class="card nao-imprimir" style="border-left:4px solid var(--accent);margin-bottom:12px">
+    return `<div class="card nao-imprimir" style="border-left:4px solid var(--accent);margin-bottom:var(--sp-3)">
       <b>${icon('calendar')} Eventos próximos</b> ${prox.map((p) => `<span class="badge badge-acento">${esc(p.ev.titulo)} — ${p.d === 0 ? 'hoje' : 'em ' + p.d + ' dia(s)'}</span>`).join(' ')}
     </div>`;
   }

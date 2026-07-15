@@ -222,7 +222,7 @@
     App.modal(`
       <div class="modal-titulo"><h2>${esc(titulo)}</h2></div>
       <p>${esc(msg)}</p>
-      <div class="linha" style="justify-content:flex-end; margin-top:16px">
+      <div class="linha" style="justify-content:flex-end; margin-top:var(--sp-4)">
         <button class="btn" id="conf-nao">Cancelar</button>
         <button class="btn btn-danger" id="conf-sim">${esc(rotuloOk || 'Sim, continuar')}</button>
       </div>`, (m) => {
@@ -297,12 +297,12 @@
   };
   App.abrirSaveHub = function () {
     App.modal(`<div class="modal-titulo"><h2>${icon('save')} Salvar / Carregar</h2></div>
-      <div class="coluna" style="gap:10px;margin-top:10px">
+      <div class="coluna" style="gap:var(--sp-3);margin-top:var(--sp-3)">
         <button class="btn btn-primary" id="sh-salvar">${icon('save')} Salvar campanha (arquivo)</button>
         <button class="btn" id="sh-carregar">${icon('folder')} Carregar arquivo</button>
       </div>
-      <p class="ajuda-inline" style="margin-top:10px">O arquivo guarda a campanha inteira. Também aceita formatos antigos (campanha ou personagem soltos); carregar um personagem faz <b>merge por id</b> — nunca apaga o que já existe.</p>
-      <div class="linha" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
+      <p class="ajuda-inline" style="margin-top:var(--sp-3)">O arquivo guarda a campanha inteira. Também aceita formatos antigos (campanha ou personagem soltos); carregar um personagem faz <b>merge por id</b> — nunca apaga o que já existe.</p>
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-2)"><button class="btn btn-ghost" onclick="App.fecharModal()">Fechar</button></div>`, (m) => {
       m.querySelector('#sh-salvar').onclick = () => App.exportarSave();
       m.querySelector('#sh-carregar').onclick = () => App.carregarSaveArquivo();
     });
@@ -456,7 +456,7 @@
       const ult = i === passos.length - 1;
       ov.innerHTML = `<div class="tour-balao" role="dialog" aria-label="${esc(p.titulo)}">
         <h3 style="margin:0 0 4px">${esc(p.titulo)}</h3><p style="margin:0">${esc(p.texto)}</p>
-        <div class="linha" style="justify-content:space-between;align-items:center;margin-top:10px">
+        <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3)">
           <button class="btn btn-ghost btn-sm" id="tour-pular">Pular</button>
           <span class="ajuda-inline">${i + 1}/${passos.length}</span>
           <button class="btn btn-primary btn-sm" id="tour-prox">${ult ? 'Entendi' : 'Próximo →'}</button>
@@ -529,7 +529,7 @@
     const cfg = g.DND.storage.lerConfig();
     App.drawer('Menu', `
       <div class="coluna">
-        <div class="papel-toggle" role="group" aria-label="Papel" style="width:100%;margin-bottom:8px">
+        <div class="papel-toggle" role="group" aria-label="Papel" style="width:100%;margin-bottom:var(--sp-2)">
           <button aria-pressed="${App.state.papel === 'jogador'}" onclick="App.fecharDrawer();App.definirPapel('jogador')">${icon('wizard')} Jogador</button>
           <button aria-pressed="${App.state.papel === 'mestre'}" onclick="App.fecharDrawer();App.definirPapel('mestre')">${icon('dragon')} Mestre</button>
         </div>
@@ -554,7 +554,7 @@
             <input type="password" id="cfg-ia-key" value="${esc(cfg.apiKey || '')}" placeholder="(vazio para IA local)"></label>
           <label class="campo"><span class="rotulo">Modelo</span>
             <input type="text" id="cfg-ia-modelo" value="${esc((cfg.ia && cfg.ia.modelo) || '')}" placeholder="ex.: llama3.1, gpt-4o-mini"></label>
-          <div class="linha" style="gap:8px;align-items:center;margin:8px 0">
+          <div class="linha" style="gap:var(--sp-2);align-items:center;margin:8px 0">
             <button type="button" class="btn btn-sm" onclick="App.iaSalvar()">${icon('save')} Salvar</button>
             <button type="button" class="btn btn-sm btn-ghost" onclick="App.iaTestar()">Testar conexão</button>
             <span id="ia-status" style="font-size:.8rem"></span>
@@ -662,7 +662,7 @@
     App.modal(`<div class="modal-titulo"><h2>${icon('sparkle')} Recap das últimas ${entradas.length}</h2></div>
       <p class="ajuda-inline">A IA está montando o "no episódio anterior…".</p>
       <textarea id="recap-txt" rows="6" style="width:100%" placeholder="Gerando…"></textarea>
-      <div class="linha" style="justify-content:flex-end;gap:8px;margin-top:10px">
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)">
         <button class="btn" onclick="App.fecharModal()">Fechar</button>
         <button class="btn" id="recap-copiar">Copiar</button>
         <button class="btn btn-primary" id="recap-salvar">Salvar como entrada</button>

@@ -853,8 +853,8 @@
       el.innerHTML = `
         <h1>${icon('stethoscope')} Painel de Diagnóstico</h1>
         <p><span class="badge ${pass === total ? 'badge-ok' : 'badge-err'}" style="font-size:1rem">${pass}/${total} asserções OK</span></p>
-        <div class="linha" style="margin-bottom:12px">
-          <label class="linha" style="gap:8px"><input type="checkbox" id="diag-offline" ${App.state.offlineSimulado ? 'checked' : ''}>
+        <div class="linha" style="margin-bottom:var(--sp-3)">
+          <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="diag-offline" ${App.state.offlineSimulado ? 'checked' : ''}>
             Simular modo offline (desliga qualquer CDN/LLM) ${g.DND.ui.tip('Com a flag ligada, recursos que dependeriam de internet degradam para os fallbacks embutidos — busca fuzzy e impressão via navegador.')}</label>
           <button class="btn btn-sm" onclick="App.navegar('diagnostico')">↻ Rodar de novo</button>
         </div>

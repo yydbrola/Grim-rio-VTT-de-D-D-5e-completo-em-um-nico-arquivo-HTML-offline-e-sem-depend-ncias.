@@ -298,9 +298,9 @@
           ${g.DND.ui.campo('Tom', `<select id="av-tom">${TONS.map((t) => `<option value="${t.id}" ${opts.tom === t.id ? 'selected' : ''}>${esc(t.rotulo)}</option>`).join('')}</select>`)}
           ${g.DND.ui.campo('Tamanho', `<select id="av-tam"><option value="enxuta" ${opts.tamanho === 'enxuta' ? 'selected' : ''}>Enxuta (2 locais · 3 NPCs · 1 missão)</option><option value="media" ${opts.tamanho === 'media' ? 'selected' : ''}>Média (3 · 5 · 2 + facção)</option><option value="completa" ${opts.tamanho === 'completa' ? 'selected' : ''}>Completa (4 · 7 · 3 + facção)</option></select>`)}
         </div>
-        <label class="linha" style="gap:8px;margin:6px 0"><input type="checkbox" id="av-ia" ${opts.usarIA ? 'checked' : ''} ${iaOk ? '' : 'disabled'}> Usar IA ${iaOk ? '' : '<span class="ajuda-inline">— configure a IA no menu, ou gere sem IA (tabelas).</span>'}</label>
+        <label class="linha" style="gap:var(--sp-2);margin:6px 0"><input type="checkbox" id="av-ia" ${opts.usarIA ? 'checked' : ''} ${iaOk ? '' : 'disabled'}> Usar IA ${iaOk ? '' : '<span class="ajuda-inline">— configure a IA no menu, ou gere sem IA (tabelas).</span>'}</label>
         <div id="av-prog" class="ajuda-inline" style="min-height:1.2em"></div>
-        <div class="linha" style="justify-content:space-between;margin-top:12px">
+        <div class="linha" style="justify-content:space-between;margin-top:var(--sp-3)">
           <span>${rascunho ? '<button class="btn" id="av-continuar">Continuar rascunho →</button>' : ''}</span>
           <button class="btn btn-primary" id="av-gerar">${icon('d20')} Gerar</button>
         </div>`;
@@ -345,47 +345,47 @@
     function pintarPreview(App2, corpo) {
       const d = rascunho;
       corpo.innerHTML = `
-        <div class="card" style="margin-bottom:8px">
+        <div class="card" style="margin-bottom:var(--sp-2)">
           ${g.DND.ui.campo('Título', `<input type="text" id="av-titulo" value="${esc(d.titulo)}">`)}
           ${g.DND.ui.campo('Premissa', `<textarea id="av-premissa" rows="2">${esc(d.premissa)}</textarea>`)}
         </div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('pin')} Locais (${d.locais.length})</h3><span><button class="btn btn-sm" data-av-add="local">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="locais">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-locais"></div></div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('flag')} Facção</h3><span>${d.faccao ? '' : '<button class="btn btn-sm" data-av-add="faccao">' + icon('plus') + ' Adicionar</button>'}${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="faccao">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-faccao"></div></div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('mask')} NPCs (${d.npcs.length})</h3><span><button class="btn btn-sm" data-av-add="npc">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="npcs">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-npcs"></div></div>
-        <div class="card" style="margin-bottom:8px"><div class="card-titulo"><h3>${icon('target')} Missões (${d.missoes.length})</h3><span><button class="btn btn-sm" data-av-add="missao">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="missoes">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-missoes"></div></div>
-        <div class="linha" style="justify-content:space-between;margin-top:6px">
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('pin')} Locais (${d.locais.length})</h3><span><button class="btn btn-sm" data-av-add="local">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="locais">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-locais"></div></div>
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('flag')} Facção</h3><span>${d.faccao ? '' : '<button class="btn btn-sm" data-av-add="faccao">' + icon('plus') + ' Adicionar</button>'}${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="faccao">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-faccao"></div></div>
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('mask')} NPCs (${d.npcs.length})</h3><span><button class="btn btn-sm" data-av-add="npc">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="npcs">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-npcs"></div></div>
+        <div class="card" style="margin-bottom:var(--sp-2)"><div class="card-titulo"><h3>${icon('target')} Missões (${d.missoes.length})</h3><span><button class="btn btn-sm" data-av-add="missao">${icon('plus')} Adicionar</button>${opts.usarIA && iaOk ? `<button class="btn btn-sm btn-ghost" data-av-regen="missoes">${icon('d20')} Regenerar</button>` : ''}</span></div><div id="av-missoes"></div></div>
+        <div class="linha" style="justify-content:space-between;margin-top:var(--sp-2)">
           <button class="btn btn-ghost" id="av-voltar">← Config</button>
-          <span class="linha" style="gap:8px"><button class="btn btn-danger btn-sm" id="av-descartar">${icon('trash')} Descartar</button>
+          <span class="linha" style="gap:var(--sp-2)"><button class="btn btn-danger btn-sm" id="av-descartar">${icon('trash')} Descartar</button>
           <button class="btn btn-primary" id="av-inserir">${icon('save')} Inserir na campanha</button></span>
         </div>`;
       // Premissa/título
       corpo.querySelector('#av-titulo').oninput = (e) => { d.titulo = e.target.value; };
       corpo.querySelector('#av-premissa').oninput = (e) => { d.premissa = e.target.value; };
       // Locais
-      corpo.querySelector('#av-locais').innerHTML = d.locais.map((l) => `<div class="linha" style="gap:6px;align-items:flex-start;margin-bottom:6px" data-lk="${esc(l._key)}">
+      corpo.querySelector('#av-locais').innerHTML = d.locais.map((l) => `<div class="linha" style="gap:var(--sp-2);align-items:flex-start;margin-bottom:var(--sp-2)" data-lk="${esc(l._key)}">
         <div style="flex:1"><input type="text" data-f="nome" value="${esc(l.nome)}" placeholder="Nome do local" style="width:100%;font-weight:600"><textarea data-f="descricao" rows="2" placeholder="Descrição" style="width:100%;margin-top:2px">${esc(l.descricao)}</textarea></div>
         <button class="btn btn-sm btn-ghost" data-av-rm="local" title="Remover">${icon('close')}</button></div>`).join('') || '<p class="ajuda-inline">Nenhum local.</p>';
       // Facção
-      corpo.querySelector('#av-faccao').innerHTML = d.faccao ? `<div class="linha" style="gap:6px;align-items:flex-start" data-fac="1">
+      corpo.querySelector('#av-faccao').innerHTML = d.faccao ? `<div class="linha" style="gap:var(--sp-2);align-items:flex-start" data-fac="1">
         <div style="flex:1"><input type="text" data-f="nome" value="${esc(d.faccao.nome)}" placeholder="Nome" style="width:100%;font-weight:600">
         <div class="grid-2" style="margin-top:2px"><select data-f="tipo">${TIPOS_FAC.map((t) => `<option value="${t}" ${d.faccao.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select><select data-f="atitude">${ATITUDES_FAC.map((a) => `<option value="${a}" ${d.faccao.atitude === a ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
         <textarea data-f="objetivo" rows="2" placeholder="Objetivo" style="width:100%;margin-top:2px">${esc(d.faccao.objetivo)}</textarea></div>
         <button class="btn btn-sm btn-ghost" data-av-rm="faccao" title="Remover">${icon('close')}</button></div>` : '<p class="ajuda-inline">Sem facção.</p>';
       // NPCs
-      corpo.querySelector('#av-npcs').innerHTML = d.npcs.map((n) => `<div class="linha" style="gap:6px;align-items:flex-start;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px" data-nk="${esc(n._key)}">
+      corpo.querySelector('#av-npcs').innerHTML = d.npcs.map((n) => `<div class="linha" style="gap:var(--sp-2);align-items:flex-start;margin-bottom:var(--sp-2);border-bottom:1px solid var(--border);padding-bottom:6px" data-nk="${esc(n._key)}">
         <div style="flex:1">
-          <div class="linha" style="gap:6px"><input type="text" data-f="nome" value="${esc(n.nome)}" placeholder="Nome" style="flex:1;font-weight:600"><input type="text" data-f="papel" value="${esc(n.papel)}" placeholder="Papel" style="flex:1"></div>
-          <div class="linha" style="gap:6px;margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(n.localKey)}</select>${d.faccao ? `<label class="linha" style="gap:4px"><input type="checkbox" data-f="naFaccao" ${n.naFaccao ? 'checked' : ''}> na facção</label>` : ''}</div>
+          <div class="linha" style="gap:var(--sp-2)"><input type="text" data-f="nome" value="${esc(n.nome)}" placeholder="Nome" style="flex:1;font-weight:600"><input type="text" data-f="papel" value="${esc(n.papel)}" placeholder="Papel" style="flex:1"></div>
+          <div class="linha" style="gap:var(--sp-2);margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(n.localKey)}</select>${d.faccao ? `<label class="linha" style="gap:var(--sp-1)"><input type="checkbox" data-f="naFaccao" ${n.naFaccao ? 'checked' : ''}> na facção</label>` : ''}</div>
           <textarea data-f="segredos" rows="1" placeholder="Segredo" style="width:100%;margin-top:2px">${esc(n.segredos)}</textarea>
           <textarea data-f="notas" rows="1" placeholder="Voz / notas" style="width:100%;margin-top:2px">${esc(n.notas)}</textarea>
         </div><button class="btn btn-sm btn-ghost" data-av-rm="npc" title="Remover">${icon('close')}</button></div>`).join('') || '<p class="ajuda-inline">Nenhum NPC.</p>';
       // Missões
-      corpo.querySelector('#av-missoes').innerHTML = d.missoes.map((m) => `<div style="margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px" data-mk="${esc(m._key)}">
-        <div class="linha" style="gap:6px;align-items:flex-start"><input type="text" data-f="titulo" value="${esc(m.titulo)}" placeholder="Título" style="flex:1;font-weight:600"><button class="btn btn-sm btn-ghost" data-av-rm="missao" title="Remover">${icon('close')}</button></div>
+      corpo.querySelector('#av-missoes').innerHTML = d.missoes.map((m) => `<div style="margin-bottom:var(--sp-2);border-bottom:1px solid var(--border);padding-bottom:6px" data-mk="${esc(m._key)}">
+        <div class="linha" style="gap:var(--sp-2);align-items:flex-start"><input type="text" data-f="titulo" value="${esc(m.titulo)}" placeholder="Título" style="flex:1;font-weight:600"><button class="btn btn-sm btn-ghost" data-av-rm="missao" title="Remover">${icon('close')}</button></div>
         <textarea data-f="descricao" rows="2" placeholder="Gancho / descrição" style="width:100%;margin-top:2px">${esc(m.descricao)}</textarea>
         <textarea data-f="objetivos" rows="2" placeholder="Objetivos (um por linha)" style="width:100%;margin-top:2px">${esc((m.objetivos || []).join('\n'))}</textarea>
-        <div class="linha" style="gap:6px;margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(m.localKey)}</select><input type="text" data-f="recompensa" value="${esc(m.recompensa)}" placeholder="Recompensa" style="flex:1"></div>
-        <div class="linha" style="flex-wrap:wrap;gap:4px;margin-top:4px">${d.npcs.map((n) => `<button type="button" class="badge" data-av-npctog="${esc(n._key)}" aria-pressed="${(m.npcKeys || []).indexOf(n._key) >= 0}" style="cursor:pointer;${(m.npcKeys || []).indexOf(n._key) >= 0 ? '' : 'opacity:.4'}">${esc(n.nome)}</button>`).join('')}</div>
+        <div class="linha" style="gap:var(--sp-2);margin-top:2px;align-items:center"><span class="ajuda-inline">Local:</span><select data-f="localKey">${selLocais(m.localKey)}</select><input type="text" data-f="recompensa" value="${esc(m.recompensa)}" placeholder="Recompensa" style="flex:1"></div>
+        <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)">${d.npcs.map((n) => `<button type="button" class="badge" data-av-npctog="${esc(n._key)}" aria-pressed="${(m.npcKeys || []).indexOf(n._key) >= 0}" style="cursor:pointer;${(m.npcKeys || []).indexOf(n._key) >= 0 ? '' : 'opacity:.4'}">${esc(n.nome)}</button>`).join('')}</div>
       </div>`).join('') || '<p class="ajuda-inline">Nenhuma missão.</p>';
 
       ligarPreview(App2, corpo);

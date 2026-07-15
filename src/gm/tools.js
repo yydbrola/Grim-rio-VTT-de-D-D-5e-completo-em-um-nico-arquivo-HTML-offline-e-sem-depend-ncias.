@@ -126,7 +126,7 @@
         ultimoLoot = { faixa: faixa, moedasTxt: moedasTxt, itens: itens.slice() };
         return {
           html: `<p><b>Moedas (CR ${esc(faixa)}):</b> ${esc(moedasTxt)}</p><ul>${itens.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
-            <button class="btn btn-sm" data-salvar-tesouro style="margin-top:6px">${icon('coin')} Enviar ao tesouro da campanha</button>`,
+            <button class="btn btn-sm" data-salvar-tesouro style="margin-top:var(--sp-2)">${icon('coin')} Enviar ao tesouro da campanha</button>`,
           texto: 'Loot (CR ' + faixa + ') — Moedas: ' + moedasTxt + '. Itens: ' + itens.join('; ') + '.',
         };
       },
@@ -164,7 +164,7 @@
         ultimoNpc = { nome, traco, mania, objetivo, segredo };
         return {
           html: `
-            <div class="linha" style="gap:10px;align-items:flex-start">
+            <div class="linha" style="gap:var(--sp-3);align-items:flex-start">
               <div>${g.DND.avatar.iniciais(nome, 96)}</div>
               <div style="flex:1">
                 <p><b>${esc(nome)}</b> <span class="badge">${esc(cultura)}</span></p>
@@ -301,7 +301,7 @@
               <th>Nome</th><th>Tipo</th><th>Alinhamento</th><th>Domínios</th><th>Símbolo</th><th>Relações</th>
             </tr></thead><tbody>${linhas}</tbody></table>
           </div>
-          <button class="btn btn-sm" data-salvar-panteon style="margin-top:8px">${icon('save')} Salvar no panteão da campanha</button>`;
+          <button class="btn btn-sm" data-salvar-panteon style="margin-top:var(--sp-2)">${icon('save')} Salvar no panteão da campanha</button>`;
         const texto = 'Panteão (' + cultura + ', ' + deuses.length + ' divindades):\n'
           + deuses.map((d) => '- ' + d.nome + ' [' + d.tipo + ', ' + d.alinhamento + ']. Domínios: '
             + d.dominios.join(', ') + '. Símbolo: ' + d.simbolo + '.'
@@ -337,7 +337,7 @@
         <div class="card" data-card="${id}">
           <div class="card-titulo"><span>${gd.icone} ${esc(gd.titulo)}</span></div>
           ${gd.controles ? gd.controles() : ''}
-          <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">
+          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:6px 0">
             <button class="btn btn-primary btn-sm" data-gerar="${id}">${icon('d20')} Gerar</button>
             <input type="text" data-seed="${id}" placeholder="seed (opcional)" value="${esc(seeds[id] || '')}" style="width:9em" title="Com uma seed, o resultado é sempre o mesmo (reproduzível)">
             <button class="btn btn-sm" data-diario="${id}">${icon('diary')} → Diário</button>
@@ -349,8 +349,8 @@
       const cal = (c.meta && c.meta.calendario) || { dia: 1, mes: 1, ano: 1490, notas: '' };
 
       el.innerHTML = `<div id="ferr-raiz">
-        <h1 style="margin-bottom:4px">🧰 Ferramentas do mestre</h1>
-        <p class="ajuda-inline" style="margin-bottom:12px">Geradores com PRNG semeável ${tip('Deixe a seed vazia para resultados ao vivo. Preencha uma seed (número ou palavra) para reproduzir o mesmo resultado depois.')} — e o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p>
+        <h1 style="margin-bottom:var(--sp-1)">🧰 Ferramentas do mestre</h1>
+        <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Geradores com PRNG semeável ${tip('Deixe a seed vazia para resultados ao vivo. Preencha uma seed (número ou palavra) para reproduzir o mesmo resultado depois.')} — e o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p>
         <div class="grid-3">
           ${cardGerador('loot')}
           ${cardGerador('nomes')}
@@ -366,7 +366,7 @@
             ${campo('Nº de PCs', '<input type="number" data-ctl="npcs" value="4" min="1" max="10">')}
             ${campo('Nível do grupo', '<input type="number" data-ctl="nivel" value="3" min="1" max="20">')}
             ${campo('CRs dos monstros', '<input type="text" data-ctl="crs" placeholder="2, 1/4, 1/4">', 'Separe por vírgula. Frações como 1/8, 1/4, 1/2 valem.')}
-            <div class="linha" style="align-items:center;gap:6px;margin:6px 0">
+            <div class="linha" style="align-items:center;gap:var(--sp-2);margin:6px 0">
               <button class="btn btn-primary btn-sm" data-calcxp>🧮 Calcular</button>
               <button class="btn btn-sm" data-diario="calcxp">${icon('diary')} → Diário</button>
             </div>
@@ -376,7 +376,7 @@
           <div class="card" data-card="rolador">
             <div class="card-titulo"><span>${icon('d20')} Rolador universal</span></div>
             ${campo('Expressão', '<input type="text" data-ctl="expr" placeholder="2d6+3, 4d6dl, 1d20...">')}
-            <div class="linha" style="align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">
+            <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:6px 0">
               <button class="btn btn-primary btn-sm" data-rolar>${icon('d20')} Rolar</button>
               <input type="text" data-seed="rolador" placeholder="seed (opcional)" value="${esc(seeds.rolador || '')}" style="width:9em">
               <button class="btn btn-sm" data-diario="rolador">${icon('diary')} → Diário</button>
@@ -389,7 +389,7 @@
             ${campo('Valor', '<input type="number" data-ctl="valor" value="100" step="any">')}
             ${campo('De', `<select data-ctl="de">${opcoes(Object.keys(NOME_MOEDA), NOME_MOEDA)}</select>`)}
             ${campo('Para', `<select data-ctl="para">${opcoes(Object.keys(NOME_MOEDA), NOME_MOEDA)}</select>`)}
-            <div class="linha" style="align-items:center;gap:6px;margin:6px 0">
+            <div class="linha" style="align-items:center;gap:var(--sp-2);margin:6px 0">
               <button class="btn btn-primary btn-sm" data-converter>↔ Converter</button>
             </div>
             <div data-resultado="moedas">${resultados.moedas ? resultados.moedas.html : '<p class="ajuda-inline">1 po = 10 pp = 100 pc · 1 pe = 5 pp · 1 pl = 10 po.</p>'}</div>
@@ -399,7 +399,7 @@
             <div class="card-titulo"><span>📅 Calendário de campanha</span></div>
             <p style="font-size:1.15rem;margin:4px 0"><b>Dia ${cal.dia || 1} do mês ${cal.mes || 1}, ano ${cal.ano || 1}</b></p>
             <p class="ajuda-inline">Meses de 30 dias, 12 meses por ano.</p>
-            <div class="linha" style="gap:6px;margin:6px 0">
+            <div class="linha" style="gap:var(--sp-2);margin:6px 0">
               <button class="btn btn-sm" data-cal="1">☀️ +1 dia</button>
               <button class="btn btn-sm" data-cal="7">${icon('calendar')} +1 semana</button>
             </div>

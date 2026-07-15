@@ -233,7 +233,7 @@
       if (dado) {
         botoes.push('<button class="btn btn-sm" data-roll="' + esc(dado) + '" data-rotulo="' + esc('Dano: ' + a.nome) + '">' + icon('d20') + ' Dano ' + esc(dado) + (a.tipoDano ? ' ' + esc(a.tipoDano) : '') + '</button>');
       }
-      if (botoes.length) partes.push('<div class="linha nao-imprimir" style="gap:6px;flex-wrap:wrap;margin-top:4px">' + botoes.join('') + '</div>');
+      if (botoes.length) partes.push('<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-1)">' + botoes.join('') + '</div>');
     }
     partes.push('</div>');
     return partes.join('');
@@ -252,7 +252,7 @@
     }
     var xpTxt = m.xp != null ? m.xp : (g.DND.calc && g.DND.calc.XP_POR_CR && g.DND.calc.XP_POR_CR[m.cr]) || 0;
     return '<div class="statblock">' +
-      '<div class="linha" style="gap:14px;align-items:center;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-4);align-items:center;flex-wrap:wrap">' +
       '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 192) + '</span>' +
       '<div><h3>' + esc(g.DND.ui.nomeBi(m)) + '</h3>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?') + (m.alinhamento ? ', ' + m.alinhamento : '')) + '</div></div></div>' +
@@ -261,7 +261,7 @@
       linhaStat('PV', pvHtml) +
       linhaStat('Deslocamento', esc(m.deslocamento || '—')) +
       '<hr>' +
-      '<div class="linha print-atributos" style="gap:6px;flex-wrap:wrap">' + caixas + '</div>' +
+      '<div class="linha print-atributos" style="gap:var(--sp-2);flex-wrap:wrap">' + caixas + '</div>' +
       '<hr>' +
       (Object.keys(m.salvaguardas || {}).length ? linhaStat('Salvaguardas', paresParaLinha(m.salvaguardas, true)) : '') +
       (Object.keys(m.pericias || {}).length ? linhaStat('Perícias', paresParaLinha(m.pericias, false)) : '') +
@@ -290,24 +290,24 @@
       blocos.push('<blockquote style="font-style:italic;border-left:3px solid var(--accent);padding:6px 12px;margin:10px 0;color:var(--ink-dim)">' + esc(L.fraseMestre) + '</blockquote>');
     }
     if (!blocos.length) return '';
-    return '<div class="card" style="margin-top:12px"><h3 class="card-titulo">' + icon('scroll') + ' Lore</h3>' + blocos.join('') + '</div>';
+    return '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">' + icon('scroll') + ' Lore</h3>' + blocos.join('') + '</div>';
   }
 
   function habilidadesAcoesHtml(m, comBotoes) {
     var esc = g.DND.ui.esc;
     var html = '';
     if ((m.habilidades || []).length) {
-      html += '<div class="card" style="margin-top:12px"><h3 class="card-titulo">Habilidades</h3>' +
+      html += '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">Habilidades</h3>' +
         m.habilidades.map(function (h) {
           return '<div class="linha-stat" style="margin:6px 0"><b>' + esc(g.DND.ui.nomeBi(h)) + '.</b> ' + esc(h.resumo || '') + '</div>';
         }).join('') + '</div>';
     }
     if ((m.acoes || []).length) {
-      html += '<div class="card" style="margin-top:12px"><h3 class="card-titulo">Ações</h3>' +
+      html += '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">Ações</h3>' +
         m.acoes.map(function (a) { return acaoHtml(a, comBotoes); }).join('') + '</div>';
     }
     if ((m.acoesLendarias || []).length) {
-      html += '<div class="card" style="margin-top:12px"><h3 class="card-titulo">Ações lendárias</h3>' +
+      html += '<div class="card" style="margin-top:var(--sp-3)"><h3 class="card-titulo">Ações lendárias</h3>' +
         m.acoesLendarias.map(function (a) { return acaoHtml(a, comBotoes); }).join('') + '</div>';
     }
     return html;
@@ -318,7 +318,7 @@
     var fav = favoritos(App).indexOf(m.id) >= 0;
     var hb = ehHomebrew(App, m.id);
     var mestre = App.state.papel === 'mestre';
-    var barra = '<div class="linha nao-imprimir" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+    var barra = '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)">' +
       '<button class="btn btn-sm" data-acao-fav>' + (fav ? icon('star') + ' Favorito' : '☆ Favoritar') + '</button>' +
       '<button class="btn btn-sm" data-acao-imprimir>' + icon('print') + ' Imprimir ficha</button>' +
       (hb && mestre ? '<button class="btn btn-sm" data-acao-editar>✏️ Editar</button><button class="btn btn-sm btn-danger" data-acao-apagar>' + icon('trash') + ' Apagar</button>' : '') +
@@ -417,7 +417,7 @@
       '<th>' + g.DND.avatar.tokenMonstro(a.nome, 48) + ' ' + esc(g.DND.ui.nomeBi(a)) + '</th>' +
       '<th>' + g.DND.avatar.tokenMonstro(b.nome, 48) + ' ' + esc(g.DND.ui.nomeBi(b)) + '</th>' +
       '</tr></thead><tbody>' + corpo + '</tbody></table></div>' +
-      '<div class="linha" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="cmp-fechar">Fechar</button></div>',
+      '<div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn" id="cmp-fechar">Fechar</button></div>',
       function (mo) { mo.querySelector('#cmp-fechar').onclick = App.fecharModal; });
   }
 
@@ -507,7 +507,7 @@
       campo('Ganchos de aventura (um por linha)', ta('hb-lore-ganchos', (L.ganchos || []).join('\n'), 2)) +
       campo('Frase do mestre', inp('hb-lore-fraseMestre', L.fraseMestre)) +
       '</div>' +
-      '<div class="linha" style="justify-content:flex-end;gap:8px;margin-top:14px">' +
+      '<div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-4)">' +
       '<button class="btn" id="hb-cancelar">Cancelar</button>' +
       '<button class="btn btn-primary" id="hb-salvar">' + (existente ? 'Salvar alterações' : 'Criar monstro') + '</button></div>';
 
@@ -602,13 +602,13 @@
     var destaque = F.comparar && selIdx >= 0 ? ';outline:2px solid var(--accent)' : '';
     return '<div class="card opcao-cartao" data-abrir="' + esc(m.id) + '" role="button" tabindex="0" ' +
       'aria-label="' + esc('Abrir ficha de ' + m.nome) + '" style="cursor:pointer' + destaque + '">' +
-      '<div class="linha" style="gap:10px;align-items:center">' +
+      '<div class="linha" style="gap:var(--sp-3);align-items:center">' +
       '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 72) + '</span>' +
       '<div style="flex:1;min-width:0"><b>' + esc(g.DND.ui.nomeBi(m)) + '</b>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?')) + '</div></div>' +
       '<button class="btn btn-ghost btn-sm" data-fav="' + esc(m.id) + '" aria-label="' + (fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '" title="Favorito">' + (fav ? icon('star') : '☆') + '</button>' +
       '</div>' +
-      '<div class="linha" style="gap:6px;margin-top:6px;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-2);margin-top:var(--sp-2);flex-wrap:wrap">' +
       '<span class="badge badge-acento">ND ' + esc(String(m.cr == null ? '—' : m.cr)) + '</span>' +
       '<span class="badge">' + esc(String(m.xp != null ? m.xp : 0)) + ' XP</span>' +
       (ehHomebrew(App, m.id) ? '<span class="badge badge-cond">homebrew</span>' : '') +
@@ -620,7 +620,7 @@
   function grupoFacetas(rotulo, grupo, opcoes, ativos, rotulos) {
     var esc = g.DND.ui.esc;
     if (!opcoes.length) return '';
-    return '<div class="linha" style="flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0">' +
+    return '<div class="linha" style="flex-wrap:wrap;gap:var(--sp-1);align-items:center;margin:4px 0">' +
       '<span class="subtipo" style="min-width:86px">' + esc(rotulo) + '</span>' +
       opcoes.map(function (o) {
         var rot = rotulos ? (rotulos[o] || o) : o;
@@ -647,7 +647,7 @@
     if (alvoId) {
       var alvo = obterMonstro(App, alvoId);
       painel = alvo
-        ? '<div class="card" id="comp-painel" style="margin-bottom:14px">' +
+        ? '<div class="card" id="comp-painel" style="margin-bottom:var(--sp-4)">' +
           '<div class="linha nao-imprimir" style="justify-content:space-between;align-items:center">' +
           '<h2 class="card-titulo">Ficha em destaque</h2>' +
           '<button class="btn btn-ghost btn-sm" id="comp-painel-fechar" aria-label="Fechar painel">' + icon('close') + ' Fechar</button></div>' +
@@ -672,7 +672,7 @@
     }
 
     corpo.innerHTML = painel +
-      '<div class="linha nao-imprimir" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+      '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca" placeholder="Buscar monstro (nome, inglês ou tag)…" value="' + esc(F.q) + '" aria-label="Buscar monstro" style="flex:1;min-width:220px">' +
       '<button class="btn btn-sm" id="comp-ord" title="Alternar ordenação">↕ Ordenar: ' + (F.ord === 'cr' ? 'ND' : 'Nome') + '</button>' +
       '<button class="btn btn-sm ' + (F.fav ? 'btn-primary' : '') + '" id="comp-fav">' + icon('star') + ' Favoritos</button>' +
@@ -784,7 +784,7 @@
       'aria-label="' + esc('Abrir magia ' + mg.nome) + '" style="cursor:pointer">' +
       '<b>' + esc(g.DND.ui.nomeBi(mg)) + '</b>' +
       '<div class="subtipo">' + esc((mg.circulo === 0 ? 'Truque' : 'Círculo ' + mg.circulo) + ' • ' + (mg.escola || '?')) + '</div>' +
-      '<div class="linha" style="gap:6px;margin-top:6px;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-2);margin-top:var(--sp-2);flex-wrap:wrap">' +
       (mg.concentracao ? '<span class="badge badge-cond">concentração</span>' : '') +
       (mg.ritual ? '<span class="badge">ritual</span>' : '') +
       (mg.classes || []).map(function (cl) { return '<span class="badge">' + g.DND.icons.classe(cl) + ' ' + esc(cl) + '</span>'; }).join('') +
@@ -811,7 +811,7 @@
       (mg.salvaguarda ? linhaStat('Salvaguarda', esc(mg.salvaguarda)) : '') +
       (mg.emNivelSuperior ? '<p style="margin:6px 0"><b>Em níveis superiores.</b> ' + esc(mg.emNivelSuperior) + '</p>' : '') +
       '</div>' +
-      (meta && meta.aviso ? '<p class="subtipo" style="margin-top:10px">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '');
+      (meta && meta.aviso ? '<p class="subtipo" style="margin-top:var(--sp-3)">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '');
   }
 
   function abrirMagia(App, id) {
@@ -855,8 +855,8 @@
     }
 
     corpo.innerHTML =
-      (meta && meta.aviso ? '<p class="subtipo nao-imprimir" style="margin-bottom:8px">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '') +
-      '<div class="linha nao-imprimir" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+      (meta && meta.aviso ? '<p class="subtipo nao-imprimir" style="margin-bottom:var(--sp-2)">' + icon('info') + ' ' + esc(meta.aviso) + '</p>' : '') +
+      '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-mg" placeholder="Buscar magia (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar magia" style="flex:1;min-width:220px">' +
       '</div>' +
       '<div class="nao-imprimir">' +
@@ -923,7 +923,7 @@
         return '<td>' + (v == null ? '' : esc(String(v))) + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody>';
-    return '<div class="card" style="margin-bottom:14px"><h3 class="card-titulo">' + esc(titulo) + '</h3>' +
+    return '<div class="card" style="margin-bottom:var(--sp-4)"><h3 class="card-titulo">' + esc(titulo) + '</h3>' +
       '<div style="overflow-x:auto"><table class="tabela">' + thead + tbody + '</table></div></div>';
   }
 
@@ -957,7 +957,7 @@
     var recursos = poder.recursos || [];
     var alcance = poder.alcance || [];
     var rotAlc = poder.alcanceRotulo || {};
-    partes.push('<div class="card" style="margin-bottom:14px"><h3 class="card-titulo">📈 Poder & influência</h3>' +
+    partes.push('<div class="card" style="margin-bottom:var(--sp-4)"><h3 class="card-titulo">📈 Poder & influência</h3>' +
       '<p style="margin:6px 0"><b>Influência (0–100).</b> Escala de peso político/social de uma facção: 0–20 é marginal (mal notada), ' +
       '20–50 é reconhecida localmente, 50–80 é dominante numa região e 80–100 é uma potência que molda eventos em larga escala.</p>' +
       (recursos.length ? '<p style="margin:6px 0"><b>Recursos.</b></p><ul style="margin:0 0 6px 20px">' +
@@ -983,7 +983,7 @@
        { rotulo: 'Notas', get: function (d) { return d.notas; } }],
       W.demografia || []));
 
-    partes.push('<p class="subtipo" style="margin-top:8px">' + icon('info') + ' Os domínios divinos vêm do SRD 5.1 © Wizards of the Coast (CC-BY-4.0). O restante desta página é referência original em PT-BR.</p>');
+    partes.push('<p class="subtipo" style="margin-top:var(--sp-2)">' + icon('info') + ' Os domínios divinos vêm do SRD 5.1 © Wizards of the Coast (CC-BY-4.0). O restante desta página é referência original em PT-BR.</p>');
 
     corpo.innerHTML = partes.join('');
   }
@@ -1057,7 +1057,7 @@
     if (o.preco) precoPeso.push(linhaStat('Preço', esc(o.preco)));
     if (o.peso != null) precoPeso.push(linhaStat('Peso', esc(o.peso + ' kg')));
     return '<div class="card">' +
-      '<div class="linha" style="gap:8px;align-items:baseline;flex-wrap:wrap">' +
+      '<div class="linha" style="gap:var(--sp-2);align-items:baseline;flex-wrap:wrap">' +
       '<b>' + esc(g.DND.ui.nomeBi(o)) + '</b>' +
       '<span class="badge badge-acento">' + esc(it.categoria) + '</span></div>' +
       det.join('') + precoPeso.join('') +
@@ -1098,7 +1098,7 @@
     }
 
     corpo.innerHTML =
-      '<div class="linha nao-imprimir" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">' +
+      '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-eq" placeholder="Buscar equipamento (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar equipamento" style="flex:1;min-width:220px">' +
       '</div>' +
       '<div class="nao-imprimir">' +
@@ -1158,7 +1158,7 @@
       var sub = subs.indexOf(App.state.params.sub) >= 0 ? App.state.params.sub : 'monstros';
       el.innerHTML =
         '<h1 class="nao-imprimir">' + icon('book') + ' Compêndio</h1>' +
-        '<div class="linha nao-imprimir" style="gap:6px;margin-bottom:14px;flex-wrap:wrap">' +
+        '<div class="linha nao-imprimir" style="gap:var(--sp-2);margin-bottom:var(--sp-4);flex-wrap:wrap">' +
         '<button class="btn btn-sm ' + (sub === 'monstros' ? 'btn-primary' : '') + '" id="comp-tab-monstros">' + icon('dragon') + ' Monstros</button>' +
         '<button class="btn btn-sm ' + (sub === 'magias' ? 'btn-primary' : '') + '" id="comp-tab-magias">' + icon('sparkle') + ' Magias</button>' +
         '<button class="btn btn-sm ' + (sub === 'mundo' ? 'btn-primary' : '') + '" id="comp-tab-mundo">' + icon('world') + ' Mundo</button>' +
