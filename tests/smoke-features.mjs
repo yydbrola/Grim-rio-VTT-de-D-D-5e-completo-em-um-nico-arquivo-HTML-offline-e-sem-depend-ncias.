@@ -60,11 +60,11 @@ const fid = App.state.campanha.faccoes[0].id;
 if (w.DND.telas['visao-geral']) {
   // chama editorFaccao indiretamente pelo botão de editar
   App.render();
+  // Dashboard 5-col: a seção Facções vive num card compacto — "Ver tudo" expande a tabela.
   let edBtn = w.document.querySelector(`[data-ed-faccao="${fid}"]`);
-  if (!edBtn) { // a seção pode estar fechada (details) — força abrir
-    const det = w.document.querySelector('#sec-faccoes');
-    if (det) det.open = true;
-    App.render();
+  if (!edBtn) {
+    const verTudo = w.document.querySelector('[data-vg-expandir="faccoes"]');
+    if (verTudo) verTudo.click();
     edBtn = w.document.querySelector(`[data-ed-faccao="${fid}"]`);
   }
   t('botão editar facção existe', !!edBtn);
@@ -94,8 +94,8 @@ t('ficha mostra card de reputação com facções', temRep);
 // 4) Calendário: criar evento
 App.state.papel = 'mestre';
 App.navegar('visao-geral');
-let det = w.document.querySelector('#sec-eventos'); if (det) { det.open = true; App.render(); }
-let novoEv = w.document.querySelector('#vg-novo-evento');
+// Dashboard: o "+ Novo" do card compacto de Eventos abre o editor direto.
+let novoEv = w.document.querySelector('[data-vg-novo="eventos"]');
 t('botão novo evento existe', !!novoEv);
 if (novoEv) {
   novoEv.click();

@@ -435,6 +435,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); }
+.grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-4); }
 .linha { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
 .coluna { display: flex; flex-direction: column; gap: var(--sp-3); }
 
@@ -540,16 +541,25 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .proclamacao .procl-regua { height: 3px; width: 110px; background: var(--accent); border: none; margin: 10px 0; }
 .badge-selo { background: var(--accent-2); color: #fffaf0; border-color: var(--accent-2); }
 /* Medalhões de status (read-only) */
-.medalhoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: var(--sp-4); }
-.medalhao { text-align: center; padding: 12px 8px; background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow); }
+.medalhoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.medalhoes-5 { grid-template-columns: repeat(5, 1fr); }
+.medalhao { text-align: center; padding: var(--sp-3) var(--sp-2); background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow); }
 .medalhao .num { font-family: var(--font-display); font-weight: 800; font-size: 1.55rem; color: var(--orn-ouro-escuro); line-height: 1.1; }
-.medalhao .rot { font-family: var(--font-display); font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); margin-top: 6px; }
+.medalhao .rot { font-family: var(--font-display); font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); margin-top: var(--sp-1); }
+/* Dashboard: cards compactos de altura igual + seção expandida */
+.vg-dashboard .vg-mini { display: flex; flex-direction: column; margin-bottom: 0; }
+.vg-mini .vg-mini-corpo { flex: 1; min-height: 60px; display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--sp-2); }
+.vg-mini .vg-linha { font-size: .84rem; padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vg-mini .vg-linha.vg-mais, .vg-mini .vg-linha.vg-vazio { color: var(--ink-faint); font-style: italic; }
+.vg-mini .vg-mini-acoes { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: auto; }
+.vg-secao-full { margin-top: var(--sp-5); }
 /* Cabeçalho de herói (ficha) */
 .ficha-cab { box-shadow: 5px 5px 0 var(--shadow-color); }
 .ficha-cab .avatar-aro { display: inline-flex; border-radius: 50%; border: 3px solid var(--accent-2); padding: 2px; background: var(--surface); line-height: 0; }
 /* Bloco de PV em destaque de lacre */
 .card-pv { border-color: var(--accent-2) !important; box-shadow: 4px 4px 0 rgba(158,42,43,.55) !important; }
-@media (max-width: 720px) { .medalhoes { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1080px) { .medalhoes-5 { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) { .medalhoes, .medalhoes-5 { grid-template-columns: repeat(2, 1fr); } }
 @media print { .atributo-caixa::before, .atributo-caixa::after { display: none; } .atributo-caixa { margin-bottom: 0; } }
 .statblock { background: var(--surface); border: 1px solid var(--border-strong); border-top: 4px solid var(--accent-2); border-radius: var(--radius); padding: var(--sp-4); }
 .statblock h3 { color: var(--accent-2); margin-bottom: 2px; }
@@ -739,6 +749,7 @@ table.tabela tr:hover td { background: var(--surface-2); }
 /* ---------- Responsivo (§6): mobile <720, tablet 720–1080, desktop >1080 ---------- */
 @media (max-width: 1080px) {
   .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-5 { grid-template-columns: repeat(3, 1fr); }
   .sessao-grid { grid-template-columns: 1fr; }
   .sessao-mapa { grid-row: auto; }
   .mapa-wrap { grid-template-columns: 1fr; }
@@ -749,7 +760,7 @@ table.tabela tr:hover td { background: var(--surface-2); }
   .conteudo { padding: var(--sp-3); padding-bottom: calc(var(--tabbar-h) + 70px); }
   .mapa-editor { height: auto; }
   .mapa-canvas-wrap { min-height: 60vh; }
-  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
   .firstrun .portas { grid-template-columns: 1fr; }
   /* Mobile: mantém "onde estou / salvo às…" (rail some), oculta o rótulo Ctrl+K, alvos de toque 40px. */
   .topbar .contexto { display: block; flex: 1; min-width: 0; font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

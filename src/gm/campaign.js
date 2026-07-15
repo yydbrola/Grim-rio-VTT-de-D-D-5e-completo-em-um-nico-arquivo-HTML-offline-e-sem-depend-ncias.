@@ -124,8 +124,9 @@
     { id: 'planetario', rotulo: 'Planetário' },
   ];
 
-  // Lembrar seções <details> abertas entre re-renders (commit re-renderiza tudo).
-  const secoesAbertas = { panteao: false, faccoes: false, assentamentos: false, locais: false, tesouro: false, eventos: false };
+  // Dashboard 5-col: uma seção "detalhada" expandida por vez (full-width abaixo da grade).
+  // null = nenhuma; senão 'faccoes'|'locais'|'panteao'|'assentamentos'|'tesouro'|'eventos'.
+  let secaoExpandida = null;
 
   function ehJogador(App) { return App.state.papel === 'jogador'; }
   function bloqueioMestre(el) {
@@ -231,142 +232,45 @@
             </div>` : ''}
         </div>`;
 
-      // ---- Cards de resumo ----
+      // ---- Cards compactos de resumo (grade 5-col) ----
+      const previewLinhas = (arr, nomeFn, vazioTxt) => arr.length
+        ? arr.slice(0, 3).map((x) => `<div class="vg-linha">• ${esc(nomeFn(x))}</div>`).join('') + (arr.length > 3 ? `<div class="vg-linha vg-mais">+${arr.length - 3} mais…</div>` : '')
+        : `<div class="vg-linha vg-vazio">${esc(vazioTxt)}</div>`;
       const pcsHtml = `
-        <div class="card">
-          <div class="card-titulo"><h3>${icon('wizard')} Personagens</h3><button class="btn btn-sm" data-nav="criar">${icon('plus')} Novo</button></div>
-          ${c.personagens.length ? c.personagens.map((pc) => {
-            let classeTxt = '', pvTxt = '—';
-            try {
-              const d = g.DND.calc.derivar(pc);
-              classeTxt = pc.classes.map((cl) => {
-                const def = (D().classes || {})[cl.classe];
-                const sc = cl.subclasse && g.DND.calc.getSubclasse ? g.DND.calc.getSubclasse(def, cl.subclasse) : null;
-                return (def ? def.nome : cl.classe) + (sc ? ' (' + sc.nome + ')' : '') + ' ' + cl.nivel;
-              }).join(' / ');
-              const atual = pc.pv.atual == null ? d.pvMax : pc.pv.atual;
-              pvTxt = atual + '/' + d.pvMax + ' PV';
-            } catch (e) { classeTxt = 'ficha incompleta'; }
-            return `<button class="btn btn-ghost" data-pc="${esc(pc.id)}" style="width:100%;justify-content:space-between;display:flex;text-align:left">
-              <span><b>${esc(pc.identidade.nome || 'Sem nome')}</b> <span style="color:var(--ink-faint);font-size:.85rem">${esc(classeTxt)}</span></span>
-              <span class="badge">${esc(pvTxt)}</span></button>`;
-          }).join('') : estadoVazio(icon('wizard'), 'Nenhum personagem', 'Crie o primeiro herói da mesa.',
-            `<button class="btn btn-primary btn-sm" data-nav="criar">${icon('plus')} Criar personagem</button>`)}
+        <div class="card vg-mini">
+          <div class="card-titulo"><h3>${icon('wizard')} Personagens <span class="badge">${c.personagens.length}</span></h3></div>
+          <div class="vg-mini-corpo">${c.personagens.length ? c.personagens.slice(0, 3).map((pc) => {
+            let pvTxt = '—';
+            try { const d = g.DND.calc.derivar(pc); const atual = pc.pv.atual == null ? d.pvMax : pc.pv.atual; pvTxt = atual + '/' + d.pvMax; } catch (e) {}
+            return `<button class="btn btn-ghost vg-linha" data-pc="${esc(pc.id)}" style="width:100%;justify-content:space-between;display:flex;text-align:left"><span>${esc(pc.identidade.nome || 'Sem nome')}</span><span class="badge">${esc(pvTxt)}</span></button>`;
+          }).join('') + (c.personagens.length > 3 ? `<div class="vg-linha vg-mais">+${c.personagens.length - 3} mais…</div>` : '') : '<div class="vg-linha vg-vazio">Nenhum herói ainda.</div>'}</div>
+          <div class="vg-mini-acoes"><button class="btn btn-sm" data-nav="criar">${icon('plus')} Novo personagem</button></div>
         </div>`;
 
       const ativas = (c.missoes || []).filter((m) => m.estado === 'ativa');
       const missoesHtml = `
-        <div class="card">
-          <div class="card-titulo"><h3>${icon('pin')} Missões ativas</h3><button class="btn btn-sm" data-nav="missoes">Ver todas</button></div>
-          ${ativas.length ? ativas.slice(0, 5).map((m) =>
-            `<p style="margin:4px 0"><b>${esc(m.titulo || '(sem título)')}</b> <span class="badge badge-acento">ativa</span></p>`
-          ).join('') : estadoVazio(icon('pin'), 'Nenhuma missão ativa', 'Ative uma missão do quadro para os heróis perseguirem.',
-            `<button class="btn btn-primary btn-sm" data-nav="missoes" data-criar="1">${icon('plus')} Criar missão</button>`)}
-        </div>`;
-
-      const prepHtml = `
-        <div class="card">
-          <h3>🗒️ Próxima sessão ${tip('Notas rápidas de preparação: cenas prováveis, NPCs em jogo, recompensas. Só o mestre vê.')}</h3>
-          <textarea id="vg-prep" rows="5" placeholder="Cena de abertura, 3 encontros possíveis, o segredo que pode vazar...">${esc(c.meta.prepNotas || '')}</textarea>
+        <div class="card vg-mini">
+          <div class="card-titulo"><h3>${icon('pin')} Missões ativas <span class="badge">${ativas.length}</span></h3></div>
+          <div class="vg-mini-corpo">${previewLinhas(ativas, (m) => m.titulo || '(sem título)', 'Nenhuma missão ativa.')}</div>
+          <div class="vg-mini-acoes"><button class="btn btn-sm btn-ghost" data-nav="missoes">Ver todas</button><button class="btn btn-sm" data-nav="missoes" data-criar="1">${icon('plus')} Nova</button></div>
         </div>`;
 
       const diarioRec = (c.diario || []).slice().sort((a, b) => String(b.quando || '').localeCompare(String(a.quando || ''))).slice(0, 3);
       const diarioHtml = `
-        <div class="card">
-          <div class="card-titulo"><h3>${icon('diary')} Diário recente</h3><button class="btn btn-sm" data-nav="diario">Abrir diário</button></div>
-          ${diarioRec.length ? diarioRec.map((e) =>
-            `<p style="margin:4px 0"><span class="badge">Sessão ${e.sessao != null ? e.sessao : '—'}</span> <b>${esc(e.titulo || '(sem título)')}</b><br>
-             <span style="font-size:.8rem;color:var(--ink-faint)">${esc(fmtData(e.quando))}</span></p>`
-          ).join('') : estadoVazio(icon('diary'), 'Diário vazio', 'Registre o que aconteceu para nunca perder o fio da história.',
-            `<button class="btn btn-primary btn-sm" data-nav="diario">${icon('plus')} Primeira entrada</button>`)}
+        <div class="card vg-mini">
+          <div class="card-titulo"><h3>${icon('diary')} Diário <span class="badge">${(c.diario || []).length}</span></h3></div>
+          <div class="vg-mini-corpo">${diarioRec.length ? diarioRec.map((e) =>
+            `<div class="vg-linha">• <b>${esc(e.titulo || '(sem título)')}</b> <span style="color:var(--ink-faint);font-size:.78rem">S${e.sessao != null ? e.sessao : '—'}</span></div>`
+          ).join('') : '<div class="vg-linha vg-vazio">Diário vazio.</div>'}</div>
+          <div class="vg-mini-acoes"><button class="btn btn-sm" data-nav="diario">${icon('diary')} Abrir diário</button></div>
         </div>`;
 
-      // ---- Facções ----
-      const faccoesHtml = `
-        <details id="sec-faccoes"${secoesAbertas.faccoes ? ' open' : ''}>
-          <summary style="cursor:pointer;padding:8px 0"><b>🏳️ Facções</b> <span class="badge">${(c.faccoes || []).length}</span></summary>
-          <div class="card">
-            ${(c.faccoes || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Objetivo</th><th>Atitude</th><th>Membros</th><th></th></tr></thead><tbody>
-              ${c.faccoes.map((f) => {
-                const membros = (c.npcs || []).filter((n) => n.faccaoId === f.id).map((n) => n.nome || '(sem nome)');
-                return `<tr>
-                <td><b>${esc(f.nome)}</b></td><td>${esc(f.objetivo || '')}</td>
-                <td><span class="badge${f.atitude === 'hostil' ? ' badge-cond' : f.atitude === 'aliada' ? ' badge-acento' : ''}">${esc(nomePorId(ATITUDES, f.atitude, 'rotulo') || f.atitude || 'neutra')}</span></td>
-                <td style="font-size:.82rem">${membros.length ? esc(membros.join(', ')) : '<span style="color:var(--ink-faint)">—</span>'}</td>
-                <td style="text-align:right"><button class="btn btn-sm" data-ed-faccao="${esc(f.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
-              }).join('')}
-            </tbody></table>` : estadoVazio('🏳️', 'Nenhuma facção', 'Guildas, cultos e casas nobres dão vida política ao mundo.')}
-            <button class="btn btn-sm" id="vg-nova-faccao" style="margin-top:var(--sp-2)">${icon('plus')} Nova facção</button>
-          </div>
-        </details>`;
+      const prepHtml = `
+        <div class="card vg-mini">
+          <div class="card-titulo"><h3>${icon('note')} Próxima sessão ${tip('Notas rápidas de preparação. Só o mestre vê.')}</h3></div>
+          <textarea id="vg-prep" rows="4" placeholder="Cena de abertura, 3 encontros possíveis, o segredo que pode vazar..." style="flex:1;min-height:88px">${esc(c.meta.prepNotas || '')}</textarea>
+        </div>`;
 
-      // ---- Locais (gazetteer) ----
-      const locaisHtml = `
-        <details id="sec-locais"${secoesAbertas.locais ? ' open' : ''}>
-          <summary style="cursor:pointer;padding:8px 0"><b>${icon('pin')} Locais</b> <span class="badge">${(c.locais || []).length}</span></summary>
-          <div class="card">
-            ${(c.locais || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Descrição</th><th>Mapa</th><th>NPCs</th><th></th></tr></thead><tbody>
-              ${c.locais.map((l) => {
-                const npcsAqui = (c.npcs || []).filter((n) => n.localId === l.id).map((n) => n.nome || '(sem nome)');
-                return `<tr>
-                  <td><b>${esc(l.nome)}</b></td><td>${esc(l.descricao || '')}</td>
-                  <td>${l.mapaId ? icon('compass') + ' ' + esc(nomePorId(c.mapas, l.mapaId) || '?') : '<span style="color:var(--ink-faint)">—</span>'}</td>
-                  <td style="font-size:.82rem">${esc(npcsAqui.join(', ') || '—')}</td>
-                  <td style="text-align:right"><button class="btn btn-sm" data-ed-local="${esc(l.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
-              }).join('')}
-            </tbody></table>` : estadoVazio(icon('pin'), 'Nenhum local', 'Anote vilas, masmorras e tavernas — e vincule mapas a elas.')}
-            <button class="btn btn-sm" id="vg-novo-local" style="margin-top:var(--sp-2)">${icon('plus')} Novo local</button>
-          </div>
-        </details>`;
-
-      // ---- Panteão ----
-      const panteaoHtml = `
-        <details id="sec-panteao"${secoesAbertas.panteao ? ' open' : ''}>
-          <summary style="cursor:pointer;padding:8px 0"><b>${icon('deity')} Panteão</b> <span class="badge">${(c.deidades || []).length}</span></summary>
-          <div class="card">
-            ${(c.deidades || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Títulos</th><th>Alinhamento</th><th>Domínios</th><th></th></tr></thead><tbody>
-              ${c.deidades.map((d2) => `<tr>
-                <td><b>${esc(d2.nome)}</b></td><td>${esc(d2.titulos || '')}</td>
-                <td><span class="badge">${esc(d2.alinhamento || 'N')}</span></td>
-                <td style="font-size:.82rem">${esc((d2.dominios || []).join(', '))}</td>
-                <td style="text-align:right"><button class="btn btn-sm" data-ed-deidade="${esc(d2.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
-            </tbody></table>` : estadoVazio(icon('deity'), 'Nenhuma divindade', 'Deuses, semideuses e heróis divinos que moldam o mundo.')}
-            <button class="btn btn-sm" id="vg-nova-deidade" style="margin-top:var(--sp-2)">${icon('plus')} Nova divindade</button>
-          </div>
-        </details>`;
-
-      // ---- Assentamentos ----
-      const assentamentosHtml = `
-        <details id="sec-assentamentos"${secoesAbertas.assentamentos ? ' open' : ''}>
-          <summary style="cursor:pointer;padding:8px 0"><b>${icon('village')} Assentamentos</b> <span class="badge">${(c.assentamentos || []).length}</span></summary>
-          <div class="card">
-            ${(c.assentamentos || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Tipo</th><th>Governo</th><th>Pop.</th><th></th></tr></thead><tbody>
-              ${c.assentamentos.map((a) => `<tr>
-                <td><b>${esc(a.nome)}</b></td>
-                <td>${esc(a.tipo || '')}</td>
-                <td>${esc(a.governo ? (nomePorId(TIPOS_GOVERNO, a.governo.tipo, 'rotulo') || a.governo.tipo) : '')}</td>
-                <td style="font-size:.82rem">${esc(a.demografia ? a.demografia.populacao : '')}</td>
-                <td style="text-align:right"><button class="btn btn-sm" data-ed-assentamento="${esc(a.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
-            </tbody></table>` : estadoVazio(icon('village'), 'Nenhum assentamento', 'Vilas, cidades e fortalezas que pontuam o mapa do mundo.')}
-            <button class="btn btn-sm" id="vg-novo-assentamento" style="margin-top:var(--sp-2)">${icon('plus')} Novo assentamento</button>
-          </div>
-        </details>`;
-
-      // ---- Tesouro ----
-      const tesouroHtml = `
-        <details id="sec-tesouro"${secoesAbertas.tesouro ? ' open' : ''}>
-          <summary style="cursor:pointer;padding:8px 0"><b>${icon('coin')} Tesouro</b> <span class="badge">${(c.tesouro || []).length}</span></summary>
-          <div class="card">
-            ${(c.tesouro || []).length ? `<table class="tabela"><thead><tr><th>Item</th><th>Valor</th><th>Com quem</th><th>Notas</th><th></th></tr></thead><tbody>
-              ${c.tesouro.map((t) => `<tr>
-                <td><b>${esc(t.nome)}</b></td><td>${esc(t.valor || '')}</td><td>${esc(t.quem || '')}</td><td style="font-size:.82rem">${esc(t.notas || '')}</td>
-                <td style="text-align:right"><button class="btn btn-sm" data-ed-tesouro="${esc(t.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
-            </tbody></table>` : estadoVazio(icon('coin'), 'Cofre vazio', 'Registre itens e moedas entregues ao grupo — quem carrega o quê.')}
-            <button class="btn btn-sm" id="vg-novo-tesouro" style="margin-top:var(--sp-2)">${icon('plus')} Novo item</button>
-          </div>
-        </details>`;
-
-      // ---- Calendário: eventos e festivais ----
       const eventos = (cal.eventos || []).slice().sort((a, b) => (a.mes - b.mes) || (a.dia - b.dia));
       const diasAte = (ev) => {
         const atual = ((parseInt(cal.mes, 10) || 1) - 1) * 30 + (parseInt(cal.dia, 10) || 1);
@@ -374,22 +278,69 @@
         if (alvo < 0) alvo += 360; // recorrência anual (calendário simples 12×30)
         return alvo;
       };
-      const proximos = eventos.map((e) => ({ e, d: diasAte(e) })).sort((a, b) => a.d - b.d).slice(0, 3);
-      const eventosHtml = `
-        <details id="sec-eventos"${secoesAbertas.eventos ? ' open' : ''}>
-          <summary style="cursor:pointer;padding:8px 0"><b>${icon('calendar')} Calendário — eventos e festivais</b> <span class="badge">${eventos.length}</span></summary>
-          <div class="card">
-            ${proximos.length ? `<p class="ajuda-inline">Próximos: ${proximos.map((p) => `<span class="badge badge-acento">${esc(p.e.titulo)} — ${p.d === 0 ? 'hoje' : 'em ' + p.d + ' dia(s)'}</span>`).join(' ')}</p>` : ''}
-            ${eventos.length ? `<table class="tabela"><thead><tr><th>Data</th><th>Evento</th><th>Divindade</th><th>Recorrente</th><th></th></tr></thead><tbody>
-              ${eventos.map((ev) => `<tr>
-                <td>Dia ${ev.dia}/${ev.mes}</td><td><b>${esc(ev.titulo)}</b>${ev.notas ? `<br><span style="font-size:.82rem;color:var(--ink-dim)">${esc(ev.notas)}</span>` : ''}</td>
-                <td>${ev.deidadeId ? icon('deity') + ' ' + esc(nomePorId(c.deidades, ev.deidadeId) || '?') : '<span style="color:var(--ink-faint)">—</span>'}</td>
-                <td>${ev.recorrente ? '↻ anual' : '—'}</td>
-                <td style="text-align:right"><button class="btn btn-sm" data-ed-evento="${esc(ev.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}
-            </tbody></table>` : estadoVazio(icon('calendar'), 'Nenhum evento', 'Feriados, festivais religiosos e datas importantes aparecem aqui e alertam na sessão.')}
-            <button class="btn btn-sm" id="vg-novo-evento" style="margin-top:var(--sp-2)">${icon('plus')} Novo evento</button>
+
+      // ---- Seções detalhadas (mostradas full-width quando expandidas) ----
+      const cabSecao = (icone, titulo, count, tipo, novoRot) => `
+        <div class="tela-hero" style="margin-bottom:var(--sp-3)">
+          <h2>${icone} ${titulo} <span class="badge">${count}</span></h2>
+          <span class="tela-hero-acoes">
+            <button class="btn btn-sm" data-vg-novo="${tipo}">${icon('plus')} ${novoRot}</button>
+            <button class="btn btn-sm btn-ghost" data-vg-recolher="1">← Recolher</button>
+          </span>
+        </div>`;
+      const secoesFull = {
+        faccoes: `${cabSecao('🏳️', 'Facções', (c.faccoes || []).length, 'faccoes', 'Nova facção')}
+          <div class="card">${(c.faccoes || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Objetivo</th><th>Atitude</th><th>Membros</th><th></th></tr></thead><tbody>
+            ${c.faccoes.map((f) => {
+              const membros = (c.npcs || []).filter((n) => n.faccaoId === f.id).map((n) => n.nome || '(sem nome)');
+              return `<tr><td><b>${esc(f.nome)}</b></td><td>${esc(f.objetivo || '')}</td>
+              <td><span class="badge${f.atitude === 'hostil' ? ' badge-cond' : f.atitude === 'aliada' ? ' badge-acento' : ''}">${esc(nomePorId(ATITUDES, f.atitude, 'rotulo') || f.atitude || 'neutra')}</span></td>
+              <td style="font-size:.82rem">${membros.length ? esc(membros.join(', ')) : '<span style="color:var(--ink-faint)">—</span>'}</td>
+              <td style="text-align:right"><button class="btn btn-sm" data-ed-faccao="${esc(f.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
+            }).join('')}</tbody></table>` : estadoVazio('🏳️', 'Nenhuma facção', 'Guildas, cultos e casas nobres dão vida política ao mundo.')}</div>`,
+        locais: `${cabSecao(icon('pin'), 'Locais', (c.locais || []).length, 'locais', 'Novo local')}
+          <div class="card">${(c.locais || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Descrição</th><th>Mapa</th><th>NPCs</th><th></th></tr></thead><tbody>
+            ${c.locais.map((l) => {
+              const npcsAqui = (c.npcs || []).filter((n) => n.localId === l.id).map((n) => n.nome || '(sem nome)');
+              return `<tr><td><b>${esc(l.nome)}</b></td><td>${esc(l.descricao || '')}</td>
+                <td>${l.mapaId ? icon('compass') + ' ' + esc(nomePorId(c.mapas, l.mapaId) || '?') : '<span style="color:var(--ink-faint)">—</span>'}</td>
+                <td style="font-size:.82rem">${esc(npcsAqui.join(', ') || '—')}</td>
+                <td style="text-align:right"><button class="btn btn-sm" data-ed-local="${esc(l.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`;
+            }).join('')}</tbody></table>` : estadoVazio(icon('pin'), 'Nenhum local', 'Anote vilas, masmorras e tavernas — e vincule mapas a elas.')}</div>`,
+        panteao: `${cabSecao(icon('deity'), 'Panteão', (c.deidades || []).length, 'panteao', 'Nova divindade')}
+          <div class="card">${(c.deidades || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Títulos</th><th>Alinhamento</th><th>Domínios</th><th></th></tr></thead><tbody>
+            ${c.deidades.map((d2) => `<tr><td><b>${esc(d2.nome)}</b></td><td>${esc(d2.titulos || '')}</td>
+              <td><span class="badge">${esc(d2.alinhamento || 'N')}</span></td>
+              <td style="font-size:.82rem">${esc((d2.dominios || []).join(', '))}</td>
+              <td style="text-align:right"><button class="btn btn-sm" data-ed-deidade="${esc(d2.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}</tbody></table>` : estadoVazio(icon('deity'), 'Nenhuma divindade', 'Deuses, semideuses e heróis divinos que moldam o mundo.')}</div>`,
+        assentamentos: `${cabSecao(icon('village'), 'Assentamentos', (c.assentamentos || []).length, 'assentamentos', 'Novo assentamento')}
+          <div class="card">${(c.assentamentos || []).length ? `<table class="tabela"><thead><tr><th>Nome</th><th>Tipo</th><th>Governo</th><th>Pop.</th><th></th></tr></thead><tbody>
+            ${c.assentamentos.map((a) => `<tr><td><b>${esc(a.nome)}</b></td><td>${esc(a.tipo || '')}</td>
+              <td>${esc(a.governo ? (nomePorId(TIPOS_GOVERNO, a.governo.tipo, 'rotulo') || a.governo.tipo) : '')}</td>
+              <td style="font-size:.82rem">${esc(a.demografia ? a.demografia.populacao : '')}</td>
+              <td style="text-align:right"><button class="btn btn-sm" data-ed-assentamento="${esc(a.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}</tbody></table>` : estadoVazio(icon('village'), 'Nenhum assentamento', 'Vilas, cidades e fortalezas que pontuam o mapa do mundo.')}</div>`,
+        tesouro: `${cabSecao(icon('coin'), 'Tesouro', (c.tesouro || []).length, 'tesouro', 'Novo item')}
+          <div class="card">${(c.tesouro || []).length ? `<table class="tabela"><thead><tr><th>Item</th><th>Valor</th><th>Com quem</th><th>Notas</th><th></th></tr></thead><tbody>
+            ${c.tesouro.map((t) => `<tr><td><b>${esc(t.nome)}</b></td><td>${esc(t.valor || '')}</td><td>${esc(t.quem || '')}</td><td style="font-size:.82rem">${esc(t.notas || '')}</td>
+              <td style="text-align:right"><button class="btn btn-sm" data-ed-tesouro="${esc(t.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}</tbody></table>` : estadoVazio(icon('coin'), 'Cofre vazio', 'Registre itens e moedas entregues ao grupo — quem carrega o quê.')}</div>`,
+        eventos: `${cabSecao(icon('calendar'), 'Calendário — eventos', eventos.length, 'eventos', 'Novo evento')}
+          <div class="card">${eventos.length ? `<table class="tabela"><thead><tr><th>Data</th><th>Evento</th><th>Divindade</th><th>Recorrente</th><th></th></tr></thead><tbody>
+            ${eventos.map((ev) => `<tr><td>Dia ${ev.dia}/${ev.mes}</td><td><b>${esc(ev.titulo)}</b>${ev.notas ? `<br><span style="font-size:.82rem;color:var(--ink-dim)">${esc(ev.notas)}</span>` : ''}</td>
+              <td>${ev.deidadeId ? icon('deity') + ' ' + esc(nomePorId(c.deidades, ev.deidadeId) || '?') : '<span style="color:var(--ink-faint)">—</span>'}</td>
+              <td>${ev.recorrente ? '↻ anual' : '—'}</td>
+              <td style="text-align:right"><button class="btn btn-sm" data-ed-evento="${esc(ev.id)}">${icon('pencil', { label: 'Editar' })}</button></td></tr>`).join('')}</tbody></table>` : estadoVazio(icon('calendar'), 'Nenhum evento', 'Feriados, festivais religiosos e datas importantes aparecem aqui e alertam na sessão.')}</div>`,
+      };
+
+      // ---- Cards compactos do dashboard (grade 5 colunas) ----
+      const miniDetalhe = (chave, icone, titulo, arr, nomeFn, vazioTxt, novoAttr) => `
+        <div class="card vg-mini">
+          <div class="card-titulo"><h3>${icone} ${titulo} <span class="badge">${arr.length}</span></h3></div>
+          <div class="vg-mini-corpo">${previewLinhas(arr, nomeFn, vazioTxt)}</div>
+          <div class="vg-mini-acoes">
+            <button class="btn btn-sm btn-ghost" data-vg-expandir="${chave}">Ver tudo</button>
+            <button class="btn btn-sm" ${novoAttr}>${icon('plus')} Novo</button>
           </div>
-        </details>`;
+        </div>`;
 
       // Medalhões read-only (Salão da Guilda): agregados leves, sem commit.
       const pcsTodos = c.personagens || [];
@@ -427,25 +378,27 @@
             <button class="btn btn-sm" id="vg-exportar-mundo" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
           </div>
         </div>
-        <div class="medalhoes" id="vg-medalhoes">
+        <div class="medalhoes medalhoes-5" id="vg-medalhoes">
+          ${medalhao(pcsTodos.length, 'Personagens')}
           ${medalhao(parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão')}
           ${medalhao(nivelMedio || '—', 'Nível médio')}
           ${medalhao(parseInt(cal.dia, 10) || 1, 'Dia in-game')}
           ${medalhao(ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo')}
         </div>
         ${checklistHtml}
-        <div class="grid-2">
+        <div class="grid-5 vg-dashboard">
           ${pcsHtml}
           ${missoesHtml}
           ${prepHtml}
           ${diarioHtml}
+          ${miniDetalhe('faccoes', '🏳️', 'Facções', c.faccoes || [], (f) => f.nome, 'Nenhuma facção.', 'data-vg-novo="faccoes"')}
+          ${miniDetalhe('locais', icon('pin'), 'Locais', c.locais || [], (l) => l.nome, 'Nenhum local.', 'data-vg-novo="locais"')}
+          ${miniDetalhe('panteao', icon('deity'), 'Panteão', c.deidades || [], (d2) => d2.nome, 'Nenhuma divindade.', 'data-vg-novo="panteao"')}
+          ${miniDetalhe('assentamentos', icon('village'), 'Assentamentos', c.assentamentos || [], (a) => a.nome, 'Nenhum assentamento.', 'data-vg-novo="assentamentos"')}
+          ${miniDetalhe('tesouro', icon('coin'), 'Tesouro', c.tesouro || [], (t) => t.nome, 'Cofre vazio.', 'data-vg-novo="tesouro"')}
+          ${miniDetalhe('eventos', icon('calendar'), 'Eventos', eventos, (ev) => ev.titulo, 'Nenhum evento.', 'data-vg-novo="eventos"')}
         </div>
-        ${faccoesHtml}
-        ${locaisHtml}
-        ${panteaoHtml}
-        ${assentamentosHtml}
-        ${tesouroHtml}
-        ${eventosHtml}`;
+        ${secaoExpandida && secoesFull[secaoExpandida] ? `<div class="vg-secao-full" id="vg-secao-full">${secoesFull[secaoExpandida]}</div>` : ''}`;
 
       bindVisaoGeral(el, App, passos);
     },
@@ -486,30 +439,28 @@
       b.onclick = () => { App.state.pcAtualId = b.dataset.pc; App.navegar('ficha', { sub: 'combate' }); };
     });
 
-    // Seções colapsáveis: lembrar estado.
-    [['#sec-panteao', 'panteao'], ['#sec-faccoes', 'faccoes'], ['#sec-assentamentos', 'assentamentos'], ['#sec-locais', 'locais'], ['#sec-tesouro', 'tesouro'], ['#sec-eventos', 'eventos']].forEach(([sel, chave]) => {
-      const d = el.querySelector(sel);
-      if (d) d.addEventListener('toggle', () => { secoesAbertas[chave] = d.open; });
+    // Dashboard: "Ver tudo" expande a seção full-width; "Recolher" fecha.
+    el.querySelectorAll('[data-vg-expandir]').forEach((b) => {
+      b.onclick = () => { secaoExpandida = b.dataset.vgExpandir; App.renderConteudo(); const fs = document.getElementById('vg-secao-full'); if (fs) fs.scrollIntoView({ block: 'start' }); };
     });
+    el.querySelectorAll('[data-vg-recolher]').forEach((b) => { b.onclick = () => { secaoExpandida = null; App.renderConteudo(); }; });
 
-    // CRUD facções / locais / tesouro / panteão / assentamentos.
+    // "+ Novo" (tanto do card compacto quanto do cabeçalho da seção expandida) → abre o editor.
+    const EDITOR_SECAO = { faccoes: editorFaccao, locais: editorLocal, panteao: editorDeidade, assentamentos: editorAssentamento, tesouro: editorTesouro, eventos: editorEvento };
+    el.querySelectorAll('[data-vg-novo]').forEach((b) => { b.onclick = () => { const fn = EDITOR_SECAO[b.dataset.vgNovo]; if (fn) fn(App, null); }; });
+
+    // CRUD facções / locais / tesouro / panteão / assentamentos / eventos (dentro da seção expandida).
     const bindBtn = (sel, fn) => { const b = el.querySelector(sel); if (b) b.onclick = fn; };
     bindBtn('#vg-avancar-1', () => avancarDias(App, 1));
     bindBtn('#vg-avancar-n', () => {
       const n = parseInt(prompt('Avançar quantos dias?', '7'), 10);
       if (n > 0) avancarDias(App, n);
     });
-    bindBtn('#vg-nova-faccao', () => editorFaccao(App, null));
-    bindBtn('#vg-novo-local', () => editorLocal(App, null));
-    bindBtn('#vg-novo-tesouro', () => editorTesouro(App, null));
-    bindBtn('#vg-nova-deidade', () => editorDeidade(App, null));
-    bindBtn('#vg-novo-assentamento', () => editorAssentamento(App, null));
     el.querySelectorAll('[data-ed-faccao]').forEach((b) => { b.onclick = () => editorFaccao(App, b.dataset.edFaccao); });
     el.querySelectorAll('[data-ed-local]').forEach((b) => { b.onclick = () => editorLocal(App, b.dataset.edLocal); });
     el.querySelectorAll('[data-ed-tesouro]').forEach((b) => { b.onclick = () => editorTesouro(App, b.dataset.edTesouro); });
     el.querySelectorAll('[data-ed-deidade]').forEach((b) => { b.onclick = () => editorDeidade(App, b.dataset.edDeidade); });
     el.querySelectorAll('[data-ed-assentamento]').forEach((b) => { b.onclick = () => editorAssentamento(App, b.dataset.edAssentamento); });
-    bindBtn('#vg-novo-evento', () => editorEvento(App, null));
     el.querySelectorAll('[data-ed-evento]').forEach((b) => { b.onclick = () => editorEvento(App, b.dataset.edEvento); });
     bindBtn('#vg-exportar-mundo', () => exportarMundo(App));
     bindBtn('#vg-gerar-aventura', () => { if (g.DND.aventura) g.DND.aventura.abrir(App); });
@@ -517,7 +468,7 @@
 
   // ---- Editor de evento do calendário (roadmap #7) ----
   function editorEvento(App, id) {
-    secoesAbertas.eventos = true;
+    secaoExpandida = 'eventos';
     const { esc, campo, tip } = U();
     const c = App.state.campanha;
     const cal = c.meta.calendario = c.meta.calendario || { dia: 1, mes: 1, ano: 1490, notas: '', eventos: [] };
@@ -645,7 +596,7 @@
   // ---- Editores em drawer: facção / local / tesouro ----
 
   function editorFaccao(App, id) {
-    secoesAbertas.faccoes = true;
+    secaoExpandida = 'faccoes';
     const { esc, campo, tip } = U();
     const c = App.state.campanha;
     const orig = id ? (c.faccoes || []).find((f) => f.id === id) : null;
@@ -779,7 +730,7 @@
   }
 
   function editorLocal(App, id) {
-    secoesAbertas.locais = true;
+    secaoExpandida = 'locais';
     const { esc, campo, tip } = U();
     const c = App.state.campanha;
     const orig = id ? (c.locais || []).find((l) => l.id === id) : null;
@@ -836,7 +787,7 @@
   }
 
   function editorTesouro(App, id) {
-    secoesAbertas.tesouro = true;
+    secaoExpandida = 'tesouro';
     const { esc, campo } = U();
     const c = App.state.campanha;
     const orig = id ? (c.tesouro || []).find((t) => t.id === id) : null;
@@ -879,7 +830,7 @@
   // ---- Editor de divindade ----
 
   function editorDeidade(App, id) {
-    secoesAbertas.panteao = true;
+    secaoExpandida = 'panteao';
     const { esc, campo, tip } = U();
     const c = App.state.campanha;
     const orig = id ? (c.deidades || []).find((d2) => d2.id === id) : null;
@@ -967,7 +918,7 @@
   // ---- Editor de assentamento ----
 
   function editorAssentamento(App, id) {
-    secoesAbertas.assentamentos = true;
+    secaoExpandida = 'assentamentos';
     const { esc, campo, tip } = U();
     const c = App.state.campanha;
     const orig = id ? (c.assentamentos || []).find((a) => a.id === id) : null;
