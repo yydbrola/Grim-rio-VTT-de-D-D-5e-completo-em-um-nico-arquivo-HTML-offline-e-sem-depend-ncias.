@@ -1,13 +1,13 @@
 # ⟡ Grimório — Mesa Virtual de D&D 5e
 
-**Um experimento de orquestração multi-modelo:** 37 módulos, 334 monstros, 152 magias e 68 Quality Gates — tudo compilado em **um único arquivo HTML offline, sem servidor e sem dependências.**
+**Um experimento de orquestração multi-modelo:** 334 monstros, 319 magias e 75 Quality Gates — tudo compilado em **um único arquivo HTML offline, sem servidor e sem dependências.**
 
 <p>
   <img alt="Código-fonte" src="https://img.shields.io/badge/código--fonte-~20.268_linhas-6e675e">
   <img alt="Módulos JS" src="https://img.shields.io/badge/módulos_JS-37-8a5a2b">
   <img alt="Monstros" src="https://img.shields.io/badge/monstros-334-9e2a2b">
-  <img alt="Magias" src="https://img.shields.io/badge/magias-152-b3862b">
-  <img alt="Quality Gate" src="https://img.shields.io/badge/Quality_Gate-68%2F68-2e7d32">
+  <img alt="Magias" src="https://img.shields.io/badge/magias-319-b3862b">
+  <img alt="Quality Gate" src="https://img.shields.io/badge/Quality_Gate-75%2F75-2e7d32">
   <img alt="Schema" src="https://img.shields.io/badge/schema-v6-555555">
   <img alt="Offline" src="https://img.shields.io/badge/offline-100%25-2e7d32">
   <img alt="Licença" src="https://img.shields.io/badge/licença-MIT_+_CC--BY--4.0-informational">
@@ -29,9 +29,10 @@ Abra o `dist/index.html` com um duplo-clique e pronto: fichas, compêndio, mapas
 | Classes / Subclasses | **12 / 32** |
 | Raças / Antecedentes / Perícias | 9 / 6 / 18 |
 | Monstros (SRD) | **334** (60 curados + 274 auto-traduzidos) |
-| Magias | **152** |
+| Magias | **319** (SRD completo, círculos 0–9) |
+| Subclasses | **105** |
 | Biomas de mapa | **7** |
-| Quality Gate | **68 asserções — todas verdes** |
+| Quality Gate | **75 asserções — todas verdes** |
 | Testes | **7 suítes** (harness · unit · audit · 4 smokes) |
 | Schema versionado | **v6** (6 migrações aditivas, v0 → v6) |
 | Dependências em runtime | **zero** (Fuse.js + LZ-String embutidas) |
@@ -48,7 +49,7 @@ Este é o diferencial do projeto. O Grimório **não foi programado do zero** no
 |---|---|---|
 | **PRD & Arquitetura** | **Fable** | Fluxo do produto, regras de negócio, schema versionado e a **ordem de build modular fase-a-fase** para evitar quebras |
 | **Código estrutural** | **Opus 4.8 (max)** | Matemática 5e (rolagem, CD, atributos), **geração procedural de mapas** (BSP, autômato celular, ruído), busca fuzzy (Fuse.js), estrutura HTML e o **grafo do roteiro** |
-| **Design & conteúdo** | **Sonnet 5** | Design system **"Grimório Brutalista"** + UI/UX + pesquisa e redação de lore (334 monstros, 152 magias, classes SRD, equipamento) |
+| **Design & conteúdo** | **Sonnet 5** | Design system **"Grimório Brutalista"** + UI/UX + pesquisa e redação de lore (334 monstros, 319 magias, classes SRD, equipamento) |
 | **Texto em massa** | **Haiku** | Lore estendida do bestiário auto-traduzido (274 monstros), tabelas de mundo, nomes, tavernas, rumores, clima, loot e ganchos |
 | **Refinamento visual** | **Claude Design** | Consistência dos tokens de design, ajustes de layout e responsividade |
 
@@ -57,7 +58,7 @@ Este é o diferencial do projeto. O Grimório **não foi programado do zero** no
 - **Arquitetura do sistema** — o que cada um dos 37 módulos faz, como se relacionam e a ordem exata de construção que mantém o build íntegro.
 - **Domínio de D&D 5e** — 12 classes, 32 subclasses, tabelas SRD exatas e um sistema de rolagem **determinístico** (PRNG próprio, **sem `Math.random`**).
 - **Direção visual** — o estilo brutalista (pergaminho + tinta sépia, cantos retos, sombras duras) foi **decisão estética 100% minha**.
-- **Quality Assurance** — **68 asserções de Quality Gate + 7 suítes de teste** automatizadas, todas verdes.
+- **Quality Assurance** — **75 asserções de Quality Gate + 7 suítes de teste** automatizadas, todas verdes.
 - **Validação** — cada módulo foi testado, quebrado, corrigido e aprovado manualmente antes de entrar no build.
 
 > A habilidade em jogo não é digitar código — é **decompor um sistema complexo, escolher o modelo certo para cada parte, integrar as entregas e garantir que o todo funciona.**
@@ -68,16 +69,16 @@ Este é o diferencial do projeto. O Grimório **não foi programado do zero** no
 
 - **Personagens** — criação guiada passo a passo (ou modo livre), gerador de personagem aleatório completo, level-up assistido, ficha jogável e impressão em PDF.
 - **Bestiário** — **334 monstros** (SRD 5.1) com busca fuzzy, comparador e homebrew.
-- **Magias** — **152 magias** organizadas por círculo, com filtros por classe e escola.
-- **Mapas** — editor **tático** (geração procedural em 7 biomas, névoa de guerra, tokens, régua) e **político** (marcadores, territórios, rotas).
-- **Campanha** — NPCs (com grafo de relações), facções, reinos, locais, deidades, missões, calendário e diário — **todos interligados** por um registro de entidades navegável.
+- **Magias** — **319 magias** (SRD completo, círculos 0–9) organizadas por círculo, com filtros por classe e escola.
+- **Mapas** — editor **tático**: geração procedural em 7 biomas, névoa de guerra, tokens e régua.
+- **Campanha** — painel em dashboard, NPCs (com grafo de relações), facções, reinos, locais, deidades, missões, calendário e diário — **todos interligados** por um registro de entidades navegável.
 - **Roteiro** — editor visual de campanha por **nós** (grafo narrativo) que compila a história em Markdown.
-- **Sessão** — rastreador de iniciativa e combate ao vivo: HP, condições com duração, dano em área, concentração, testes contra a morte.
+- **Sessão** — rastreador de iniciativa e combate ao vivo: HP, condições com duração, dano em área, testes de concentração roláveis, testes contra a morte.
 - **Rolagem** — motor de dados determinístico com rolagem rápida, vantagem/desvantagem e histórico.
-- **Persistência** — salvamento local automático, save/carregamento em um arquivo JSON (`grimorio-save`), undo/redo e **save points com linha do tempo e ramificação**.
+- **Persistência** — salvamento local automático, save/carregamento em um arquivo JSON (`grimorio-save`) e undo/redo ilimitado.
 - **IA narrativa (opcional)** — geração de prosa (aparência/voz/segredos de NPC, ganchos de missão, recap de sessão) e uma **aventura inicial completa**, com a chave guardada só localmente e **nunca** incluída nos exports.
 
-> **In English:** Grimório is a complete D&D 5e virtual tabletop in a single offline HTML file — character sheets, a 334-monster / 152-spell SRD compendium, tactical & political map editors, a live combat tracker, a node-based campaign editor, and interconnected GM tools. Built as a **multi-model AI orchestration experiment**. Zero dependencies, works entirely offline.
+> **In English:** Grimório is a complete D&D 5e virtual tabletop in a single offline HTML file — character sheets, a 334-monster / 319-spell SRD compendium, a tactical map editor, a live combat tracker, a node-based campaign editor, and interconnected GM tools. Built as a **multi-model AI orchestration experiment**. Zero dependencies, works entirely offline.
 
 ---
 
@@ -128,7 +129,7 @@ Restrições de arquitetura: **autocontido e offline** (HTML < 2 MB; acima disso
 build.mjs            # monta o dist/index.html a partir das fontes
 src/core/            # estado, dados de jogo, PRNG, storage, registro de entidades
 src/char/            # criação de personagem, ficha, cálculos 5e
-src/gm/              # ferramentas do mestre (campanha, mapas, sessão, roteiro, timeline, aventura)
+src/gm/              # ferramentas do mestre (campanha, mapas, sessão, roteiro, aventura)
 src/compendium/      # compêndio SRD (monstros + magias)
 src/ai/              # camada de IA narrativa opcional
 src/ui/              # shell, navegação, paleta de comandos, diagnóstico
