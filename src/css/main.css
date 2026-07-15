@@ -138,6 +138,7 @@ hr { border: none; border-top: 2px solid var(--border); margin: var(--sp-4) 0; }
 /* icon() devolve um emoji num <span>; classe/raça usam um chip de monograma. */
 :root { --ico-sz: 1.15em; }
 .ico { display: inline-block; width: var(--ico-sz); height: var(--ico-sz); line-height: var(--ico-sz); text-align: center; vertical-align: -0.2em; font-style: normal; }
+.ico-img { object-fit: contain; image-rendering: pixelated; vertical-align: -0.25em; } /* sprite Gemini no lugar do emoji */
 .ico-classe, .ico-raca { border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-2); }
 .ico-mono { font-family: var(--font-display); font-weight: 700; font-size: .72em; color: var(--accent); line-height: var(--ico-sz); }
 

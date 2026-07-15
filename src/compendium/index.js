@@ -321,7 +321,7 @@
     var barra = '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)">' +
       '<button class="btn btn-sm" data-acao-fav>' + (fav ? icon('star') + ' Favorito' : '☆ Favoritar') + '</button>' +
       '<button class="btn btn-sm" data-acao-imprimir>' + icon('print') + ' Imprimir ficha</button>' +
-      (hb && mestre ? '<button class="btn btn-sm" data-acao-editar>✏️ Editar</button><button class="btn btn-sm btn-danger" data-acao-apagar>' + icon('trash') + ' Apagar</button>' : '') +
+      (hb && mestre ? '<button class="btn btn-sm" data-acao-editar>' + icon('pencil') + ' Editar</button><button class="btn btn-sm btn-danger" data-acao-apagar>' + icon('trash') + ' Apagar</button>' : '') +
       (hb ? '<span class="badge badge-cond">homebrew</span>' : '') +
       badgeAutoTraduzido(m) +
       '</div>';
@@ -463,7 +463,7 @@
     var selTam = '<select id="hb-tamanho">' + TAMANHOS_ORDEM.map(function (t) {
       return '<option value="' + esc(t) + '"' + (m.tamanho === t ? ' selected' : '') + '>' + esc(t) + '</option>';
     }).join('') + '</select>';
-    var html = '<div class="modal-titulo"><h2>' + (existente ? '✏️ Editar monstro homebrew' : icon('plus') + ' Criar monstro homebrew') + '</h2></div>' +
+    var html = '<div class="modal-titulo"><h2>' + (existente ? 'Editar monstro homebrew' : icon('plus') + ' Criar monstro homebrew') + '</h2></div>' +
       '<div style="max-height:70vh;overflow-y:auto;padding-right:6px">' +
       '<div class="grid-2">' +
       campo('Nome (PT-BR) *', inp('hb-nome', m.nome)) +

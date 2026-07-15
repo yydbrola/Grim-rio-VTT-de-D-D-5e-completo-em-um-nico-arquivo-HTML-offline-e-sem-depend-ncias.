@@ -727,6 +727,16 @@
       const fonte = document.documentElement.outerHTML;
       return fonte.indexOf('CC-BY-4.0') >= 0 ? true : 'atribuição não encontrada';
     });
+    add('icon() cai em emoji sem sprite e vira <img> quando há sprite (pipeline Gemini)', () => {
+      if (!g.DND_DATA || typeof g.DND_DATA.iconeURI !== 'function') return 'iconeURI ausente (data/icones.js não carregou)';
+      const semArte = icon('sword');
+      if (semArte.indexOf('<span') < 0) return 'sem sprite deveria usar <span> emoji';
+      const orig = g.DND_DATA.iconeURI;
+      g.DND_DATA.iconeURI = (k) => (k === 'sword' ? 'data:image/png;base64,AAAA' : null);
+      let comArte;
+      try { comArte = icon('sword'); } finally { g.DND_DATA.iconeURI = orig; }
+      return comArte.indexOf('<img') >= 0 && comArte.indexOf('data:image') >= 0 ? true : 'com sprite deveria virar <img>';
+    });
     add('Re-render de mutação não reanima a tela (sem "flash")', () => {
       if (!temDom || !g.App) return 'sem DOM';
       g.App.garantirCampanha();

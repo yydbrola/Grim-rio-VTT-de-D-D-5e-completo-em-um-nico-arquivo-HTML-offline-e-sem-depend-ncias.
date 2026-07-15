@@ -36,13 +36,17 @@
 
   function esc(s) { return g.DND.ui ? g.DND.ui.esc(s) : String(s); }
 
-  // icon('nome' | opts) → <span> com o emoji. opts.label torna acessível (botão só-ícone).
+  // icon('nome' | opts) → <span> com o emoji, OU <img> com o sprite tratado quando existir.
+  // Pipeline Gemini: quando data/icones.js traz iconeURI(nome), o emoji é trocado pela arte
+  // automaticamente (mesmo tamanho, pixelated). Sem arte, cai no emoji — nada quebra.
   function icon(nome, opts) {
     const def = UI[nome];
-    const emoji = def ? def[0] : '';
     const label = (opts && opts.label) || (def && def[1]) || nome;
     const a11y = opts && opts.label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
-    return `<span class="ico" ${a11y}>${emoji}</span>`; // ico-ui/ico--<nome> não tinham CSS — removidos
+    const uri = (g.DND_DATA && g.DND_DATA.iconeURI) ? g.DND_DATA.iconeURI(nome) : null;
+    if (uri) return `<img class="ico ico-img" ${a11y} src="${uri}" alt="">`;
+    const emoji = def ? def[0] : '';
+    return `<span class="ico" ${a11y}>${emoji}</span>`;
   }
 
   // Chip de monograma (iniciais) para classe/raça — substitui os antigos ícones de sprite.

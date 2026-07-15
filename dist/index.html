@@ -165,6 +165,7 @@ hr { border: none; border-top: 2px solid var(--border); margin: var(--sp-4) 0; }
 /* icon() devolve um emoji num <span>; classe/raça usam um chip de monograma. */
 :root { --ico-sz: 1.15em; }
 .ico { display: inline-block; width: var(--ico-sz); height: var(--ico-sz); line-height: var(--ico-sz); text-align: center; vertical-align: -0.2em; font-style: normal; }
+.ico-img { object-fit: contain; image-rendering: pixelated; vertical-align: -0.25em; } /* sprite Gemini no lugar do emoji */
 .ico-classe, .ico-raca { border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-2); }
 .ico-mono { font-family: var(--font-display); font-weight: 700; font-size: .72em; color: var(--accent); line-height: var(--ico-sz); }
 
@@ -1881,13 +1882,17 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   function esc(s) { return g.DND.ui ? g.DND.ui.esc(s) : String(s); }
 
-  // icon('nome' | opts) → <span> com o emoji. opts.label torna acessível (botão só-ícone).
+  // icon('nome' | opts) → <span> com o emoji, OU <img> com o sprite tratado quando existir.
+  // Pipeline Gemini: quando data/icones.js traz iconeURI(nome), o emoji é trocado pela arte
+  // automaticamente (mesmo tamanho, pixelated). Sem arte, cai no emoji — nada quebra.
   function icon(nome, opts) {
     const def = UI[nome];
-    const emoji = def ? def[0] : '';
     const label = (opts && opts.label) || (def && def[1]) || nome;
     const a11y = opts && opts.label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
-    return `<span class="ico" ${a11y}>${emoji}</span>`; // ico-ui/ico--<nome> não tinham CSS — removidos
+    const uri = (g.DND_DATA && g.DND_DATA.iconeURI) ? g.DND_DATA.iconeURI(nome) : null;
+    if (uri) return `<img class="ico ico-img" ${a11y} src="${uri}" alt="">`;
+    const emoji = def ? def[0] : '';
+    return `<span class="ico" ${a11y}>${emoji}</span>`;
   }
 
   // Chip de monograma (iniciais) para classe/raça — substitui os antigos ícones de sprite.
@@ -8618,6 +8623,20 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* ==== data/icones.js ==== */
+/* data/icones.js — mapa chave->dataURI dos ícones pixel-art (Gemini).
+ * GERADO por tools/gerar-icones-js.mjs quando houver arte tratada em
+ * imagens/_icones/. Enquanto vazio, iconeURI() devolve null e o icon()
+ * cai no emoji (contrato de fallback). NÃO editar à mão. */
+(function (g) {
+  'use strict';
+  g.DND_DATA = g.DND_DATA || {};
+  var _icones = {}; // chave (ex.: 'sword') -> 'data:image/png;base64,...'
+  g.DND_DATA.iconeURI = function (chave) { return chave && _icones[chave] ? _icones[chave] : null; };
+  g.DND_DATA.iconesIds = function () { return Object.keys(_icones); };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* ==== src/char/calc.js ==== */
 /* Motor de regras 5e (SRD 5.1) — todos os números derivados da ficha.
    Contrato de fidelidade (§9): tabelas exatas 1–20; nada "quase certo". */
@@ -12135,7 +12154,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     var barra = '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)">' +
       '<button class="btn btn-sm" data-acao-fav>' + (fav ? icon('star') + ' Favorito' : '☆ Favoritar') + '</button>' +
       '<button class="btn btn-sm" data-acao-imprimir>' + icon('print') + ' Imprimir ficha</button>' +
-      (hb && mestre ? '<button class="btn btn-sm" data-acao-editar>✏️ Editar</button><button class="btn btn-sm btn-danger" data-acao-apagar>' + icon('trash') + ' Apagar</button>' : '') +
+      (hb && mestre ? '<button class="btn btn-sm" data-acao-editar>' + icon('pencil') + ' Editar</button><button class="btn btn-sm btn-danger" data-acao-apagar>' + icon('trash') + ' Apagar</button>' : '') +
       (hb ? '<span class="badge badge-cond">homebrew</span>' : '') +
       badgeAutoTraduzido(m) +
       '</div>';
@@ -12277,7 +12296,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     var selTam = '<select id="hb-tamanho">' + TAMANHOS_ORDEM.map(function (t) {
       return '<option value="' + esc(t) + '"' + (m.tamanho === t ? ' selected' : '') + '>' + esc(t) + '</option>';
     }).join('') + '</select>';
-    var html = '<div class="modal-titulo"><h2>' + (existente ? '✏️ Editar monstro homebrew' : icon('plus') + ' Criar monstro homebrew') + '</h2></div>' +
+    var html = '<div class="modal-titulo"><h2>' + (existente ? 'Editar monstro homebrew' : icon('plus') + ' Criar monstro homebrew') + '</h2></div>' +
       '<div style="max-height:70vh;overflow-y:auto;padding-right:6px">' +
       '<div class="grid-2">' +
       campo('Nome (PT-BR) *', inp('hb-nome', m.nome)) +
@@ -19928,6 +19947,16 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       // first-run e menu trazem a atribuição; verifica no bundle da página
       const fonte = document.documentElement.outerHTML;
       return fonte.indexOf('CC-BY-4.0') >= 0 ? true : 'atribuição não encontrada';
+    });
+    add('icon() cai em emoji sem sprite e vira <img> quando há sprite (pipeline Gemini)', () => {
+      if (!g.DND_DATA || typeof g.DND_DATA.iconeURI !== 'function') return 'iconeURI ausente (data/icones.js não carregou)';
+      const semArte = icon('sword');
+      if (semArte.indexOf('<span') < 0) return 'sem sprite deveria usar <span> emoji';
+      const orig = g.DND_DATA.iconeURI;
+      g.DND_DATA.iconeURI = (k) => (k === 'sword' ? 'data:image/png;base64,AAAA' : null);
+      let comArte;
+      try { comArte = icon('sword'); } finally { g.DND_DATA.iconeURI = orig; }
+      return comArte.indexOf('<img') >= 0 && comArte.indexOf('data:image') >= 0 ? true : 'com sprite deveria virar <img>';
     });
     add('Re-render de mutação não reanima a tela (sem "flash")', () => {
       if (!temDom || !g.App) return 'sem DOM';
