@@ -349,7 +349,7 @@
       const cal = (c.meta && c.meta.calendario) || { dia: 1, mes: 1, ano: 1490, notas: '' };
 
       el.innerHTML = `<div id="ferr-raiz">
-        <h1 style="margin-bottom:var(--sp-1)">🧰 Ferramentas do mestre</h1>
+        <div class="tela-hero"><h1>🧰 Ferramentas do mestre</h1></div>
         <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Geradores com PRNG semeável ${tip('Deixe a seed vazia para resultados ao vivo. Preencha uma seed (número ou palavra) para reproduzir o mesmo resultado depois.')} — e o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p>
         <div class="grid-3">
           ${cardGerador('loot')}

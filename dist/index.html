@@ -307,6 +307,14 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Quando o card-titulo tem botões (ações), mantém espaço mas centraliza o texto. */
 .card-titulo .titulo-acoes{ position: absolute; right: 28px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; }
 
+/* ---------- HERO de tela (padrão de cabeçalho das telas do mestre) ----------
+   Toda tela abre com este cabeçalho: título Cinzel + contagem à esquerda,
+   ações primárias à direita, fio dourado embaixo. Espaçamento padronizado. */
+.tela-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-4); padding-bottom: var(--sp-3); border-bottom: 2px solid var(--orn-ouro); }
+.tela-hero h1, .tela-hero h2 { margin: 0; font-family: var(--font-display); letter-spacing: .06em; color: var(--accent); display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; min-width: 0; }
+.tela-hero .tela-hero-acoes { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+@media (max-width: 720px) { .tela-hero { gap: var(--sp-2); } .tela-hero h1, .tela-hero h2 { font-size: 1.2rem; } }
+
 /* ---------- Badges / chips ---------- */
 .badge {
   display: inline-flex; align-items: center; gap: 4px;
@@ -12967,13 +12975,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       var subs = ['monstros', 'magias', 'mundo', 'equipamento'];
       var sub = subs.indexOf(App.state.params.sub) >= 0 ? App.state.params.sub : 'monstros';
       el.innerHTML =
-        '<h1 class="nao-imprimir">' + icon('book') + ' Compêndio</h1>' +
-        '<div class="linha nao-imprimir" style="gap:var(--sp-2);margin-bottom:var(--sp-4);flex-wrap:wrap">' +
+        '<div class="tela-hero nao-imprimir"><h1>' + icon('book') + ' Compêndio</h1>' +
+        '<span class="tela-hero-acoes">' +
         '<button class="btn btn-sm ' + (sub === 'monstros' ? 'btn-primary' : '') + '" id="comp-tab-monstros">' + icon('dragon') + ' Monstros</button>' +
         '<button class="btn btn-sm ' + (sub === 'magias' ? 'btn-primary' : '') + '" id="comp-tab-magias">' + icon('sparkle') + ' Magias</button>' +
         '<button class="btn btn-sm ' + (sub === 'mundo' ? 'btn-primary' : '') + '" id="comp-tab-mundo">' + icon('world') + ' Mundo</button>' +
         '<button class="btn btn-sm ' + (sub === 'equipamento' ? 'btn-primary' : '') + '" id="comp-tab-equipamento">' + icon('sword') + ' Equipamento</button>' +
-        '</div>' +
+        '</span></div>' +
         '<div id="comp-corpo"></div>' +
         '<div class="so-imprimir"><div class="print-ficha" id="comp-print"></div></div>';
       el.querySelector('#comp-tab-monstros').onclick = function () { App.navegar('compendio'); };
@@ -14362,9 +14370,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
+        <div class="tela-hero">
           <h2>${icon('mask')} NPCs <span class="badge">${(c.npcs || []).length}</span></h2>
-          <span class="linha">
+          <span class="tela-hero-acoes">
             <button class="btn" id="npc-grafo" ${(c.npcs || []).length ? '' : 'disabled'}>${icon('web')} Grafo</button>
             <button class="btn btn-primary" id="npc-novo">${icon('plus')} Novo NPC</button>
           </span>
@@ -14593,9 +14601,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
       const missoes = c.missoes || [];
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
+        <div class="tela-hero">
           <h2>${icon('pin')} Missões <span class="badge">${missoes.length}</span></h2>
-          <button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button>
+          <span class="tela-hero-acoes"><button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button></span>
         </div>
         ${missoes.length ? `<div class="grid-4">
           ${ESTADOS_MISSAO.map((est, idx) => {
@@ -14787,9 +14795,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         .sort((a, b) => String(b.quando || '').localeCompare(String(a.quando || '')));
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
+        <div class="tela-hero">
           <h2>${icon('diary')} Diário da campanha <span class="badge">${entradas.length}</span></h2>
-          <span class="linha">
+          <span class="tela-hero-acoes">
             ${mestre ? `<button class="btn" id="di-recap">${icon('note')} Recap da sessão</button>` : ''}
             ${(mestre && g.DND.aiProvider && g.DND.aiProvider.configurada()) ? `<button class="btn" id="di-ia-recap" onclick="App.iaRecap(3)">${icon('sparkle')} Recapitular últimas 3</button>` : ''}
             <button class="btn btn-primary" id="di-nova">${icon('plus')} Nova entrada</button>
@@ -15076,10 +15084,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const npcs = (c.npcs || []).map((n) => Object.assign({ _sub: n.papel || '' }, n));
       el.innerHTML = `
         <div class="conteudo">
-          <h1>${icon('world')} Criação de Mundo</h1>
-          <p class="ajuda-inline">O gabinete do mestre: reinos, facções, divindades, locais e rostos — cada campo com 🎲 nos editores. Os <b>mapas</b> continuam na tela própria.
-            <button class="btn btn-sm" id="mundo-mapas">${icon('compass')} Ir para Mapas</button>
-            <button class="btn btn-sm btn-ghost" id="mundo-exportar">${icon('world')} Exportar mundo</button></p>
+          <div class="tela-hero">
+            <h1>${icon('world')} Criação de Mundo</h1>
+            <span class="tela-hero-acoes">
+              <button class="btn btn-sm" id="mundo-mapas">${icon('compass')} Ir para Mapas</button>
+              <button class="btn btn-sm btn-ghost" id="mundo-exportar">${icon('world')} Exportar mundo</button>
+            </span>
+          </div>
+          <p class="ajuda-inline" style="margin-bottom:var(--sp-4)">O gabinete do mestre: reinos, facções, divindades, locais e rostos — cada campo com ${icon('d20')} nos editores. Os <b>mapas</b> continuam na tela própria.</p>
           <div class="grid-2">
             ${bloco(icon('castle') + ' Reinos', reinos, 'mundo-novo-reino', 'data-mn-reino')}
             ${bloco(icon('flag') + ' Facções', faccoes, 'mundo-nova-faccao', 'data-mn-faccao')}
@@ -15732,8 +15744,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const c = App.state.campanha;
     const mapas = c.mapas || [];
     el.innerHTML = `
-      <div class="card-titulo" style="margin-bottom:var(--sp-3)"><h2>${icon('compass')} Mapas</h2>
-        <button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></div>
+      <div class="tela-hero"><h2>${icon('compass')} Mapas <span class="badge">${mapas.length}</span></h2>
+        <span class="tela-hero-acoes"><button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></span></div>
       ${mapas.length
         ? `<div class="grid-3">${mapas.map((m) => cardMapa(m, true)).join('')}</div>`
         : estadoVazio(icon('compass'), 'Nenhum mapa ainda', 'Gere um mapa procedural em segundos: escolha um bioma, um tamanho e uma seed.', `<button class="btn btn-primary" id="mp-novo-vazio">${icon('plus')} Criar o primeiro mapa</button>`)}`;
@@ -16656,7 +16668,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     });
 
     el.innerHTML = `
-      <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
+      <div class="tela-hero" style="padding-bottom:var(--sp-2)">
         <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
           <select id="rot-sel" aria-label="Roteiro" style="min-width:150px;font-weight:bold">
             ${(c.roteiros).map((r) => `<option value="${r.id}" ${r.id === rot.id ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}
@@ -18248,7 +18260,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const cal = (c.meta && c.meta.calendario) || { dia: 1, mes: 1, ano: 1490, notas: '' };
 
       el.innerHTML = `<div id="ferr-raiz">
-        <h1 style="margin-bottom:var(--sp-1)">🧰 Ferramentas do mestre</h1>
+        <div class="tela-hero"><h1>🧰 Ferramentas do mestre</h1></div>
         <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Geradores com PRNG semeável ${tip('Deixe a seed vazia para resultados ao vivo. Preencha uma seed (número ou palavra) para reproduzir o mesmo resultado depois.')} — e o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p>
         <div class="grid-3">
           ${cardGerador('loot')}

@@ -1157,13 +1157,13 @@
       var subs = ['monstros', 'magias', 'mundo', 'equipamento'];
       var sub = subs.indexOf(App.state.params.sub) >= 0 ? App.state.params.sub : 'monstros';
       el.innerHTML =
-        '<h1 class="nao-imprimir">' + icon('book') + ' Compêndio</h1>' +
-        '<div class="linha nao-imprimir" style="gap:var(--sp-2);margin-bottom:var(--sp-4);flex-wrap:wrap">' +
+        '<div class="tela-hero nao-imprimir"><h1>' + icon('book') + ' Compêndio</h1>' +
+        '<span class="tela-hero-acoes">' +
         '<button class="btn btn-sm ' + (sub === 'monstros' ? 'btn-primary' : '') + '" id="comp-tab-monstros">' + icon('dragon') + ' Monstros</button>' +
         '<button class="btn btn-sm ' + (sub === 'magias' ? 'btn-primary' : '') + '" id="comp-tab-magias">' + icon('sparkle') + ' Magias</button>' +
         '<button class="btn btn-sm ' + (sub === 'mundo' ? 'btn-primary' : '') + '" id="comp-tab-mundo">' + icon('world') + ' Mundo</button>' +
         '<button class="btn btn-sm ' + (sub === 'equipamento' ? 'btn-primary' : '') + '" id="comp-tab-equipamento">' + icon('sword') + ' Equipamento</button>' +
-        '</div>' +
+        '</span></div>' +
         '<div id="comp-corpo"></div>' +
         '<div class="so-imprimir"><div class="print-ficha" id="comp-print"></div></div>';
       el.querySelector('#comp-tab-monstros').onclick = function () { App.navegar('compendio'); };

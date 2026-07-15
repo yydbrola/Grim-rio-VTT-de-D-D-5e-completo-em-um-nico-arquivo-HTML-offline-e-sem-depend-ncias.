@@ -280,6 +280,14 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Quando o card-titulo tem botões (ações), mantém espaço mas centraliza o texto. */
 .card-titulo .titulo-acoes{ position: absolute; right: 28px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; }
 
+/* ---------- HERO de tela (padrão de cabeçalho das telas do mestre) ----------
+   Toda tela abre com este cabeçalho: título Cinzel + contagem à esquerda,
+   ações primárias à direita, fio dourado embaixo. Espaçamento padronizado. */
+.tela-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-4); padding-bottom: var(--sp-3); border-bottom: 2px solid var(--orn-ouro); }
+.tela-hero h1, .tela-hero h2 { margin: 0; font-family: var(--font-display); letter-spacing: .06em; color: var(--accent); display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; min-width: 0; }
+.tela-hero .tela-hero-acoes { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+@media (max-width: 720px) { .tela-hero { gap: var(--sp-2); } .tela-hero h1, .tela-hero h2 { font-size: 1.2rem; } }
+
 /* ---------- Badges / chips ---------- */
 .badge {
   display: inline-flex; align-items: center; gap: 4px;

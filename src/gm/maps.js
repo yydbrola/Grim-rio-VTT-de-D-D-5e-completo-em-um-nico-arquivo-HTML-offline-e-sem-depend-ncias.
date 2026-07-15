@@ -622,8 +622,8 @@
     const c = App.state.campanha;
     const mapas = c.mapas || [];
     el.innerHTML = `
-      <div class="card-titulo" style="margin-bottom:var(--sp-3)"><h2>${icon('compass')} Mapas</h2>
-        <button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></div>
+      <div class="tela-hero"><h2>${icon('compass')} Mapas <span class="badge">${mapas.length}</span></h2>
+        <span class="tela-hero-acoes"><button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></span></div>
       ${mapas.length
         ? `<div class="grid-3">${mapas.map((m) => cardMapa(m, true)).join('')}</div>`
         : estadoVazio(icon('compass'), 'Nenhum mapa ainda', 'Gere um mapa procedural em segundos: escolha um bioma, um tamanho e uma seed.', `<button class="btn btn-primary" id="mp-novo-vazio">${icon('plus')} Criar o primeiro mapa</button>`)}`;

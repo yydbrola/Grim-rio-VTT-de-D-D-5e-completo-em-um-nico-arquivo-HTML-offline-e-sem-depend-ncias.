@@ -375,7 +375,7 @@
     });
 
     el.innerHTML = `
-      <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
+      <div class="tela-hero" style="padding-bottom:var(--sp-2)">
         <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
           <select id="rot-sel" aria-label="Roteiro" style="min-width:150px;font-weight:bold">
             ${(c.roteiros).map((r) => `<option value="${r.id}" ${r.id === rot.id ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}

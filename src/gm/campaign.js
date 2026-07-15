@@ -1063,9 +1063,9 @@
       else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
+        <div class="tela-hero">
           <h2>${icon('mask')} NPCs <span class="badge">${(c.npcs || []).length}</span></h2>
-          <span class="linha">
+          <span class="tela-hero-acoes">
             <button class="btn" id="npc-grafo" ${(c.npcs || []).length ? '' : 'disabled'}>${icon('web')} Grafo</button>
             <button class="btn btn-primary" id="npc-novo">${icon('plus')} Novo NPC</button>
           </span>
@@ -1294,9 +1294,9 @@
 
       const missoes = c.missoes || [];
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
+        <div class="tela-hero">
           <h2>${icon('pin')} Missões <span class="badge">${missoes.length}</span></h2>
-          <button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button>
+          <span class="tela-hero-acoes"><button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button></span>
         </div>
         ${missoes.length ? `<div class="grid-4">
           ${ESTADOS_MISSAO.map((est, idx) => {
@@ -1488,9 +1488,9 @@
         .sort((a, b) => String(b.quando || '').localeCompare(String(a.quando || '')));
 
       el.innerHTML = `
-        <div class="card-titulo" style="margin-bottom:var(--sp-3)">
+        <div class="tela-hero">
           <h2>${icon('diary')} Diário da campanha <span class="badge">${entradas.length}</span></h2>
-          <span class="linha">
+          <span class="tela-hero-acoes">
             ${mestre ? `<button class="btn" id="di-recap">${icon('note')} Recap da sessão</button>` : ''}
             ${(mestre && g.DND.aiProvider && g.DND.aiProvider.configurada()) ? `<button class="btn" id="di-ia-recap" onclick="App.iaRecap(3)">${icon('sparkle')} Recapitular últimas 3</button>` : ''}
             <button class="btn btn-primary" id="di-nova">${icon('plus')} Nova entrada</button>
@@ -1777,10 +1777,14 @@
       const npcs = (c.npcs || []).map((n) => Object.assign({ _sub: n.papel || '' }, n));
       el.innerHTML = `
         <div class="conteudo">
-          <h1>${icon('world')} Criação de Mundo</h1>
-          <p class="ajuda-inline">O gabinete do mestre: reinos, facções, divindades, locais e rostos — cada campo com 🎲 nos editores. Os <b>mapas</b> continuam na tela própria.
-            <button class="btn btn-sm" id="mundo-mapas">${icon('compass')} Ir para Mapas</button>
-            <button class="btn btn-sm btn-ghost" id="mundo-exportar">${icon('world')} Exportar mundo</button></p>
+          <div class="tela-hero">
+            <h1>${icon('world')} Criação de Mundo</h1>
+            <span class="tela-hero-acoes">
+              <button class="btn btn-sm" id="mundo-mapas">${icon('compass')} Ir para Mapas</button>
+              <button class="btn btn-sm btn-ghost" id="mundo-exportar">${icon('world')} Exportar mundo</button>
+            </span>
+          </div>
+          <p class="ajuda-inline" style="margin-bottom:var(--sp-4)">O gabinete do mestre: reinos, facções, divindades, locais e rostos — cada campo com ${icon('d20')} nos editores. Os <b>mapas</b> continuam na tela própria.</p>
           <div class="grid-2">
             ${bloco(icon('castle') + ' Reinos', reinos, 'mundo-novo-reino', 'data-mn-reino')}
             ${bloco(icon('flag') + ' Facções', faccoes, 'mundo-nova-faccao', 'data-mn-faccao')}
