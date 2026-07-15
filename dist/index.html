@@ -183,7 +183,6 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 textarea { min-height: 90px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent-2); outline: none; box-shadow: 0 0 0 3px rgba(158,42,43,.28); }
 input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--err); }
-.erro-inline { color: var(--err); font-size: .85rem; margin-top: var(--sp-1); display: flex; gap: var(--sp-1); }
 .ajuda-inline { color: var(--ink-faint); font-size: .85rem; margin-top: var(--sp-1); }
 input[type="color"] { min-height: 44px; width: 60px; padding: 2px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-2); cursor: pointer; }
 input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px; }
@@ -594,10 +593,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .tour-balao { position: fixed; max-width: 300px; background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow-lg, 6px 6px 0 var(--shadow-color, rgba(0,0,0,.4))); }
 .tour-alvo { position: relative; z-index: 91; outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- Cabeçalho de tela + sub-abas (navegação unificada) ---------- */
-.tela-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.tela-cab-titulo { margin: 0; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
-.tela-cab-acoes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* ---------- Sub-abas (navegação unificada: cascas cronica/mundoHub) ---------- */
 .sub-abas { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 
 /* ---------- Chip de referência a entidade (clicável, integração) ---------- */
@@ -1094,7 +1090,6 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   // 4d6 descarta menor — atalho usado na criação de personagem.
-  function roll4d6dl(rng) { return roll('4d6dl', { rng }); }
 
   function formatResult(r) {
     if (r.erro) return r.erro;
@@ -1108,7 +1103,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return `${r.expr}${v} = ${parts.join(' ')} = ${r.total}`;
   }
 
-  g.DND.dice = { parse, roll, roll4d6dl, formatResult };
+  g.DND.dice = { parse, roll, formatResult };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1535,15 +1530,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return clone;
   }
 
-  function exportarJson(obj, nomeArquivo) {
-    const dados = sanitizar(obj);
-    const json = JSON.stringify(dados, null, 2);
-    if (typeof document !== 'undefined' && g.DND.ui && g.DND.ui.baixarArquivo) {
-      g.DND.ui.baixarArquivo(nomeArquivo || 'campanha.json', json, 'application/json');
-    }
-    return json;
-  }
-
+  // Caminho canônico de export é exportarSave (envelope grimorio-save); o exportarJson legado foi removido.
+  // importarJson FICA: é a costura de teste das migrações (unit.mjs + QG) — parse cru + migrar, sem envelope.
   // Retorna {ok, dados?, erro?, migrado?}
   function importarJson(texto) {
     let dados;
@@ -1645,7 +1633,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   g.DND.storage = {
-    storageDisponivel, sanitizar, exportarJson, importarJson,
+    storageDisponivel, sanitizar, importarJson,
     montarSave, exportarSave, detectarSave, aplicarSave, nomeArquivoSave, SAVE_FORMATO,
     autosave, carregarAutosave, limparAutosave, lerConfig, salvarConfig,
     AUTOSAVE_KEY, CONFIG_KEY,
@@ -1709,16 +1697,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     setTimeout(() => URL.revokeObjectURL(url), 800);
   }
 
-  // Cabeçalho de tela padrão (flex-wrap): título + ações que nunca se sobrepõem no mobile.
-  function cabecalhoTela(opts) {
-    opts = opts || {};
-    const ico = opts.icone ? opts.icone + ' ' : '';
-    const badge = opts.badge != null && opts.badge !== '' ? ` <span class="badge">${esc(String(opts.badge))}</span>` : '';
-    const acoes = opts.acoesHtml ? `<div class="tela-cab-acoes">${opts.acoesHtml}</div>` : '';
-    return `<div class="tela-cab"><h1 class="tela-cab-titulo">${ico}${esc(opts.titulo || '')}${badge}</h1>${acoes}</div>`;
-  }
-
-  g.DND.ui = { esc, tip, campo, estadoVazio, estadoErro, nomeBi, debounce, baixarArquivo, cabecalhoTela };
+  g.DND.ui = { esc, tip, campo, estadoVazio, estadoErro, nomeBi, debounce, baixarArquivo };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2458,9 +2437,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           tags: { papel: ['suporte', 'controle'], complexidade: 2 },
           proficiencias: { armaduras: ['pesada'], escolhePericias: { qtd: 1, de: ['intimidacao', 'persuasao'] } },
           magiasBonus: [
-            { nivel: 1, magiaIds: ['comando', 'perdicao'] },
+            { nivel: 1, magiaIds: ['comando', 'heroismo'] },
             { nivel: 3, magiaIds: ['imobilizar-pessoa', 'zona-da-verdade'] },
-            { nivel: 5, magiaIds: ['imagem-maior', 'perdicao'] }
+            { nivel: 5, magiaIds: ['palavra-curativa-em-massa', 'lentidao'] }
           ],
           features: [
             { nivel: 1, nome: 'Voz de Autoridade (Voice of Authority)', resumo: 'Quando conjura uma magia de círculo 1+ em um aliado, ele pode usar a reação para atacar uma criatura à sua escolha.' },
@@ -8559,6 +8538,30 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     [1, 1], [2, 1], [2, 2], [2, 2], [2, 3], [2, 3], [2, 4], [2, 4], [2, 5], [2, 5],
     [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [4, 5], [4, 5], [4, 5], [4, 5],
   ];
+  // Terço de conjurador (Cavaleiro Arcano/Trapaceiro Arcano) — tabela EXATA do PHB, começa no nível 3.
+  // (floor(nv/3) sobre a tabela completa erraria em quase todo nível fora dos múltiplos de 3.)
+  const SLOTS_TERCO = [
+    [0, 0, 0, 0], // nv1
+    [0, 0, 0, 0],
+    [2, 0, 0, 0], // nv3
+    [3, 0, 0, 0],
+    [3, 0, 0, 0],
+    [3, 0, 0, 0],
+    [4, 2, 0, 0], // nv7
+    [4, 2, 0, 0],
+    [4, 2, 0, 0],
+    [4, 3, 0, 0], // nv10
+    [4, 3, 0, 0],
+    [4, 3, 0, 0],
+    [4, 3, 2, 0], // nv13
+    [4, 3, 2, 0],
+    [4, 3, 2, 0],
+    [4, 3, 3, 0], // nv16
+    [4, 3, 3, 0],
+    [4, 3, 3, 0],
+    [4, 3, 3, 1], // nv19
+    [4, 3, 3, 1], // nv20
+  ];
 
   const POINT_BUY_CUSTO = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
   const POINT_BUY_ORCAMENTO = 27;
@@ -8794,9 +8797,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         const nv = entry.nivel || 1;
         if (nv < (cs.inicioNivel || 3)) continue;
         const atrMod = mods[cs.atributo];
-        // progressão de terço: nível efetivo = floor(nv/3) mapeado na tabela de conjurador completo.
-        const nvEfetivo = Math.max(1, Math.floor(nv / 3));
-        const slots = SLOTS_COMPLETO[nvEfetivo - 1] ? SLOTS_COMPLETO[nvEfetivo - 1].slice() : null;
+        const slots = SLOTS_TERCO[nv - 1] ? SLOTS_TERCO[nv - 1].slice() : null; // tabela exata do PHB (1/3)
         conjuracao = {
           classe: sc.id, atributo: cs.atributo, cd: 8 + prof + atrMod, ataque: prof + atrMod,
           slots, slotsPacto: null, preparada: false, preparadasMax: null,
@@ -8975,7 +8976,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   g.DND.calc = {
-    PROF, SLOTS_COMPLETO, SLOTS_MEIO, SLOTS_PACTO,
+    PROF, SLOTS_COMPLETO, SLOTS_MEIO, SLOTS_PACTO, SLOTS_TERCO,
     POINT_BUY_CUSTO, POINT_BUY_ORCAMENTO, STANDARD_ARRAY, XP_NIVEL, XP_POR_CR,
     LIMIAR_ENCONTRO, multiplicadorEncontro, ATRIBUTOS, NOME_ATRIBUTO,
     mod, fmtMod, custoPointBuy, nivelTotal, derivar, descansoCurto, descansoLongo,
@@ -9389,6 +9390,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       inp.onchange = () => {
         const met = draft.metodoAtributos;
         let v = parseInt(inp.value, 10) || 8;
+        v = Math.max(1, Math.min(30, v)); // faixa válida de atributo no 5e (o input aceita digitar qualquer coisa)
         if (met === 'pointbuy') {
           // Prevenção de erro (§7): não deixa estourar 27 nem sair de 8–15.
           v = Math.max(8, Math.min(15, v));
@@ -10144,7 +10146,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const d = C().derivar(draft);
     draft.pv.max = d.pvMax;
     draft.pv.atual = d.pvMax;
-    delete draft._modoEquip;
+    delete draft._modoEquip; // legado proposital: drafts antigos no localStorage ainda podem ter a chave
     delete draft._equipKit;
     delete draft._equipSoOuro;
     delete draft._equipAnt;
@@ -10157,6 +10159,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     passo = 0;
     rolagens4d6 = null;
     magiaFoco = null; magiaBusca = ''; magiaCirc = null;
+    lojaCat = 'armas'; lojaBusca = ''; // próximo personagem abre a loja sem o filtro do anterior
     App.navegar('ficha', { tour: true });
     App.toast(icon('party') + ' ' + (novoPc.identidade.nome || 'Personagem') + ' está pronto para a aventura!', 'ok');
   }
@@ -10308,7 +10311,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     on('#lv-alin', 'onchange', (e) => { draft.identidade.alinhamento = e.target.value; });
     on('#lv-homebrew', 'onchange', (e) => { draft.homebrew = e.target.checked; });
     el.querySelectorAll('[data-lv-attr]').forEach((inp) => {
-      inp.onchange = () => { draft.atributos[inp.dataset.lvAttr] = parseInt(inp.value, 10) || 10; rerender(App); };
+      inp.onchange = () => { draft.atributos[inp.dataset.lvAttr] = Math.max(1, Math.min(30, parseInt(inp.value, 10) || 10)); rerender(App); };
     });
     el.querySelectorAll('[data-lv-per]').forEach((b) => {
       b.onclick = () => {
@@ -10413,7 +10416,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     },
   };
 
-  g.DND.wizard = { _getDraft: () => draft, _reset: () => { draft = null; passo = 0; magiaFoco = null; magiaBusca = ''; magiaCirc = null; }, _gerarAleatorio: gerarAleatorio };
+  // _reset limpa TODO o estado de módulo (o shell chama ao trocar/criar campanha — draft não vaza entre saves).
+  g.DND.wizard = {
+    _getDraft: () => draft,
+    _reset: () => { draft = null; passo = 0; rolagens4d6 = null; magiaFoco = null; magiaBusca = ''; magiaCirc = null; lojaCat = 'armas'; lojaBusca = ''; },
+    _gerarAleatorio: gerarAleatorio,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -10824,13 +10832,26 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           p.pv.atual = Math.min(dd.pvMax, (p.pv.atual || 0) + (pvGanho.valor + dd.mods.con));
         });
         App.toast(`${icon('party')} Agora você é nível ${nvNovo}!`, 'ok');
-        // F1: conjurador ganha acesso a magias/truques novos — abre o gerenciador.
+        // Pós-level-up ENCADEADO: App.modal fecha o anterior, então magias e escolhas internas
+        // nunca podem abrir por timers paralelos — o 2º destruiria o 1º com a seleção em andamento.
+        const abrirEscolhasInternas = () => {
+          const c3 = App.state.campanha;
+          const p3 = c3 && c3.personagens.find((x) => x.id === pc.id);
+          if (!p3) return;
+          const cl3 = C().getClasse(p3.classes[0] && p3.classes[0].classe);
+          const sc3 = p3.classes[0] && p3.classes[0].subclasse ? C().getSubclasse(cl3, p3.classes[0].subclasse) : null;
+          const oi3 = sc3 && sc3.opcoesInternas;
+          if (!oi3) return;
+          const qtd3 = qtdOpcoesNoNivel(oi3, nvNovo);
+          const tem3 = ((p3.escolhasSubclasse || {})[oi3.categoria] || []).length;
+          if (qtd3 > tem3) dialogoEscolherOpcoes(p3, App, `Nível ${nvNovo}: você pode escolher ${qtd3 - tem3} ${oi3.rotulo} a mais.`);
+        };
         setTimeout(() => {
           const c2 = App.state.campanha;
           const p2 = c2 && c2.personagens.find((x) => x.id === pc.id);
           if (!p2) return;
           const d2 = C().derivar(p2);
-          if (!d2.conjuracao) return;
+          if (!d2.conjuracao) { abrirEscolhasInternas(); return; } // sem magias → direto às escolhas internas
           const antes = d.conjuracao || { truques: 0, conhecidasMax: 0, preparadasMax: 0 };
           const dep = d2.conjuracao;
           const dT = (dep.truques || 0) - (antes.truques || 0);
@@ -10843,21 +10864,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           if (dP > 0 && dep.conhecidasMax == null) partes.push(`+${dP} preparação${dP > 1 ? 'ões' : ''}/dia`);
           const aviso = partes.length ? `Nível ${nvNovo}: você ganhou ${partes.join(' e ')}. Escolha abaixo.`
             : `Nível ${nvNovo}: confira novos círculos e ajuste seu repertório.`;
-          dialogoGerenciarMagias(p2, App, aviso);
+          dialogoGerenciarMagias(p2, App, aviso, abrirEscolhasInternas); // escolhas internas SÓ após salvar/fechar
         }, 400);
-        // Escolhas internas: se o nível novo dá direito a mais opções, abrir o seletor.
-        setTimeout(() => {
-          const c3 = App.state.campanha;
-          const p3 = c3 && c3.personagens.find((x) => x.id === pc.id);
-          if (!p3) return;
-          const cl3 = C().getClasse(p3.classes[0] && p3.classes[0].classe);
-          const sc3 = p3.classes[0] && p3.classes[0].subclasse ? C().getSubclasse(cl3, p3.classes[0].subclasse) : null;
-          const oi3 = sc3 && sc3.opcoesInternas;
-          if (!oi3) return;
-          const qtd3 = qtdOpcoesNoNivel(oi3, nvNovo);
-          const tem3 = ((p3.escolhasSubclasse || {})[oi3.categoria] || []).length;
-          if (qtd3 > tem3) dialogoEscolherOpcoes(p3, App, `Nível ${nvNovo}: você pode escolher ${qtd3 - tem3} ${oi3.rotulo} a mais.`);
-        }, 800);
       };
     });
     abrirModal();
@@ -10982,7 +10990,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   // Gerenciador de repertório em MASTER-DETAIL: busca + círculos + ficha completa
   // da magia (fichaMagiaHtml) + contadores com limite visível. Para classes que
   // PREPARAM (conhecidasMax null), o acesso é livre por regra — a UI explica.
-  function dialogoGerenciarMagias(pc, App, aviso) {
+  // aoFechar (opcional): próximo passo de um encadeamento pós-level-up — App.modal FECHA o modal
+  // anterior, então diálogos em sequência devem ser encadeados por callback, nunca por timers paralelos.
+  function dialogoGerenciarMagias(pc, App, aviso, aoFechar) {
     const { esc, tip, debounce } = U();
     const d = C().derivar(pc);
     const cj = d.conjuracao;
@@ -11064,7 +11074,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <div class="wz-detalhe" id="gm-det">${detalheHtml()}</div>
       </div>
       <div class="linha" style="justify-content:flex-end;margin-top:12px">
-        <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+        <button class="btn" id="gm-cancelar">Cancelar</button>
         <button class="btn btn-primary" id="gm-ok">Salvar magias</button>
       </div>`, (m) => {
       m.style.maxWidth = '960px'; // onMount recebe o próprio .modal; o master-detail não cabe nos 640px padrão
@@ -11119,6 +11129,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         if (r && m.contains(r)) App.rolarDado(r.dataset.roll, { rotulo: r.dataset.rotulo || 'Dano' });
       });
       ligar();
+      const canc = m.querySelector('#gm-cancelar');
+      if (canc) canc.onclick = () => { App.fecharModal(); if (aoFechar) setTimeout(aoFechar, 40); };
       const ok = m.querySelector('#gm-ok');
       if (ok) ok.onclick = () => {
         App.fecharModal();
@@ -11132,6 +11144,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             p.magias.preparadas = (p.magias.preparadas || []).filter((id) => sel.includes(id));
           }
         });
+        if (aoFechar) setTimeout(aoFechar, 40);
       };
     });
   }
@@ -12188,7 +12201,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
     App.modal(html, function (mo) {
       function val(id) { var e2 = mo.querySelector('#' + id); return e2 ? e2.value : ''; }
-      function num(id, padrao) { var n = parseInt(val(id), 10); return isNaN(n) ? padrao : n; }
+      function num(id, padrao) { var n = parseInt(val(id), 10); return isNaN(n) ? padrao : Math.max(0, n); } // CA/PV/atributos nunca negativos
       mo.querySelector('#hb-cancelar').onclick = App.fecharModal;
       mo.querySelector('#hb-salvar').onclick = function () {
         var nome = val('hb-nome').trim();
@@ -12999,10 +13012,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       return c && c.meta && c.meta.nome ? `Campanha: "${c.meta.nome}". ` : '';
     } catch (e) { return ''; }
   }
+  // Texto do usuário interpolado em prompt: truncar — sem limite, notas gigantes estouram o budget de tokens.
+  const clip = (s, n) => String(s || '').slice(0, n || 800);
 
   // NPC: recebe {nome, papel} → {aparencia, voz, segredos}
   async function gerarNpc(dados, campo) {
-    const base = `NPC — nome: "${dados.nome || '(sem nome)'}", papel: "${dados.papel || 'indefinido'}". `;
+    const base = `NPC — nome: "${clip(dados.nome, 120) || '(sem nome)'}", papel: "${clip(dados.papel, 200) || 'indefinido'}". `;
     let pedido, chaves;
     if (campo === 'aparencia') { pedido = 'Descreva a APARÊNCIA física (2-3 frases).'; chaves = '{"aparencia": "..."}'; }
     else if (campo === 'voz') { pedido = 'Descreva a VOZ e maneirismos de fala (2-3 frases).'; chaves = '{"voz": "..."}'; }
@@ -13018,7 +13033,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   // Missão: recebe {tema/ideia} → {titulo, gancho, objetivos}
   async function gerarMissao(dados, campo) {
-    const base = `Missão para uma sessão de D&D. Ideia/tema: "${dados.ideia || dados.titulo || 'aventura'}". `;
+    const base = `Missão para uma sessão de D&D. Ideia/tema: "${clip(dados.ideia || dados.titulo, 400) || 'aventura'}". `;
     let pedido, chaves;
     if (campo === 'gancho') { pedido = 'Escreva o GANCHO e a descrição (3-4 frases): como os heróis se envolvem e o que está em jogo.'; chaves = '{"gancho": "..."}'; }
     else if (campo === 'objetivos') { pedido = 'Liste OBJETIVOS, uma PISTA e uma RAMIFICAÇÃO (decisão moral). Texto corrido curto.'; chaves = '{"objetivos": "..."}'; }
@@ -13036,7 +13051,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const msgs = [
       { role: 'system', content: SISTEMA },
       { role: 'user', content: 'Transforme estas notas cruas de uma sessão de RPG num REGISTRO narrativo coeso e evocativo '
-        + '(1 parágrafo, passado, terceira pessoa), preservando os fatos. Notas: "' + (notas || '') + '". '
+        + '(1 parágrafo, passado, terceira pessoa), preservando os fatos. Notas: "' + clip(notas, 2000) + '". '
         + 'Responda em JSON: {"registro": "..."}' },
     ];
     const txt = await AI().chamar(msgs, { max_tokens: 500 });
@@ -13046,7 +13061,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   // Recap: recebe entradas [{sessao,titulo,texto}] → "No episódio anterior…" (1 parágrafo).
   async function gerarRecap(entradas) {
-    const corpo = (entradas || []).map((e) => 'Sessão ' + (e.sessao != null ? e.sessao : '?') + ': ' + (e.titulo || '') + ' — ' + (e.texto || '')).join('\n');
+    const corpo = clip((entradas || []).map((e) => 'Sessão ' + (e.sessao != null ? e.sessao : '?') + ': ' + clip(e.titulo, 150) + ' — ' + clip(e.texto, 1200)).join('\n'), 6000);
     const msgs = [
       { role: 'system', content: SISTEMA },
       { role: 'user', content: ctxCampanha() + 'Escreva um "No episódio anterior…" — recap curto e evocativo (1 parágrafo), dirigido aos jogadores, '
@@ -15308,8 +15323,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     }
 
     if (!mini) {
+      // Fora do grid (save importado/corrompido): pular — sob névoa, fog[i] seria undefined
+      // e o objeto/token OCULTO vazaria para a visão do jogador.
+      const dentro = (o) => o.x >= 0 && o.x < w && o.y >= 0 && o.y < h;
       p.push('<g class="camada-objetos" font-family="sans-serif" text-anchor="middle">');
       (cam.objetos || []).forEach((o) => {
+        if (!dentro(o)) return;
         const i = o.y * w + o.x;
         if (jogador && fog[i] === 1) return;
         const em = OBJETOS[o.tipo] ? OBJETOS[o.tipo].emoji : '❔';
@@ -15319,6 +15338,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
       p.push('<g class="camada-tokens">');
       (cam.tokens || []).forEach((tk) => {
+        if (!dentro(tk)) return;
         const i = tk.y * w + tk.x;
         if (jogador && fog[i] === 1) return; // token oculto não vaza para o jogador
         p.push(tokenSvg(tk, cs));
@@ -18920,8 +18940,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     };
   }
   function ctxDe(opts, d) {
-    const base = `Tema: "${txt(opts.tema) || 'aventura de fantasia'}". Tom: ${txt(opts.tom) || 'heroico'}.`;
-    return { base: base, full: base + (d.premissa ? ' Premissa: "' + d.premissa + '".' : '') };
+    // Tema/tom vêm de input do usuário — truncar (texto gigante estoura o budget do prompt).
+    const base = `Tema: "${txt(opts.tema).slice(0, 400) || 'aventura de fantasia'}". Tom: ${txt(opts.tom).slice(0, 100) || 'heroico'}.`;
+    return { base: base, full: base + (d.premissa ? ' Premissa: "' + txt(d.premissa).slice(0, 600) + '".' : '') };
   }
 
   // Geração completa por IA. onProgresso(msg); token = {cancelado:bool}. Retorna draft ou null (cancelado).
@@ -20180,6 +20201,29 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       return retr === 'pc-guerreiro-humano' ? true : 'spriteRetratoPC não resolveu (retornou ' + retr + ')';
     });
 
+    // ---- Ferramentas do mestre (lógica pura) ----
+    add('Ferramentas: conversor de moedas, parseCRs e calendário', () => {
+      const F = g.DND.ferramentas;
+      if (!F) return 'DND.ferramentas ausente';
+      if (F.converterMoedas(1, 'po', 'pc') !== 100) return 'po→pc: ' + F.converterMoedas(1, 'po', 'pc');
+      if (F.converterMoedas(50, 'pc', 'po') !== 0.5) return 'pc→po: ' + F.converterMoedas(50, 'pc', 'po');
+      if (F.converterMoedas(1, 'xx', 'po') !== null) return 'moeda inválida deveria dar null';
+      const p = F.parseCRs('2, 1/4, banana');
+      if (!(p.crs.length === 2 && p.invalidos.length === 1 && p.invalidos[0] === 'banana')) return 'parseCRs: ' + JSON.stringify(p);
+      const cal = F.avancarDias({ dia: 29, mes: 12, ano: 1 }, 3); // cruza mês E ano
+      return (cal.dia === 2 && cal.mes === 1 && cal.ano === 2) ? true : 'calendário: ' + JSON.stringify(cal);
+    });
+    add('IA: parseJson tolera cercas, ruído e falha limpo em inválido', () => {
+      const pj = g.DND.aiPrompts && g.DND.aiPrompts.parseJson;
+      if (!pj) return 'aiPrompts.parseJson ausente';
+      const a = pj('```json\n{"x":1}\n```');
+      if (!a || a.x !== 1) return 'cerca markdown falhou';
+      const b = pj('Claro! Aqui está: {"reg":"ok","n":[1,2]} espero que ajude');
+      if (!b || b.reg !== 'ok' || b.n.length !== 2) return 'ruído em volta falhou';
+      const c = pj('não tem json nenhum aqui');
+      return c == null ? true : 'inválido deveria dar null (deu ' + JSON.stringify(c) + ')';
+    });
+
     // ---- UI / navegador ----
     const temDom = typeof document !== 'undefined' && document.getElementById;
     add('Command palette abre e fecha', () => {
@@ -20193,16 +20237,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       return aberto && fechado ? true : 'não abriu/fechou';
     });
     add('Toggle de papel filtra a trilha do jogador (sem NPCs/Timeline)', () => {
-      if (!temDom || !g.App) return 'sem DOM';
-      g.App.garantirCampanha();
-      const papelAntes = g.App.state.papel;
-      g.App.state.papel = 'jogador';
-      g.App.state.tela = 'compendio';
-      g.App.render();
-      const navTxt = Array.from(document.querySelectorAll('.rail-nav .nav-item')).map((b) => b.textContent).join('|');
-      g.App.state.papel = papelAntes;
-      if (!navTxt) return 'trilha não renderizou';
-      return navTxt.indexOf('NPCs') < 0 && navTxt.indexOf('Linha do Tempo') < 0 ? true : 'jogador vê navegação de mestre';
+      // PURO via App._navGrupos: chamar App.render() aqui reconstruía a shell NO MEIO do render
+      // do painel (o el ficava órfão e a tela terminava no Compêndio) — asserção nunca re-renderiza.
+      if (!g.App || !g.App._navGrupos) return 'App._navGrupos ausente';
+      const rotulos = g.App._navGrupos('jogador').reduce((acc, gr) => acc.concat(gr.itens.map((i) => i.rotulo)), []).join('|');
+      if (!rotulos) return 'navegação do jogador vazia';
+      const doMestre = g.App._navGrupos('mestre').reduce((acc, gr) => acc.concat(gr.itens.map((i) => i.rotulo)), []).join('|');
+      if (doMestre.indexOf('NPCs') < 0) return 'controle: mestre deveria ver NPCs';
+      return rotulos.indexOf('NPCs') < 0 && rotulos.indexOf('Linha do Tempo') < 0 ? true : 'jogador vê navegação de mestre';
     });
     add('Atribuição CC-BY-4.0 presente na UI', () => {
       if (!temDom) return 'sem DOM';
@@ -20252,6 +20294,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         pc.identidade.nome = 'G5'; pc.racas = ['humano']; pc.classes = [{ classe: 'guerreiro', nivel: 1, subclasse: null }];
         c.personagens.push(pc); g.App.state.pcAtualId = pc.id;
       }
+      // rolarDado chama renderConteudo — se a tela atual fosse 'diagnostico', re-renderizaria o
+      // painel e recursaria rodar(). Blindagem: sair da tela antes (rodar() restaura tudo ao fim).
+      if (g.App.state.tela === 'diagnostico') g.App.state.tela = 'compendio';
       g.App.state.exportadoLimpo = true;
       g.App.rolarDado('1d20');
       return g.App.state.exportadoLimpo === false ? true : 'rolagem não marcou dirty';
@@ -20296,8 +20341,31 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return lista;
   }
 
+  // A suíte roda asserções que tocam o app vivo (navegar/commit/rolar) — o wrapper garante que
+  // NADA vaza: snapshot do estado + clone da campanha antes, restauração integral depois.
+  // Reentrância: se algo re-renderizar a tela diagnostico no meio, devolve vazio em vez de recursar.
+  let _rodando = false;
   function rodar() {
-    const r = assercoes();
+    if (_rodando) return { resultados: [], pass: 0, total: 0 };
+    _rodando = true;
+    const A = g.App, St = g.DND.state;
+    let snap = null, campAntes = null;
+    if (A && A.state) {
+      snap = { tela: A.state.tela, params: A.state.params, papel: A.state.papel, pcAtualId: A.state.pcAtualId, exportadoLimpo: A.state.exportadoLimpo };
+      campAntes = A.state.campanha && St && St.deepClone ? St.deepClone(A.state.campanha) : A.state.campanha;
+    }
+    let r;
+    try {
+      r = assercoes();
+    } finally {
+      if (A && snap) {
+        A.state.tela = snap.tela; A.state.params = snap.params; A.state.papel = snap.papel;
+        A.state.pcAtualId = snap.pcAtualId; A.state.exportadoLimpo = snap.exportadoLimpo;
+        A.state.campanha = campAntes; // desfaz pc de teste, rolagens e commits no-op das asserções
+        if (A.autosaveAgora && A.state.campanha) A.autosaveAgora(); // autosave volta a refletir o estado real
+      }
+      _rodando = false;
+    }
     return { resultados: r, pass: r.filter((x) => x.pass).length, total: r.length };
   }
 
@@ -20310,6 +20378,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     render(el, App) {
       const { esc } = g.DND.ui;
       const { resultados, pass, total } = rodar();
+      // Asserções navegam/re-renderizam durante a suíte: re-adquirir o container vivo e
+      // re-sincronizar o destaque da nav (o estado já foi restaurado pelo wrapper de rodar()).
+      el = document.getElementById('conteudo') || el;
+      document.querySelectorAll('.nav-item').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tela === 'diagnostico')));
       el.innerHTML = `
         <h1>${icon('stethoscope')} Painel de Diagnóstico</h1>
         <p><span class="badge ${pass === total ? 'badge-ok' : 'badge-err'}" style="font-size:1rem">${pass}/${total} asserções OK</span></p>
@@ -20396,7 +20468,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   function buscar(query, itens) {
     if (!query) return itens.slice(0, 12);
-    if (query.startsWith('/r ') || query.startsWith('/r')) {
+    if (/^\/r(\s|$)/.test(query)) { // só '/r' exato ou '/r <expr>' — '/rogue' continua sendo busca
       const expr = query.slice(2).trim();
       return [{ rotulo: `🎲 Rolar ${expr || '…'}`, tipo: 'dado', acao: () => { if (expr) g.App.rolarDado(expr); } }];
     }
@@ -20821,6 +20893,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     ] },
   ];
   const achatarGrupos = (grupos) => grupos.reduce((acc, gr) => acc.concat(gr.itens), []);
+  // Hook read-only p/ o diagnóstico assertar a navegação por papel SEM reconstruir a shell.
+  App._navGrupos = (papel) => (papel === 'mestre' ? GRUPOS_MESTRE : GRUPOS_JOGADOR);
 
   // ===== Mutação com undo (§7) =====
   App.commit = function (rotulo, fn) {
@@ -20852,7 +20926,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   App.autosaveAgora = function () {
     if (!App.state.campanha) return;
     const r = g.DND.storage.autosave(App.state.campanha);
-    if (r.ok) App.state.ultimoAutosave = r.quando;
+    if (r.ok) { App.state.ultimoAutosave = r.quando; App._avisoAutosave = false; }
+    else if (g.DND.storage.storageDisponivel() && !App._avisoAutosave) {
+      // Quota estourada (ou erro de gravação): sem aviso o usuário perderia progresso em silêncio.
+      App._avisoAutosave = true; // 1 aviso por sequência de falhas — volta a avisar se salvar OK no meio
+      App.toast('⚠ Autosave falhou (armazenamento cheio?) — exporte a campanha em arquivo.', 'erro');
+    }
     const txt = indicadorAutosave();
     document.querySelectorAll('.autosave-ind').forEach((el) => { el.textContent = txt; }); // topbar + faixa mobile
   };
@@ -21036,13 +21115,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           if (res.erro) { App.toast('Falha: ' + esc(res.erro), 'erro'); return; }
           App.state.campanha = res.campanha;
           App.hist.clear();
+          if (g.DND.wizard && g.DND.wizard._reset) g.DND.wizard._reset(); // draft meio-construído era da campanha antiga
           App.state.exportadoLimpo = true;
           App.autosaveAgora();
           App.fecharModal();
           let msg = det.tipo === 'jogador'
             ? `Personagens: ${res.resumo.novos} novo(s), ${res.resumo.atualizados} atualizado(s).`
             : (res.migrado ? `Carregado e migrado do schema v${res.de}.` : 'Campanha carregada.');
-          if (res.resumo && res.resumo.dupNomes.length) msg += ' ⚠ nome repetido: ' + res.resumo.dupNomes.join(', ');
+          if (res.resumo && res.resumo.dupNomes.length) msg += ' ⚠ nome repetido: ' + res.resumo.dupNomes.map((n) => esc(n)).join(', '); // nomes vêm do ARQUIVO (dado do usuário) — o toast usa innerHTML
           App.toast(msg, 'ok');
           App.navegar(App.state.papel === 'mestre' ? 'visao-geral' : 'ficha');
           if (onDone) onDone(res.campanha);
@@ -21464,6 +21544,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         const premissa = m.querySelector('#nc-premissa').value.trim();
         App.state.campanha = S.novaCampanha(nome, premissa);
         App.hist.clear();
+        if (g.DND.wizard && g.DND.wizard._reset) g.DND.wizard._reset(); // um draft da campanha anterior não pode vazar p/ a nova
         App.state.exportadoLimpo = false;
         App.fecharModal();
         App.autosaveAgora();

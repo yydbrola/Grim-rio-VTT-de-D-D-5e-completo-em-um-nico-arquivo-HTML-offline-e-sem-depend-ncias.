@@ -1,8 +1,9 @@
 # Dependências (reinstaláveis via npm install)
 node_modules/
 
-# Artefatos temporários dos scripts de screenshot/depuração
+# Artefatos temporários dos scripts de screenshot/depuração + builds antigos
 dist/_*.html
+dist/indexv10.html
 *.log
 
 # Arte-fonte (PNGs crus do Gemini + normalizados; ~166 MB — o artefato final

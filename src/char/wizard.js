@@ -341,6 +341,7 @@
       inp.onchange = () => {
         const met = draft.metodoAtributos;
         let v = parseInt(inp.value, 10) || 8;
+        v = Math.max(1, Math.min(30, v)); // faixa válida de atributo no 5e (o input aceita digitar qualquer coisa)
         if (met === 'pointbuy') {
           // Prevenção de erro (§7): não deixa estourar 27 nem sair de 8–15.
           v = Math.max(8, Math.min(15, v));
@@ -1096,7 +1097,7 @@
     const d = C().derivar(draft);
     draft.pv.max = d.pvMax;
     draft.pv.atual = d.pvMax;
-    delete draft._modoEquip;
+    delete draft._modoEquip; // legado proposital: drafts antigos no localStorage ainda podem ter a chave
     delete draft._equipKit;
     delete draft._equipSoOuro;
     delete draft._equipAnt;
@@ -1109,6 +1110,7 @@
     passo = 0;
     rolagens4d6 = null;
     magiaFoco = null; magiaBusca = ''; magiaCirc = null;
+    lojaCat = 'armas'; lojaBusca = ''; // próximo personagem abre a loja sem o filtro do anterior
     App.navegar('ficha', { tour: true });
     App.toast(icon('party') + ' ' + (novoPc.identidade.nome || 'Personagem') + ' está pronto para a aventura!', 'ok');
   }
@@ -1260,7 +1262,7 @@
     on('#lv-alin', 'onchange', (e) => { draft.identidade.alinhamento = e.target.value; });
     on('#lv-homebrew', 'onchange', (e) => { draft.homebrew = e.target.checked; });
     el.querySelectorAll('[data-lv-attr]').forEach((inp) => {
-      inp.onchange = () => { draft.atributos[inp.dataset.lvAttr] = parseInt(inp.value, 10) || 10; rerender(App); };
+      inp.onchange = () => { draft.atributos[inp.dataset.lvAttr] = Math.max(1, Math.min(30, parseInt(inp.value, 10) || 10)); rerender(App); };
     });
     el.querySelectorAll('[data-lv-per]').forEach((b) => {
       b.onclick = () => {
@@ -1365,5 +1367,10 @@
     },
   };
 
-  g.DND.wizard = { _getDraft: () => draft, _reset: () => { draft = null; passo = 0; magiaFoco = null; magiaBusca = ''; magiaCirc = null; }, _gerarAleatorio: gerarAleatorio };
+  // _reset limpa TODO o estado de módulo (o shell chama ao trocar/criar campanha — draft não vaza entre saves).
+  g.DND.wizard = {
+    _getDraft: () => draft,
+    _reset: () => { draft = null; passo = 0; rolagens4d6 = null; magiaFoco = null; magiaBusca = ''; magiaCirc = null; lojaCat = 'armas'; lojaBusca = ''; },
+    _gerarAleatorio: gerarAleatorio,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

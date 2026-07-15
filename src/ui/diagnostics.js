@@ -667,6 +667,29 @@
       return retr === 'pc-guerreiro-humano' ? true : 'spriteRetratoPC não resolveu (retornou ' + retr + ')';
     });
 
+    // ---- Ferramentas do mestre (lógica pura) ----
+    add('Ferramentas: conversor de moedas, parseCRs e calendário', () => {
+      const F = g.DND.ferramentas;
+      if (!F) return 'DND.ferramentas ausente';
+      if (F.converterMoedas(1, 'po', 'pc') !== 100) return 'po→pc: ' + F.converterMoedas(1, 'po', 'pc');
+      if (F.converterMoedas(50, 'pc', 'po') !== 0.5) return 'pc→po: ' + F.converterMoedas(50, 'pc', 'po');
+      if (F.converterMoedas(1, 'xx', 'po') !== null) return 'moeda inválida deveria dar null';
+      const p = F.parseCRs('2, 1/4, banana');
+      if (!(p.crs.length === 2 && p.invalidos.length === 1 && p.invalidos[0] === 'banana')) return 'parseCRs: ' + JSON.stringify(p);
+      const cal = F.avancarDias({ dia: 29, mes: 12, ano: 1 }, 3); // cruza mês E ano
+      return (cal.dia === 2 && cal.mes === 1 && cal.ano === 2) ? true : 'calendário: ' + JSON.stringify(cal);
+    });
+    add('IA: parseJson tolera cercas, ruído e falha limpo em inválido', () => {
+      const pj = g.DND.aiPrompts && g.DND.aiPrompts.parseJson;
+      if (!pj) return 'aiPrompts.parseJson ausente';
+      const a = pj('```json\n{"x":1}\n```');
+      if (!a || a.x !== 1) return 'cerca markdown falhou';
+      const b = pj('Claro! Aqui está: {"reg":"ok","n":[1,2]} espero que ajude');
+      if (!b || b.reg !== 'ok' || b.n.length !== 2) return 'ruído em volta falhou';
+      const c = pj('não tem json nenhum aqui');
+      return c == null ? true : 'inválido deveria dar null (deu ' + JSON.stringify(c) + ')';
+    });
+
     // ---- UI / navegador ----
     const temDom = typeof document !== 'undefined' && document.getElementById;
     add('Command palette abre e fecha', () => {
@@ -680,16 +703,14 @@
       return aberto && fechado ? true : 'não abriu/fechou';
     });
     add('Toggle de papel filtra a trilha do jogador (sem NPCs/Timeline)', () => {
-      if (!temDom || !g.App) return 'sem DOM';
-      g.App.garantirCampanha();
-      const papelAntes = g.App.state.papel;
-      g.App.state.papel = 'jogador';
-      g.App.state.tela = 'compendio';
-      g.App.render();
-      const navTxt = Array.from(document.querySelectorAll('.rail-nav .nav-item')).map((b) => b.textContent).join('|');
-      g.App.state.papel = papelAntes;
-      if (!navTxt) return 'trilha não renderizou';
-      return navTxt.indexOf('NPCs') < 0 && navTxt.indexOf('Linha do Tempo') < 0 ? true : 'jogador vê navegação de mestre';
+      // PURO via App._navGrupos: chamar App.render() aqui reconstruía a shell NO MEIO do render
+      // do painel (o el ficava órfão e a tela terminava no Compêndio) — asserção nunca re-renderiza.
+      if (!g.App || !g.App._navGrupos) return 'App._navGrupos ausente';
+      const rotulos = g.App._navGrupos('jogador').reduce((acc, gr) => acc.concat(gr.itens.map((i) => i.rotulo)), []).join('|');
+      if (!rotulos) return 'navegação do jogador vazia';
+      const doMestre = g.App._navGrupos('mestre').reduce((acc, gr) => acc.concat(gr.itens.map((i) => i.rotulo)), []).join('|');
+      if (doMestre.indexOf('NPCs') < 0) return 'controle: mestre deveria ver NPCs';
+      return rotulos.indexOf('NPCs') < 0 && rotulos.indexOf('Linha do Tempo') < 0 ? true : 'jogador vê navegação de mestre';
     });
     add('Atribuição CC-BY-4.0 presente na UI', () => {
       if (!temDom) return 'sem DOM';
@@ -739,6 +760,9 @@
         pc.identidade.nome = 'G5'; pc.racas = ['humano']; pc.classes = [{ classe: 'guerreiro', nivel: 1, subclasse: null }];
         c.personagens.push(pc); g.App.state.pcAtualId = pc.id;
       }
+      // rolarDado chama renderConteudo — se a tela atual fosse 'diagnostico', re-renderizaria o
+      // painel e recursaria rodar(). Blindagem: sair da tela antes (rodar() restaura tudo ao fim).
+      if (g.App.state.tela === 'diagnostico') g.App.state.tela = 'compendio';
       g.App.state.exportadoLimpo = true;
       g.App.rolarDado('1d20');
       return g.App.state.exportadoLimpo === false ? true : 'rolagem não marcou dirty';
@@ -783,8 +807,31 @@
     return lista;
   }
 
+  // A suíte roda asserções que tocam o app vivo (navegar/commit/rolar) — o wrapper garante que
+  // NADA vaza: snapshot do estado + clone da campanha antes, restauração integral depois.
+  // Reentrância: se algo re-renderizar a tela diagnostico no meio, devolve vazio em vez de recursar.
+  let _rodando = false;
   function rodar() {
-    const r = assercoes();
+    if (_rodando) return { resultados: [], pass: 0, total: 0 };
+    _rodando = true;
+    const A = g.App, St = g.DND.state;
+    let snap = null, campAntes = null;
+    if (A && A.state) {
+      snap = { tela: A.state.tela, params: A.state.params, papel: A.state.papel, pcAtualId: A.state.pcAtualId, exportadoLimpo: A.state.exportadoLimpo };
+      campAntes = A.state.campanha && St && St.deepClone ? St.deepClone(A.state.campanha) : A.state.campanha;
+    }
+    let r;
+    try {
+      r = assercoes();
+    } finally {
+      if (A && snap) {
+        A.state.tela = snap.tela; A.state.params = snap.params; A.state.papel = snap.papel;
+        A.state.pcAtualId = snap.pcAtualId; A.state.exportadoLimpo = snap.exportadoLimpo;
+        A.state.campanha = campAntes; // desfaz pc de teste, rolagens e commits no-op das asserções
+        if (A.autosaveAgora && A.state.campanha) A.autosaveAgora(); // autosave volta a refletir o estado real
+      }
+      _rodando = false;
+    }
     return { resultados: r, pass: r.filter((x) => x.pass).length, total: r.length };
   }
 
@@ -797,6 +844,10 @@
     render(el, App) {
       const { esc } = g.DND.ui;
       const { resultados, pass, total } = rodar();
+      // Asserções navegam/re-renderizam durante a suíte: re-adquirir o container vivo e
+      // re-sincronizar o destaque da nav (o estado já foi restaurado pelo wrapper de rodar()).
+      el = document.getElementById('conteudo') || el;
+      document.querySelectorAll('.nav-item').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tela === 'diagnostico')));
       el.innerHTML = `
         <h1>${icon('stethoscope')} Painel de Diagnóstico</h1>
         <p><span class="badge ${pass === total ? 'badge-ok' : 'badge-err'}" style="font-size:1rem">${pass}/${total} asserções OK</span></p>

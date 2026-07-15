@@ -215,8 +215,9 @@
     };
   }
   function ctxDe(opts, d) {
-    const base = `Tema: "${txt(opts.tema) || 'aventura de fantasia'}". Tom: ${txt(opts.tom) || 'heroico'}.`;
-    return { base: base, full: base + (d.premissa ? ' Premissa: "' + d.premissa + '".' : '') };
+    // Tema/tom vêm de input do usuário — truncar (texto gigante estoura o budget do prompt).
+    const base = `Tema: "${txt(opts.tema).slice(0, 400) || 'aventura de fantasia'}". Tom: ${txt(opts.tom).slice(0, 100) || 'heroico'}.`;
+    return { base: base, full: base + (d.premissa ? ' Premissa: "' + txt(d.premissa).slice(0, 600) + '".' : '') };
   }
 
   // Geração completa por IA. onProgresso(msg); token = {cancelado:bool}. Retorna draft ou null (cancelado).

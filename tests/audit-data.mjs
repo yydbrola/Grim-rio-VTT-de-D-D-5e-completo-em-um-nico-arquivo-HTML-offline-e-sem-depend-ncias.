@@ -103,6 +103,53 @@ check('armas ≥ 20', (eq.armas || []).length >= 20, (eq.armas || []).length);
 check('pacotes ≥ 6', (eq.pacotes || []).length >= 6, (eq.pacotes || []).length);
 check('armadura couro caBase=11 somaDes', eq.armaduras?.find(a => a.id === 'couro')?.caBase === 11);
 
+// Integridade referencial: magiasBonus de SUBCLASSE → magias reais, sem duplicata na mesma subclasse.
+// (Guarda nova: um id trocado/duplicado — como a perdicao 2× do Domínio da Ordem — passa batido sem isto.)
+{
+  const idsMagia = new Set((D.magias || []).map((m) => m.id));
+  let ruim = null;
+  for (const [cid, c] of Object.entries(cls)) {
+    for (const s of c.subclasses || []) {
+      const vistos = new Set();
+      for (const grupo of s.magiasBonus || []) {
+        for (const mid of grupo.magiaIds || []) {
+          if (!idsMagia.has(mid)) { ruim = `${cid}/${s.id}: magia inexistente '${mid}'`; break; }
+          if (vistos.has(mid)) { ruim = `${cid}/${s.id}: magia duplicada '${mid}'`; break; }
+          vistos.add(mid);
+        }
+        if (ruim) break;
+      }
+      if (ruim) break;
+    }
+    if (ruim) break;
+  }
+  check('magiasBonus de subclasses: ids existem e sem duplicatas', ruim === null, ruim || '');
+}
+
+// Integridade referencial: equipInicial estruturado → toda Concessao {cat,id} resolve no catálogo.
+{
+  const cat = {
+    arma: new Set((eq.armas || []).map((a) => a.id)),
+    armadura: new Set((eq.armaduras || []).map((a) => a.id)),
+    pacote: new Set((eq.pacotes || []).map((p) => p.id)),
+    item: new Set((eq.itensGerais || []).map((i) => i.id)),
+  };
+  let ruim = null;
+  const validaCon = (con, onde) => {
+    if (!con || con.escolherArma || con.nome) return;
+    if (!con.cat || !cat[con.cat]) { ruim = `${onde}: cat inválida '${con && con.cat}'`; return; }
+    if (!cat[con.cat].has(con.id)) ruim = `${onde}: ${con.cat} inexistente '${con.id}'`;
+  };
+  for (const [cid, c] of Object.entries(cls)) {
+    const ki = c.equipInicial || {};
+    check(`classe ${cid}: equipInicial estruturado (fixo+escolhas+ouro)`, Array.isArray(ki.fixo) && Array.isArray(ki.escolhas) && !!ki.ouroAlternativo);
+    (ki.fixo || []).forEach((con) => validaCon(con, cid + '/fixo'));
+    (ki.escolhas || []).forEach((linha, li) => (linha.opcoes || []).forEach((op) => (op.itens || []).forEach((con) => validaCon(con, `${cid}/escolha${li}`))));
+    if (ruim) break;
+  }
+  check('equipInicial: toda concessão {cat,id} resolve no catálogo', ruim === null, ruim || '');
+}
+
 // Monstros
 const ms = D.monstros || [];
 const crNum = (cr) => cr === '1/8' ? 0.125 : cr === '1/4' ? 0.25 : cr === '1/2' ? 0.5 : parseFloat(cr);

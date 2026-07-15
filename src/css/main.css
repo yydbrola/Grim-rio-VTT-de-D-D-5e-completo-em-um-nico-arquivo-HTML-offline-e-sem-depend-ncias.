@@ -177,7 +177,6 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 textarea { min-height: 90px; resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent-2); outline: none; box-shadow: 0 0 0 3px rgba(158,42,43,.28); }
 input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--err); }
-.erro-inline { color: var(--err); font-size: .85rem; margin-top: var(--sp-1); display: flex; gap: var(--sp-1); }
 .ajuda-inline { color: var(--ink-faint); font-size: .85rem; margin-top: var(--sp-1); }
 input[type="color"] { min-height: 44px; width: 60px; padding: 2px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--bg-2); cursor: pointer; }
 input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px; }
@@ -588,10 +587,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .tour-balao { position: fixed; max-width: 300px; background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow-lg, 6px 6px 0 var(--shadow-color, rgba(0,0,0,.4))); }
 .tour-alvo { position: relative; z-index: 91; outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- Cabeçalho de tela + sub-abas (navegação unificada) ---------- */
-.tela-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.tela-cab-titulo { margin: 0; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
-.tela-cab-acoes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* ---------- Sub-abas (navegação unificada: cascas cronica/mundoHub) ---------- */
 .sub-abas { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 
 /* ---------- Chip de referência a entidade (clicável, integração) ---------- */

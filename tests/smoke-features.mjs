@@ -506,5 +506,49 @@ w.document.querySelector('[data-classe="guerreiro"]').click();
   }
 }
 
+// 19) Pós-level-up ENCADEADO: subclasse com opções internas abre o seletor automaticamente
+//     (guerreiro→Mestre de Batalha; sem timers paralelos destruindo modais)
+{
+  const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+  const pcG = w.DND.state.novoPersonagem();
+  pcG.classes = [{ classe: 'guerreiro', nivel: 2, subclasse: null }];
+  pcG.racas = ['humano'];
+  pcG.identidade.nome = 'Guerreiro Teste';
+  App.commit('seed guerreiro', (c) => { c.personagens.push(pcG); });
+  App.state.pcAtualId = pcG.id;
+  App.navegar('ficha', { sub: 'combate' });
+  const btnLU2 = w.document.getElementById('btn-levelup');
+  if (btnLU2) {
+    btnLU2.click();
+    w.document.getElementById('lu-media').click();
+    const subBtn2 = w.document.querySelector('[data-lu-sub="mestre-batalha"]');
+    t('level-up nv3 do guerreiro oferece Mestre de Batalha', !!subBtn2);
+    if (subBtn2) {
+      subBtn2.click();
+      const conf2 = w.document.getElementById('det-confirmar');
+      if (conf2) conf2.click();
+      const okLU2 = w.document.getElementById('lu-ok');
+      if (okLU2 && !okLU2.disabled) okLU2.click();
+      await dorme(700); // encadeamento pós-level-up dispara em ~400ms
+      t('seletor de manobras abre sozinho após confirmar o nível (encadeado)', !!w.document.getElementById('eo-ok'));
+      t('nenhum gerenciador de magias concorrente (guerreiro não conjura)', !w.document.getElementById('gm-ok'));
+      if (App.fecharModal) App.fecharModal();
+    }
+  }
+}
+
+// 20) Diagnóstico NÃO suja a campanha: abrir o painel não cria pc, não marca dirty e mostra o painel
+{
+  App.state.exportadoLimpo = true;
+  const nPcs = App.state.campanha.personagens.length;
+  App.navegar('diagnostico');
+  await new Promise((r) => setTimeout(r, 100));
+  const corpo = w.document.getElementById('conteudo');
+  t('painel de diagnóstico renderiza os resultados (não termina noutra tela)', !!(corpo && corpo.textContent.includes('asserções OK')));
+  t('abrir o diagnóstico não injeta personagens na campanha', App.state.campanha.personagens.length === nPcs, `antes=${nPcs} depois=${App.state.campanha.personagens.length}`);
+  t('abrir o diagnóstico não marca a campanha como não-exportada', App.state.exportadoLimpo === true);
+  t('estado de tela restaurado após a suíte', App.state.tela === 'diagnostico', App.state.tela);
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

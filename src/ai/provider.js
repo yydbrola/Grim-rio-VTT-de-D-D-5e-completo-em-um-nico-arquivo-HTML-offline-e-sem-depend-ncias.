@@ -124,10 +124,12 @@
       return c && c.meta && c.meta.nome ? `Campanha: "${c.meta.nome}". ` : '';
     } catch (e) { return ''; }
   }
+  // Texto do usuário interpolado em prompt: truncar — sem limite, notas gigantes estouram o budget de tokens.
+  const clip = (s, n) => String(s || '').slice(0, n || 800);
 
   // NPC: recebe {nome, papel} → {aparencia, voz, segredos}
   async function gerarNpc(dados, campo) {
-    const base = `NPC — nome: "${dados.nome || '(sem nome)'}", papel: "${dados.papel || 'indefinido'}". `;
+    const base = `NPC — nome: "${clip(dados.nome, 120) || '(sem nome)'}", papel: "${clip(dados.papel, 200) || 'indefinido'}". `;
     let pedido, chaves;
     if (campo === 'aparencia') { pedido = 'Descreva a APARÊNCIA física (2-3 frases).'; chaves = '{"aparencia": "..."}'; }
     else if (campo === 'voz') { pedido = 'Descreva a VOZ e maneirismos de fala (2-3 frases).'; chaves = '{"voz": "..."}'; }
@@ -143,7 +145,7 @@
 
   // Missão: recebe {tema/ideia} → {titulo, gancho, objetivos}
   async function gerarMissao(dados, campo) {
-    const base = `Missão para uma sessão de D&D. Ideia/tema: "${dados.ideia || dados.titulo || 'aventura'}". `;
+    const base = `Missão para uma sessão de D&D. Ideia/tema: "${clip(dados.ideia || dados.titulo, 400) || 'aventura'}". `;
     let pedido, chaves;
     if (campo === 'gancho') { pedido = 'Escreva o GANCHO e a descrição (3-4 frases): como os heróis se envolvem e o que está em jogo.'; chaves = '{"gancho": "..."}'; }
     else if (campo === 'objetivos') { pedido = 'Liste OBJETIVOS, uma PISTA e uma RAMIFICAÇÃO (decisão moral). Texto corrido curto.'; chaves = '{"objetivos": "..."}'; }
@@ -161,7 +163,7 @@
     const msgs = [
       { role: 'system', content: SISTEMA },
       { role: 'user', content: 'Transforme estas notas cruas de uma sessão de RPG num REGISTRO narrativo coeso e evocativo '
-        + '(1 parágrafo, passado, terceira pessoa), preservando os fatos. Notas: "' + (notas || '') + '". '
+        + '(1 parágrafo, passado, terceira pessoa), preservando os fatos. Notas: "' + clip(notas, 2000) + '". '
         + 'Responda em JSON: {"registro": "..."}' },
     ];
     const txt = await AI().chamar(msgs, { max_tokens: 500 });
@@ -171,7 +173,7 @@
 
   // Recap: recebe entradas [{sessao,titulo,texto}] → "No episódio anterior…" (1 parágrafo).
   async function gerarRecap(entradas) {
-    const corpo = (entradas || []).map((e) => 'Sessão ' + (e.sessao != null ? e.sessao : '?') + ': ' + (e.titulo || '') + ' — ' + (e.texto || '')).join('\n');
+    const corpo = clip((entradas || []).map((e) => 'Sessão ' + (e.sessao != null ? e.sessao : '?') + ': ' + clip(e.titulo, 150) + ' — ' + clip(e.texto, 1200)).join('\n'), 6000);
     const msgs = [
       { role: 'system', content: SISTEMA },
       { role: 'user', content: ctxCampanha() + 'Escreva um "No episódio anterior…" — recap curto e evocativo (1 parágrafo), dirigido aos jogadores, '

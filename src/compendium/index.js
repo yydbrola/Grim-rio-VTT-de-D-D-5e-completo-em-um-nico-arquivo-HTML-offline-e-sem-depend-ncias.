@@ -513,7 +513,7 @@
 
     App.modal(html, function (mo) {
       function val(id) { var e2 = mo.querySelector('#' + id); return e2 ? e2.value : ''; }
-      function num(id, padrao) { var n = parseInt(val(id), 10); return isNaN(n) ? padrao : n; }
+      function num(id, padrao) { var n = parseInt(val(id), 10); return isNaN(n) ? padrao : Math.max(0, n); } // CA/PV/atributos nunca negativos
       mo.querySelector('#hb-cancelar').onclick = App.fecharModal;
       mo.querySelector('#hb-salvar').onclick = function () {
         var nome = val('hb-nome').trim();

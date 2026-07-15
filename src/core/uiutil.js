@@ -53,14 +53,5 @@
     setTimeout(() => URL.revokeObjectURL(url), 800);
   }
 
-  // Cabeçalho de tela padrão (flex-wrap): título + ações que nunca se sobrepõem no mobile.
-  function cabecalhoTela(opts) {
-    opts = opts || {};
-    const ico = opts.icone ? opts.icone + ' ' : '';
-    const badge = opts.badge != null && opts.badge !== '' ? ` <span class="badge">${esc(String(opts.badge))}</span>` : '';
-    const acoes = opts.acoesHtml ? `<div class="tela-cab-acoes">${opts.acoesHtml}</div>` : '';
-    return `<div class="tela-cab"><h1 class="tela-cab-titulo">${ico}${esc(opts.titulo || '')}${badge}</h1>${acoes}</div>`;
-  }
-
-  g.DND.ui = { esc, tip, campo, estadoVazio, estadoErro, nomeBi, debounce, baixarArquivo, cabecalhoTela };
+  g.DND.ui = { esc, tip, campo, estadoVazio, estadoErro, nomeBi, debounce, baixarArquivo };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -404,13 +404,26 @@
           p.pv.atual = Math.min(dd.pvMax, (p.pv.atual || 0) + (pvGanho.valor + dd.mods.con));
         });
         App.toast(`${icon('party')} Agora você é nível ${nvNovo}!`, 'ok');
-        // F1: conjurador ganha acesso a magias/truques novos — abre o gerenciador.
+        // Pós-level-up ENCADEADO: App.modal fecha o anterior, então magias e escolhas internas
+        // nunca podem abrir por timers paralelos — o 2º destruiria o 1º com a seleção em andamento.
+        const abrirEscolhasInternas = () => {
+          const c3 = App.state.campanha;
+          const p3 = c3 && c3.personagens.find((x) => x.id === pc.id);
+          if (!p3) return;
+          const cl3 = C().getClasse(p3.classes[0] && p3.classes[0].classe);
+          const sc3 = p3.classes[0] && p3.classes[0].subclasse ? C().getSubclasse(cl3, p3.classes[0].subclasse) : null;
+          const oi3 = sc3 && sc3.opcoesInternas;
+          if (!oi3) return;
+          const qtd3 = qtdOpcoesNoNivel(oi3, nvNovo);
+          const tem3 = ((p3.escolhasSubclasse || {})[oi3.categoria] || []).length;
+          if (qtd3 > tem3) dialogoEscolherOpcoes(p3, App, `Nível ${nvNovo}: você pode escolher ${qtd3 - tem3} ${oi3.rotulo} a mais.`);
+        };
         setTimeout(() => {
           const c2 = App.state.campanha;
           const p2 = c2 && c2.personagens.find((x) => x.id === pc.id);
           if (!p2) return;
           const d2 = C().derivar(p2);
-          if (!d2.conjuracao) return;
+          if (!d2.conjuracao) { abrirEscolhasInternas(); return; } // sem magias → direto às escolhas internas
           const antes = d.conjuracao || { truques: 0, conhecidasMax: 0, preparadasMax: 0 };
           const dep = d2.conjuracao;
           const dT = (dep.truques || 0) - (antes.truques || 0);
@@ -423,21 +436,8 @@
           if (dP > 0 && dep.conhecidasMax == null) partes.push(`+${dP} preparação${dP > 1 ? 'ões' : ''}/dia`);
           const aviso = partes.length ? `Nível ${nvNovo}: você ganhou ${partes.join(' e ')}. Escolha abaixo.`
             : `Nível ${nvNovo}: confira novos círculos e ajuste seu repertório.`;
-          dialogoGerenciarMagias(p2, App, aviso);
+          dialogoGerenciarMagias(p2, App, aviso, abrirEscolhasInternas); // escolhas internas SÓ após salvar/fechar
         }, 400);
-        // Escolhas internas: se o nível novo dá direito a mais opções, abrir o seletor.
-        setTimeout(() => {
-          const c3 = App.state.campanha;
-          const p3 = c3 && c3.personagens.find((x) => x.id === pc.id);
-          if (!p3) return;
-          const cl3 = C().getClasse(p3.classes[0] && p3.classes[0].classe);
-          const sc3 = p3.classes[0] && p3.classes[0].subclasse ? C().getSubclasse(cl3, p3.classes[0].subclasse) : null;
-          const oi3 = sc3 && sc3.opcoesInternas;
-          if (!oi3) return;
-          const qtd3 = qtdOpcoesNoNivel(oi3, nvNovo);
-          const tem3 = ((p3.escolhasSubclasse || {})[oi3.categoria] || []).length;
-          if (qtd3 > tem3) dialogoEscolherOpcoes(p3, App, `Nível ${nvNovo}: você pode escolher ${qtd3 - tem3} ${oi3.rotulo} a mais.`);
-        }, 800);
       };
     });
     abrirModal();
@@ -562,7 +562,9 @@
   // Gerenciador de repertório em MASTER-DETAIL: busca + círculos + ficha completa
   // da magia (fichaMagiaHtml) + contadores com limite visível. Para classes que
   // PREPARAM (conhecidasMax null), o acesso é livre por regra — a UI explica.
-  function dialogoGerenciarMagias(pc, App, aviso) {
+  // aoFechar (opcional): próximo passo de um encadeamento pós-level-up — App.modal FECHA o modal
+  // anterior, então diálogos em sequência devem ser encadeados por callback, nunca por timers paralelos.
+  function dialogoGerenciarMagias(pc, App, aviso, aoFechar) {
     const { esc, tip, debounce } = U();
     const d = C().derivar(pc);
     const cj = d.conjuracao;
@@ -644,7 +646,7 @@
         <div class="wz-detalhe" id="gm-det">${detalheHtml()}</div>
       </div>
       <div class="linha" style="justify-content:flex-end;margin-top:12px">
-        <button class="btn" onclick="App.fecharModal()">Cancelar</button>
+        <button class="btn" id="gm-cancelar">Cancelar</button>
         <button class="btn btn-primary" id="gm-ok">Salvar magias</button>
       </div>`, (m) => {
       m.style.maxWidth = '960px'; // onMount recebe o próprio .modal; o master-detail não cabe nos 640px padrão
@@ -699,6 +701,8 @@
         if (r && m.contains(r)) App.rolarDado(r.dataset.roll, { rotulo: r.dataset.rotulo || 'Dano' });
       });
       ligar();
+      const canc = m.querySelector('#gm-cancelar');
+      if (canc) canc.onclick = () => { App.fecharModal(); if (aoFechar) setTimeout(aoFechar, 40); };
       const ok = m.querySelector('#gm-ok');
       if (ok) ok.onclick = () => {
         App.fecharModal();
@@ -712,6 +716,7 @@
             p.magias.preparadas = (p.magias.preparadas || []).filter((id) => sel.includes(id));
           }
         });
+        if (aoFechar) setTimeout(aoFechar, 40);
       };
     });
   }

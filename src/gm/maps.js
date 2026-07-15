@@ -353,8 +353,12 @@
     }
 
     if (!mini) {
+      // Fora do grid (save importado/corrompido): pular — sob névoa, fog[i] seria undefined
+      // e o objeto/token OCULTO vazaria para a visão do jogador.
+      const dentro = (o) => o.x >= 0 && o.x < w && o.y >= 0 && o.y < h;
       p.push('<g class="camada-objetos" font-family="sans-serif" text-anchor="middle">');
       (cam.objetos || []).forEach((o) => {
+        if (!dentro(o)) return;
         const i = o.y * w + o.x;
         if (jogador && fog[i] === 1) return;
         const em = OBJETOS[o.tipo] ? OBJETOS[o.tipo].emoji : '❔';
@@ -364,6 +368,7 @@
 
       p.push('<g class="camada-tokens">');
       (cam.tokens || []).forEach((tk) => {
+        if (!dentro(tk)) return;
         const i = tk.y * w + tk.x;
         if (jogador && fog[i] === 1) return; // token oculto não vaza para o jogador
         p.push(tokenSvg(tk, cs));

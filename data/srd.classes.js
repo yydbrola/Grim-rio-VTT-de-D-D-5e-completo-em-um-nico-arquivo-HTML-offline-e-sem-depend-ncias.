@@ -595,9 +595,9 @@
           tags: { papel: ['suporte', 'controle'], complexidade: 2 },
           proficiencias: { armaduras: ['pesada'], escolhePericias: { qtd: 1, de: ['intimidacao', 'persuasao'] } },
           magiasBonus: [
-            { nivel: 1, magiaIds: ['comando', 'perdicao'] },
+            { nivel: 1, magiaIds: ['comando', 'heroismo'] },
             { nivel: 3, magiaIds: ['imobilizar-pessoa', 'zona-da-verdade'] },
-            { nivel: 5, magiaIds: ['imagem-maior', 'perdicao'] }
+            { nivel: 5, magiaIds: ['palavra-curativa-em-massa', 'lentidao'] }
           ],
           features: [
             { nivel: 1, nome: 'Voz de Autoridade (Voice of Authority)', resumo: 'Quando conjura uma magia de círculo 1+ em um aliado, ele pode usar a reação para atacar uma criatura à sua escolha.' },

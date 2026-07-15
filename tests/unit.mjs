@@ -98,6 +98,17 @@ const t = (nome, cond, det) => {
   t('mago nv1 → 2 espaços de 1º', d.conjuracao && d.conjuracao.slots[0] === 2);
 }
 {
+  // Conjurador 1/3 (Cavaleiro Éldrico/Trapaceiro Arcano): tabela EXATA do PHB —
+  // floor(nv/3) sobre a tabela completa erraria nos níveis fora dos múltiplos de 3.
+  const T = C.SLOTS_TERCO;
+  t('SLOTS_TERCO tem 20 níveis', Array.isArray(T) && T.length === 20);
+  t('1/3: nv3 = 2 espaços de 1º', JSON.stringify(T[2]) === '[2,0,0,0]', JSON.stringify(T[2]));
+  t('1/3: nv4 = 3 de 1º (não 2)', T[3][0] === 3, JSON.stringify(T[3]));
+  t('1/3: nv7 = [4,2]', JSON.stringify(T[6]) === '[4,2,0,0]', JSON.stringify(T[6]));
+  t('1/3: nv13 = [4,3,2]', JSON.stringify(T[12]) === '[4,3,2,0]', JSON.stringify(T[12]));
+  t('1/3: nv20 = [4,3,3,1]', JSON.stringify(T[19]) === '[4,3,3,1]', JSON.stringify(T[19]));
+}
+{
   const pc = S.novoPersonagem();
   pc.classes = [{ classe: 'barbaro', nivel: 1 }];
   pc.atributos.con = 16;

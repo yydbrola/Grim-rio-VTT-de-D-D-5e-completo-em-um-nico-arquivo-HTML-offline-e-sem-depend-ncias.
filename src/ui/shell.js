@@ -51,6 +51,8 @@
     ] },
   ];
   const achatarGrupos = (grupos) => grupos.reduce((acc, gr) => acc.concat(gr.itens), []);
+  // Hook read-only p/ o diagnóstico assertar a navegação por papel SEM reconstruir a shell.
+  App._navGrupos = (papel) => (papel === 'mestre' ? GRUPOS_MESTRE : GRUPOS_JOGADOR);
 
   // ===== Mutação com undo (§7) =====
   App.commit = function (rotulo, fn) {
@@ -82,7 +84,12 @@
   App.autosaveAgora = function () {
     if (!App.state.campanha) return;
     const r = g.DND.storage.autosave(App.state.campanha);
-    if (r.ok) App.state.ultimoAutosave = r.quando;
+    if (r.ok) { App.state.ultimoAutosave = r.quando; App._avisoAutosave = false; }
+    else if (g.DND.storage.storageDisponivel() && !App._avisoAutosave) {
+      // Quota estourada (ou erro de gravação): sem aviso o usuário perderia progresso em silêncio.
+      App._avisoAutosave = true; // 1 aviso por sequência de falhas — volta a avisar se salvar OK no meio
+      App.toast('⚠ Autosave falhou (armazenamento cheio?) — exporte a campanha em arquivo.', 'erro');
+    }
     const txt = indicadorAutosave();
     document.querySelectorAll('.autosave-ind').forEach((el) => { el.textContent = txt; }); // topbar + faixa mobile
   };
@@ -266,13 +273,14 @@
           if (res.erro) { App.toast('Falha: ' + esc(res.erro), 'erro'); return; }
           App.state.campanha = res.campanha;
           App.hist.clear();
+          if (g.DND.wizard && g.DND.wizard._reset) g.DND.wizard._reset(); // draft meio-construído era da campanha antiga
           App.state.exportadoLimpo = true;
           App.autosaveAgora();
           App.fecharModal();
           let msg = det.tipo === 'jogador'
             ? `Personagens: ${res.resumo.novos} novo(s), ${res.resumo.atualizados} atualizado(s).`
             : (res.migrado ? `Carregado e migrado do schema v${res.de}.` : 'Campanha carregada.');
-          if (res.resumo && res.resumo.dupNomes.length) msg += ' ⚠ nome repetido: ' + res.resumo.dupNomes.join(', ');
+          if (res.resumo && res.resumo.dupNomes.length) msg += ' ⚠ nome repetido: ' + res.resumo.dupNomes.map((n) => esc(n)).join(', '); // nomes vêm do ARQUIVO (dado do usuário) — o toast usa innerHTML
           App.toast(msg, 'ok');
           App.navegar(App.state.papel === 'mestre' ? 'visao-geral' : 'ficha');
           if (onDone) onDone(res.campanha);
@@ -694,6 +702,7 @@
         const premissa = m.querySelector('#nc-premissa').value.trim();
         App.state.campanha = S.novaCampanha(nome, premissa);
         App.hist.clear();
+        if (g.DND.wizard && g.DND.wizard._reset) g.DND.wizard._reset(); // um draft da campanha anterior não pode vazar p/ a nova
         App.state.exportadoLimpo = false;
         App.fecharModal();
         App.autosaveAgora();

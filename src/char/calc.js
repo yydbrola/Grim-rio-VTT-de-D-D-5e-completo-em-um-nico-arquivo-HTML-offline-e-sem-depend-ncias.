@@ -58,6 +58,30 @@
     [1, 1], [2, 1], [2, 2], [2, 2], [2, 3], [2, 3], [2, 4], [2, 4], [2, 5], [2, 5],
     [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [4, 5], [4, 5], [4, 5], [4, 5],
   ];
+  // Terço de conjurador (Cavaleiro Arcano/Trapaceiro Arcano) — tabela EXATA do PHB, começa no nível 3.
+  // (floor(nv/3) sobre a tabela completa erraria em quase todo nível fora dos múltiplos de 3.)
+  const SLOTS_TERCO = [
+    [0, 0, 0, 0], // nv1
+    [0, 0, 0, 0],
+    [2, 0, 0, 0], // nv3
+    [3, 0, 0, 0],
+    [3, 0, 0, 0],
+    [3, 0, 0, 0],
+    [4, 2, 0, 0], // nv7
+    [4, 2, 0, 0],
+    [4, 2, 0, 0],
+    [4, 3, 0, 0], // nv10
+    [4, 3, 0, 0],
+    [4, 3, 0, 0],
+    [4, 3, 2, 0], // nv13
+    [4, 3, 2, 0],
+    [4, 3, 2, 0],
+    [4, 3, 3, 0], // nv16
+    [4, 3, 3, 0],
+    [4, 3, 3, 0],
+    [4, 3, 3, 1], // nv19
+    [4, 3, 3, 1], // nv20
+  ];
 
   const POINT_BUY_CUSTO = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
   const POINT_BUY_ORCAMENTO = 27;
@@ -293,9 +317,7 @@
         const nv = entry.nivel || 1;
         if (nv < (cs.inicioNivel || 3)) continue;
         const atrMod = mods[cs.atributo];
-        // progressão de terço: nível efetivo = floor(nv/3) mapeado na tabela de conjurador completo.
-        const nvEfetivo = Math.max(1, Math.floor(nv / 3));
-        const slots = SLOTS_COMPLETO[nvEfetivo - 1] ? SLOTS_COMPLETO[nvEfetivo - 1].slice() : null;
+        const slots = SLOTS_TERCO[nv - 1] ? SLOTS_TERCO[nv - 1].slice() : null; // tabela exata do PHB (1/3)
         conjuracao = {
           classe: sc.id, atributo: cs.atributo, cd: 8 + prof + atrMod, ataque: prof + atrMod,
           slots, slotsPacto: null, preparada: false, preparadasMax: null,
@@ -474,7 +496,7 @@
   }
 
   g.DND.calc = {
-    PROF, SLOTS_COMPLETO, SLOTS_MEIO, SLOTS_PACTO,
+    PROF, SLOTS_COMPLETO, SLOTS_MEIO, SLOTS_PACTO, SLOTS_TERCO,
     POINT_BUY_CUSTO, POINT_BUY_ORCAMENTO, STANDARD_ARRAY, XP_NIVEL, XP_POR_CR,
     LIMIAR_ENCONTRO, multiplicadorEncontro, ATRIBUTOS, NOME_ATRIBUTO,
     mod, fmtMod, custoPointBuy, nivelTotal, derivar, descansoCurto, descansoLongo,

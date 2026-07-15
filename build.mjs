@@ -69,9 +69,13 @@ const present = JS_FILES.filter((f) => {
 
 const css = CSS_FILES.filter(exists).map(read).join('\n');
 
+// Um literal/comentário com a sequência de fechamento de tag script encerraria o <script> inline
+// no meio do arquivo (HTML quebrado SILENCIOSO). Dentro de string JS, '<\/script' é equivalente.
+const escaparFechamentoScript = (js) => js.replace(/<\/script/gi, '<\\/script');
+
 function assemble(inlineFiles, siblingFiles) {
   const scripts = inlineFiles
-    .map((f) => `<script>/* ==== ${f} ==== */\n${read(f)}\n</script>`)
+    .map((f) => `<script>/* ==== ${f} ==== */\n${escaparFechamentoScript(read(f))}\n</script>`)
     .join('\n');
   const siblingTags = siblingFiles
     .map((f) => `<script src="${path.basename(f).replace(/\.js$/, '')}.js"></script>`)

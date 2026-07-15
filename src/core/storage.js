@@ -33,15 +33,8 @@
     return clone;
   }
 
-  function exportarJson(obj, nomeArquivo) {
-    const dados = sanitizar(obj);
-    const json = JSON.stringify(dados, null, 2);
-    if (typeof document !== 'undefined' && g.DND.ui && g.DND.ui.baixarArquivo) {
-      g.DND.ui.baixarArquivo(nomeArquivo || 'campanha.json', json, 'application/json');
-    }
-    return json;
-  }
-
+  // Caminho canônico de export é exportarSave (envelope grimorio-save); o exportarJson legado foi removido.
+  // importarJson FICA: é a costura de teste das migrações (unit.mjs + QG) — parse cru + migrar, sem envelope.
   // Retorna {ok, dados?, erro?, migrado?}
   function importarJson(texto) {
     let dados;
@@ -143,7 +136,7 @@
   }
 
   g.DND.storage = {
-    storageDisponivel, sanitizar, exportarJson, importarJson,
+    storageDisponivel, sanitizar, importarJson,
     montarSave, exportarSave, detectarSave, aplicarSave, nomeArquivoSave, SAVE_FORMATO,
     autosave, carregarAutosave, limparAutosave, lerConfig, salvarConfig,
     AUTOSAVE_KEY, CONFIG_KEY,

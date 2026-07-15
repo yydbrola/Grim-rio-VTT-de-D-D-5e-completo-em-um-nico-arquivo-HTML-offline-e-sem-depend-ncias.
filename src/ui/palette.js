@@ -59,7 +59,7 @@
 
   function buscar(query, itens) {
     if (!query) return itens.slice(0, 12);
-    if (query.startsWith('/r ') || query.startsWith('/r')) {
+    if (/^\/r(\s|$)/.test(query)) { // só '/r' exato ou '/r <expr>' — '/rogue' continua sendo busca
       const expr = query.slice(2).trim();
       return [{ rotulo: `🎲 Rolar ${expr || '…'}`, tipo: 'dado', acao: () => { if (expr) g.App.rolarDado(expr); } }];
     }

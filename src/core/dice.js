@@ -80,7 +80,6 @@
   }
 
   // 4d6 descarta menor — atalho usado na criação de personagem.
-  function roll4d6dl(rng) { return roll('4d6dl', { rng }); }
 
   function formatResult(r) {
     if (r.erro) return r.erro;
@@ -94,5 +93,5 @@
     return `${r.expr}${v} = ${parts.join(' ')} = ${r.total}`;
   }
 
-  g.DND.dice = { parse, roll, roll4d6dl, formatResult };
+  g.DND.dice = { parse, roll, formatResult };
 })(typeof window !== 'undefined' ? window : globalThis);
