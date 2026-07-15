@@ -322,7 +322,7 @@ if (wzCorpo) {
 }
 w.DND.wizard._reset();
 
-// 14) Enxoval guiado: escolhas (a)/(b) do kit viram itens REAIS; loja como extras; toggle só-ouro
+// 14) Equipamento enxuto v3: kit pré-preenchido (opção a) via selects; remoção; loja em extras; só-ouro
 w.DND.wizard._reset();
 App.navegar('criar');
 w.document.querySelector('[data-raca="humano"]').click();
@@ -332,53 +332,54 @@ w.document.querySelector('[data-passo="4"]').click(); // tab Equipamento
 {
   const dEq = () => w.DND.wizard._getDraft();
   const tem = (nome) => (dEq().equipamento || []).some((i) => i.nome === nome);
-  t('kit da classe renderiza cartões de escolha (a)/(b)', w.document.querySelectorAll('[data-kit-op]').length >= 8);
-  t('nada é escolhido/adicionado sozinho (guerreiro sem antecedente = mochila vazia)', (dEq().equipamento || []).length === 0);
-  t('loja (extras) visível junto do kit', !!w.document.getElementById('eq-loja'));
-  // escolher (a) cota de malha → item real + armadura equipada
-  w.document.querySelector('[data-kit-op="0:a"]').click();
-  t('escolher (a) materializa item real e equipa a armadura', tem('Cota de Malha') && dEq().armadura.armaduraId === 'cota-de-malha');
-  // trocar para (b) → swap limpo
-  w.document.querySelector('[data-kit-op="0:b"]').click();
-  t('trocar para (b) faz swap limpo (cota sai, couro+arco+flechas entram)', !tem('Cota de Malha') && tem('Couro') && tem('Arco Longo') && tem('Flechas (20)') && dEq().armadura.armaduraId === 'couro');
-  // escolha genérica de arma: (a) arma marcial + escudo → select aparece e materializa
-  w.document.querySelector('[data-kit-op="1:a"]').click();
+  const setSel = (sel, val) => { const e = w.document.querySelector(sel); e.value = val; e.dispatchEvent(new w.Event('change')); };
+  t('kit vira selects de escolha (um por linha)', w.document.querySelectorAll('[data-kit-sel]').length >= 4);
+  t('kit entra PRÉ-PREENCHIDO na opção (a) — cota de malha equipada', tem('Cota de Malha') && dEq().armadura.armaduraId === 'cota-de-malha');
+  // trocar o select da armadura para (b) → swap limpo
+  setSel('[data-kit-sel="0"]', 'b');
+  t('trocar o select p/ (b) faz swap limpo (couro+arco+flechas; cota sai)', !tem('Cota de Malha') && tem('Couro') && tem('Arco Longo') && tem('Flechas (20)') && dEq().armadura.armaduraId === 'couro');
+  // escolha genérica de arma (linha 1 opção a = arma marcial + escudo)
   const selArma = w.document.querySelector('[data-kit-arma="1:a:0"]');
-  t('opção com arma à escolha mostra o select', !!selArma);
+  t('opção com arma à escolha mostra o select de arma', !!selArma);
   if (selArma) {
-    selArma.value = 'espada-longa';
-    selArma.dispatchEvent(new w.Event('change'));
-    t('arma escolhida no select entra na mochila (+ escudo do kit)', tem('Espada Longa') && tem('Escudo') && dEq().armadura.escudo === true);
+    selArma.value = 'espada-longa'; selArma.dispatchEvent(new w.Event('change'));
+    t('arma escolhida entra na mochila (+ escudo do kit)', tem('Espada Longa') && tem('Escudo') && dEq().armadura.escudo === true);
   }
-  // pacote do kit expande em itens reais (nada de linha-texto pacote:true)
-  w.document.querySelector('[data-kit-op="3:b"]').click(); // kit de explorador = Pacote de Aventureiro
-  const mochItem = (dEq().equipamento || []).find((i) => i.nome === 'Mochila');
+  // pacote (linha 3 opção a por padrão = explorador de masmorras) expande em itens reais
   const tochas = (dEq().equipamento || []).find((i) => i.nome === 'Tochas');
-  t('pacote do kit expande em itens reais e contáveis', !!mochItem && !!tochas && tochas.qtd === 10 && !(dEq().equipamento || []).some((i) => i.pacote));
+  t('pacote do kit expande em itens reais e contáveis', tem('Mochila') && !!tochas && tochas.qtd === 10 && !(dEq().equipamento || []).some((i) => i.pacote));
+  // remover um item do kit → some e NÃO volta ao re-sincronizar
+  const remBtn = w.document.querySelector('[data-eq-rem-kit]');
+  t('itens do kit têm botão remover', !!remBtn);
+  if (remBtn) {
+    const alvo = remBtn.dataset.eqRemKit.split('|')[1];
+    remBtn.click();
+    t('remover item do kit some e não volta', !tem(alvo));
+    // restaurar kit traz de volta
+    const rest = w.document.getElementById('eq-restaurar-kit');
+    t('botão restaurar kit aparece', !!rest);
+    if (rest) { rest.click(); t('restaurar kit traz o item de volta', tem(alvo)); }
+  }
   // toggle só-ouro: kit sai da mochila, rolagem liberada, compra na loja debita
   const soOuro = w.document.getElementById('eq-so-ouro');
   t('toggle só-ouro existe', !!soOuro);
   if (soOuro) {
-    soOuro.checked = true;
-    soOuro.dispatchEvent(new w.Event('change'));
+    soOuro.checked = true; soOuro.dispatchEvent(new w.Event('change'));
     t('só-ouro remove os itens do kit da mochila', !(dEq().equipamento || []).some((i) => i.origem && String(i.origem).indexOf('kit') === 0));
     t('só-ouro libera a rolagem do ouro alternativo', !!w.document.getElementById('rolar-ouro'));
     const ouroIn = w.document.getElementById('eq-ouro-in');
-    ouroIn.value = '50';
-    ouroIn.dispatchEvent(new w.Event('change'));
+    ouroIn.value = '50'; ouroIn.dispatchEvent(new w.Event('change'));
     t('ouro manual grava no draft', dEq().moedas.po === 50);
     const comprarClava = w.document.querySelector('[data-comprar="clava"]');
-    t('loja lista itens compráveis', !!comprarClava);
+    t('loja (extras) lista itens compráveis', !!comprarClava);
     if (comprarClava) {
       comprarClava.click();
       const saldo = (dEq().moedas.po || 0) * 100 + (dEq().moedas.pp || 0) * 10 + (dEq().moedas.pc || 0);
       t('compra entra na mochila e debita o preço', tem('Clava') && saldo === 4990, `saldo=${saldo}`);
     }
-    // desligar o toggle re-materializa as escolhas feitas (e a compra fica)
     const soOuro2 = w.document.getElementById('eq-so-ouro');
-    soOuro2.checked = false;
-    soOuro2.dispatchEvent(new w.Event('change'));
-    t('desligar só-ouro re-materializa o kit escolhido (compra preservada)', tem('Couro') && tem('Espada Longa') && tem('Clava'));
+    soOuro2.checked = false; soOuro2.dispatchEvent(new w.Event('change'));
+    t('desligar só-ouro re-materializa o kit (compra preservada)', tem('Couro') && tem('Espada Longa') && tem('Clava'));
   }
 }
 w.DND.wizard._reset();
@@ -512,8 +513,7 @@ w.document.querySelector('[data-classe="guerreiro"]').click();
   w.document.querySelector('[data-passo="3"]').click();
   w.document.querySelector('[data-passo="4"]').click();
   t('trocar o antecedente re-sincroniza itens e estorna/concede o ouro', doAnt().length === 4 && dA().moedas.po === 10, `itens=${doAnt().length} po=${dA().moedas.po}`);
-  // concluir: escolhe o kit, dá nome e finaliza — pc final limpo
-  w.document.querySelector('[data-kit-op="0:a"]').click();
+  // concluir: o kit já vem na opção (a) por padrão (Cota de Malha); só dá nome e finaliza
   dA().identidade.nome = 'Enxoval Teste';
   const idNovo = dA().id;
   w.document.querySelector('[data-passo="7"]').click();

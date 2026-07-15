@@ -666,8 +666,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Loja de equipamento (wizard): linhas compactas de item. */
 .wz-loja-item { display: flex; align-items: center; gap: var(--sp-2); padding: 6px 8px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 4px; }
 /* Enxoval guiado: cada linha do kit da classe com seus cartões de escolha (a)/(b)/(c). */
-.wz-kit-linha { margin-top: 12px; }
-.wz-kit-linha .opcao-cartao { text-align: left; }
+.wz-kit-linha { margin-top: var(--sp-2); }
 .wz-loja-item .wz-item-sub { display: block; color: var(--ink-faint); font-size: .76rem; }
 /* Galeria de retratos (Revisão): o jogador escolhe a imagem do personagem. */
 .wz-galeria { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
@@ -9747,14 +9746,15 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const ki = (cl && cl.equipInicial) || null;
     draft._equipKit = draft._equipKit || { escolhas: {}, armas: {} };
     const st = draft._equipKit;
-    // 1) fatia do kit
+    st.removidos = st.removidos || {}; // itens de kit/antecedente que o jogador removeu (chave origem|nome)
+    // 1) fatia do kit — cada linha assume a opção (a) por padrão (kit entra preenchido de cara)
     draft.equipamento = (draft.equipamento || []).filter((i) => !origemKit(i));
     const fx = { armaduraId: null, escudo: false };
     if (ki && ki.escolhas && !draft._equipSoOuro) {
       materializa(draft, ki.fixo || [], 'kit:fixo', (n) => st.armas['fixo:' + n] || null, fx);
       ki.escolhas.forEach((linha, li) => {
-        const key = st.escolhas[li];
-        const op = key ? linha.opcoes['abc'.indexOf(key)] : null;
+        const key = st.escolhas[li] || 'a'; // default: primeira opção
+        const op = linha.opcoes['abc'.indexOf(key)];
         if (op) materializa(draft, op.itens || [], 'kit:' + li + key, (n) => st.armas[li + ':' + key + ':' + n] || null, fx);
       });
     }
@@ -9772,6 +9772,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const antId = draft.identidade.antecedente || null;
     if (!draft._equipAnt || draft._equipAnt.id !== antId) {
       draft.equipamento = draft.equipamento.filter((i) => i.origem !== 'antecedente');
+      Object.keys(st.removidos).forEach((k) => { if (k.indexOf('antecedente|') === 0) delete st.removidos[k]; }); // troca de antecedente zera os removidos dele
       if (draft._equipAnt && draft._equipAnt.ouroPC) gravarSaldoPC(Math.max(0, saldoPC() - draft._equipAnt.ouroPC));
       let ouroPC = 0;
       if (antId) {
@@ -9780,22 +9781,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       }
       draft._equipAnt = { id: antId, ouroPC };
     }
+    // 3) remove os itens que o jogador tirou explicitamente (persistente entre renders)
+    draft.equipamento = draft.equipamento.filter((i) => !(i.origem && st.removidos[i.origem + '|' + i.nome]));
   }
 
-  // Resumo curto de uma opção do kit (dano/CA/conteúdo do pacote) para o cartão
-  function resumoOpcao(op) {
-    const partes = [];
-    (op.itens || []).forEach((con) => {
-      if (con.escolherArma) { partes.push('arma ' + (con.escolherArma.categoria || '') + ' à sua escolha' + ((con.escolherArma.qtd || 1) > 1 ? ' ×' + con.escolherArma.qtd : '')); return; }
-      const ref = con.cat ? catalogoRef(con) : null;
-      if (con.cat === 'pacote' && ref) { partes.push((ref.conteudo || []).slice(0, 3).join(', ') + ((ref.conteudo || []).length > 3 ? '…' : '')); return; }
-      if (con.cat === 'arma' && ref) { partes.push(ref.nome + ' (' + ref.dano + ' ' + ref.tipoDano + ')' + ((con.qtd || 1) > 1 ? ' ×' + con.qtd : '')); return; }
-      if (con.cat === 'armadura' && ref) { partes.push(ref.id === 'escudo' ? 'Escudo (+2 CA)' : ref.nome + ' (CA ' + ref.caBase + (ref.somaDes ? ' + DES' : '') + ')'); return; }
-      if (ref) { partes.push(ref.nome + ((con.qtd || 1) > 1 ? ' ×' + con.qtd : '')); return; }
-      if (con.nome) partes.push(con.nome);
-    });
-    return partes.join(' · ');
-  }
   function nomeConcessao(con) {
     if (con.escolherArma) return 'arma ' + (con.escolherArma.categoria || '') + ((con.escolherArma.qtd || 1) > 1 ? ' ×' + con.escolherArma.qtd : '') + ' (escolha abaixo)';
     const ref = con.cat ? catalogoRef(con) : null;
@@ -9837,106 +9826,91 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const armSel = (eq.armaduras || []).find((a) => a.id === draft.armadura.armaduraId) || null;
     const forFinal = dCalc.atributos ? dCalc.atributos.for : 10;
     const cats = [['armas', 'Armas'], ['armaduras', 'Armaduras'], ['aventura', 'Aventura'], ['pacotes', 'Pacotes']];
-    const travado = (i) => !!(i.pacote || i.origem === 'antecedente' || origemKit(i));
+    const geridoRem = (i) => origemKit(i) || i.origem === 'antecedente'; // itens do kit/antecedente: removíveis (não quantificáveis)
     const badgeOrigem = (i) => origemKit(i) ? ' <span class="badge">kit</span>' : i.origem === 'antecedente' ? ' <span class="badge">antecedente</span>' : i.pacote ? ' <span class="badge">pacote</span>' : i.custom ? ' <span class="badge">seu</span>' : '';
+    const temRemovidos = st.removidos && Object.keys(st.removidos).length > 0;
+    // Cada linha de escolha do kit vira UM select compacto (kit já entra preenchido na opção a).
     const kitLinhas = (ki.escolhas || []).map((linha, li) => {
-      const sel = st.escolhas[li];
-      const opAtiva = sel ? linha.opcoes['abc'.indexOf(sel)] : null;
-      return `<div class="wz-kit-linha">
-        <b>${esc(linha.rotulo)}</b><span class="ajuda-inline"> — escolha uma opção${sel ? '' : ' ↓'}</span>
-        <div class="${linha.opcoes.length >= 3 ? 'grid-3' : 'grid-2'}" style="margin-top:var(--sp-1);gap:var(--sp-2)">
-          ${linha.opcoes.map((op, oi) => {
-            const key = 'abc'[oi];
-            return `<button class="opcao-cartao" aria-pressed="${sel === key}" data-kit-op="${li}:${key}" style="margin-bottom:0">
-              <b>(${key}) ${esc(op.rotulo)}</b>${op.aviso ? ` <span class="badge">${esc(op.aviso)}</span>` : ''}
-              <br><span class="ajuda-inline">${esc(resumoOpcao(op))}</span>
-            </button>`;
-          }).join('')}
-        </div>
+      const sel = st.escolhas[li] || 'a';
+      const opAtiva = linha.opcoes['abc'.indexOf(sel)];
+      return `<div class="wz-kit-linha linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
+        <b style="min-width:96px">${esc(linha.rotulo)}</b>
+        <select data-kit-sel="${li}" aria-label="${esc(linha.rotulo)}" style="flex:1;min-width:180px">
+          ${linha.opcoes.map((op, oi) => { const key = 'abc'[oi]; return `<option value="${key}" ${sel === key ? 'selected' : ''}>(${key}) ${esc(op.rotulo)}${op.aviso ? ' — ' + esc(op.aviso) : ''}</option>`; }).join('')}
+        </select>
         ${opAtiva ? selectsArmaHtml(opAtiva.itens, li + ':' + sel + ':', st) : ''}
       </div>`;
     }).join('');
     const fixos = ki.fixo || [];
     return `
-      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Seu enxoval inicial: o kit de ${esc(cl.nome)} traz escolhas prontas, e o antecedente completa a mochila. Tudo vira item de verdade no inventário. ${tip('Regra do 5e: equipamento inicial = kit da classe + itens do antecedente. Alternativa: abrir mão do kit e começar só com ouro para comprar tudo na loja.')}</p>
+      <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Seu enxoval inicial já vem montado: o kit de ${esc(cl.nome)} (opção padrão em cada escolha) e os itens do antecedente entram na mochila. Ajuste as escolhas, remova o que não quiser, e complemente na loja. ${tip('Regra do 5e: equipamento inicial = kit da classe + itens do antecedente. Alternativa: abrir mão do kit e começar só com ouro para comprar tudo na loja.')}</p>
       <label class="linha" style="gap:var(--sp-2);align-items:center;margin-bottom:var(--sp-2)">
         <input type="checkbox" id="eq-so-ouro" ${soOuro ? 'checked' : ''}>
         <b>Prefiro começar só com ouro</b> <span class="badge">${esc(ki.ouroAlternativo || '—')}</span>
-        <span class="ajuda-inline">— descarta o kit da classe e libera a rolagem de ouro (itens do antecedente ficam).</span>
+        <span class="ajuda-inline">— descarta o kit e libera a rolagem de ouro (itens do antecedente ficam).</span>
       </label>
       ${!soOuro && (ki.escolhas || []).length ? `
       <div class="card" id="eq-kit">
-        <h3>${icon('chest')} Kit de ${esc(cl.nome)}</h3>
-        ${fixos.length ? `<p style="margin:4px 0 0">Vem automaticamente: ${fixos.map((c) => `<span class="badge">${esc(nomeConcessao(c))}</span>`).join(' ')}</p>${selectsArmaHtml(fixos, 'fixo:', st)}` : ''}
+        <div class="card-titulo"><h3>${icon('chest')} Kit de ${esc(cl.nome)}</h3></div>
+        ${fixos.length ? `<p style="margin:0 0 var(--sp-2)">Vem sempre: ${fixos.map((c) => `<span class="badge">${esc(nomeConcessao(c))}</span>`).join(' ')}</p>${selectsArmaHtml(fixos, 'fixo:', st)}` : ''}
         ${kitLinhas}
       </div>` : ''}
-      <div class="card" style="margin-top:var(--sp-2)">
-        <div class="linha" style="align-items:center">
-          <label class="linha" style="gap:var(--sp-2);align-items:center"><b>Ouro:</b>
+      <div class="grid-2" style="margin-top:var(--sp-2)">
+        <div class="card">
+          <div class="card-titulo"><h3>${icon('shield')} Armadura equipada</h3><span class="badge badge-acento">CA ${dCalc.ca}</span></div>
+          <div class="linha">
+            <select id="eq-arm" aria-label="Armadura" style="flex:1;min-width:0">
+              <option value="">Sem armadura</option>
+              ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${draft.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? ' + DES' + (a.maxDes ? ' máx ' + a.maxDes : '') : ''})</option>`).join('')}
+            </select>
+            <label class="linha" style="gap:var(--sp-1);white-space:nowrap"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo</label>
+          </div>
+          ${armSel ? `<p class="ajuda-inline" style="margin-top:var(--sp-1)">${esc(armSel.tipo)} · CA base ${armSel.caBase}${armSel.somaDes ? ' + DES' : ''}${armSel.forcaMin && forFinal < armSel.forcaMin ? ` · <span style="color:var(--err)">exige FOR ${armSel.forcaMin}</span>` : ''}${armSel.furtividadeDesv ? ' · desv. Furtividade' : ''} ${tip('Leve: soma toda a DES. Média: até +2. Pesada: CA fixa e alta.')}</p>` : `<p class="ajuda-inline" style="margin-top:var(--sp-1)">Sem armadura: CA 10 + DES (bárbaro/monge têm cálculo próprio).</p>`}
+        </div>
+        <div class="card">
+          <div class="card-titulo"><h3>${icon('coin')} Ouro</h3><span class="badge badge-acento">saldo: ${fmtPreco(saldoPC())}</span></div>
+          <div class="linha" style="align-items:center">
             <input type="number" id="eq-ouro-in" min="0" value="${draft.moedas.po || 0}" style="width:110px" aria-label="Ouro em peças de ouro"> po
-          </label>
-          ${soOuro ? `<button class="btn btn-sm" id="rolar-ouro">${icon('d20')} Rolar ${esc(ki.ouroAlternativo || '5d4 × 10 po')}</button>` : ''}
-          <span class="badge badge-acento">saldo: ${fmtPreco(saldoPC())}</span>
-          ${draft._equipAnt && draft._equipAnt.ouroPC ? `<span class="badge">${fmtPreco(draft._equipAnt.ouroPC)} do antecedente</span>` : ''}
+            ${soOuro ? `<button class="btn btn-sm" id="rolar-ouro">${icon('d20')} Rolar ${esc(ki.ouroAlternativo || '5d4 × 10 po')}</button>` : ''}
+          </div>
+          ${draft._equipAnt && draft._equipAnt.ouroPC ? `<p class="ajuda-inline" style="margin-top:var(--sp-1)">${fmtPreco(draft._equipAnt.ouroPC)} vieram do antecedente.</p>` : ''}
         </div>
       </div>
-      <div class="wz-master" style="margin-top:var(--sp-2)">
-        <div class="wz-mg-esq" style="min-width:0">
-          <h3 style="margin:0 0 6px">${icon('coin')} Extras — loja</h3>
-          <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin-bottom:var(--sp-2)">
-          <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
-            ${cats.map(([id, r]) => `<button class="btn btn-sm ${lojaCat === id ? 'btn-primary' : ''}" data-lojacat="${id}">${r}</button>`).join('')}
-          </div>
-          <div class="wz-mg-listawrap"><div class="wz-lista wz-loja" id="eq-loja">
-            ${lojaFiltrada().map(itemLojaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
-          </div></div>
-        </div>
-        <div class="wz-detalhe">
-          <div class="card">
-            <h3>${icon('backpack')} Mochila <span class="badge">${mochila.reduce((s, i) => s + (i.qtd || 1), 0)} itens</span></h3>
-            ${mochila.length ? mochila.map((i, idx) => `
-              <div class="wz-loja-item">
-                <div style="flex:1;min-width:0"><b>${esc(i.nome)}</b>${badgeOrigem(i)}</div>
-                ${travado(i) ? `<span>×${i.qtd || 1}</span>` : `<button class="btn btn-sm" data-eq-menos="${idx}" aria-label="Diminuir">−</button><span>×${i.qtd || 1}</span><button class="btn btn-sm" data-eq-mais="${idx}" aria-label="Aumentar">+</button><button class="btn btn-sm btn-ghost" data-eq-remover="${idx}" aria-label="Remover">${icon('trash', { label: 'Remover' })}</button>`}
-              </div>`).join('') : '<p class="ajuda-inline">Vazia — escolha as opções do kit acima, compre na loja ao lado ou adicione um item seu.</p>'}
-            <div class="linha" style="margin-top:var(--sp-2)">
-              <input type="text" id="eq-cust-nome" placeholder="Item próprio (ex.: mapa da vila)" style="flex:1;min-width:140px" aria-label="Item personalizado">
-              <button class="btn btn-sm" id="eq-cust-add">${icon('plus')} Adicionar</button>
-            </div>
-          </div>
+      <div class="card" style="margin-top:var(--sp-2)">
+        <div class="card-titulo"><h3>${icon('backpack')} Mochila <span class="badge">${mochila.reduce((s, i) => s + (i.qtd || 1), 0)} itens</span></h3>
+          ${temRemovidos ? `<button class="btn btn-sm btn-ghost" id="eq-restaurar-kit">${icon('restore')} Restaurar kit</button>` : ''}</div>
+        ${mochila.length ? mochila.map((i, idx) => `
+          <div class="wz-loja-item">
+            <div style="flex:1;min-width:0"><b>${esc(i.nome)}</b>${badgeOrigem(i)}</div>
+            ${geridoRem(i)
+              ? `<span>×${i.qtd || 1}</span><button class="btn btn-sm btn-ghost" data-eq-rem-kit="${esc(i.origem + '|' + i.nome)}" aria-label="Remover ${esc(i.nome)}">${icon('trash', { label: 'Remover' })}</button>`
+              : i.pacote ? `<span>×${i.qtd || 1}</span>`
+              : `<button class="btn btn-sm" data-eq-menos="${idx}" aria-label="Diminuir">−</button><span>×${i.qtd || 1}</span><button class="btn btn-sm" data-eq-mais="${idx}" aria-label="Aumentar">+</button><button class="btn btn-sm btn-ghost" data-eq-remover="${idx}" aria-label="Remover">${icon('trash', { label: 'Remover' })}</button>`}
+          </div>`).join('') : '<p class="ajuda-inline">Vazia — ajuste o kit acima, adicione itens da loja ou anote um item seu.</p>'}
+        <div class="linha" style="margin-top:var(--sp-2)">
+          <input type="text" id="eq-cust-nome" placeholder="Item próprio (ex.: mapa da vila)" style="flex:1;min-width:140px" aria-label="Item personalizado">
+          <button class="btn btn-sm" id="eq-cust-add">${icon('plus')} Adicionar</button>
         </div>
       </div>
-      <div class="card" style="margin-top:var(--sp-3)">
-        <h3>Armadura equipada <span class="badge badge-acento">CA resultante: ${dCalc.ca}</span> ${tip('A armadura define sua CA. Sem armadura: 10 + DES (bárbaro e monge têm cálculos próprios).')}</h3>
-        <div class="linha">
-          <select id="eq-arm" aria-label="Armadura">
-            <option value="">Sem armadura</option>
-            ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${draft.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? ' + DES' + (a.maxDes ? ' máx ' + a.maxDes : '') : ''})</option>`).join('')}
-          </select>
-          <label class="linha" style="gap:var(--sp-2)"><input type="checkbox" id="eq-escudo" ${draft.armadura.escudo ? 'checked' : ''}> Escudo (+2)</label>
+      <details class="card" id="eq-extras" style="margin-top:var(--sp-2)"${soOuro ? ' open' : ''}>
+        <summary style="cursor:pointer;font-weight:600">${icon('plus')} Adicionar item (loja)</summary>
+        <input type="search" id="eq-busca" value="${esc(lojaBusca)}" placeholder="Buscar na loja…" aria-label="Buscar item" style="width:100%;margin:var(--sp-2) 0">
+        <div class="linha" style="gap:var(--sp-1);margin-bottom:var(--sp-2);flex-wrap:wrap">
+          ${cats.map(([id, r]) => `<button class="btn btn-sm ${lojaCat === id ? 'btn-primary' : ''}" data-lojacat="${id}">${r}</button>`).join('')}
         </div>
-        ${armSel ? `
-        <p style="margin:8px 0 0">
-          <span class="badge">${esc(armSel.tipo)}</span>
-          <span class="badge">CA base ${armSel.caBase}${armSel.somaDes ? ' + DES' + (armSel.maxDes ? ' (máx +' + armSel.maxDes + ')' : '') : ' (DES não soma)'}</span>
-          ${armSel.forcaMin ? `<span class="badge ${forFinal < armSel.forcaMin ? 'badge-err' : ''}">exige FOR ${armSel.forcaMin}${forFinal < armSel.forcaMin ? ' — você tem ' + forFinal + '!' : ''}</span>` : ''}
-          ${armSel.furtividadeDesv ? '<span class="badge badge-err">desvantagem em Furtividade</span>' : '<span class="badge badge-ok">não atrapalha Furtividade</span>'}
-          <span class="badge">${armSel.peso} kg</span>
-          <span class="badge">${esc(armSel.preco || '')}</span>
-        </p>
-        <p class="ajuda-inline" style="margin-top:var(--sp-1)">${armSel.tipo === 'leve' ? 'Leve: some toda a sua DES — ideal para ágeis e furtivos.' : armSel.tipo === 'media' ? 'Média: soma DES até +2 — equilíbrio entre proteção e mobilidade.' : 'Pesada: CA fixa e alta, ignora DES — o tanque clássico.'}</p>` : `
-        <p class="ajuda-inline" style="margin-top:var(--sp-2)">Sem armadura: CA 10 + modificador de DES. Leves somam toda a DES; médias até +2; pesadas têm CA fixa (e as maiores exigem Força mínima).</p>`}
-      </div>`;
+        <div class="wz-lista wz-loja" id="eq-loja" style="max-height:320px;overflow-y:auto">
+          ${lojaFiltrada().map(itemLojaHtml).join('') || '<p class="ajuda-inline">Nada bate com a busca.</p>'}
+        </div>
+      </details>`;
   }
   function bindEquipamento(el, App) {
     const cl = classeDraft();
     if (!cl) return;
-    // Kit da classe: escolher opção / arma re-materializa via sincronizarEnxoval (no próximo render)
-    el.querySelectorAll('[data-kit-op]').forEach((b) => {
-      b.onclick = () => {
-        const par = b.dataset.kitOp.split(':');
+    // Kit da classe: trocar a opção (select) / arma re-materializa via sincronizarEnxoval no rerender
+    el.querySelectorAll('[data-kit-sel]').forEach((s) => {
+      s.onchange = () => {
         draft._equipKit = draft._equipKit || { escolhas: {}, armas: {} };
-        draft._equipKit.escolhas[par[0]] = par[1];
+        draft._equipKit.escolhas[s.dataset.kitSel] = s.value;
         rerender(App);
       };
     });
@@ -9947,6 +9921,17 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         rerender(App);
       };
     });
+    // Remover item do kit/antecedente (marca como removido — não volta no próximo sync)
+    el.querySelectorAll('[data-eq-rem-kit]').forEach((b) => {
+      b.onclick = () => {
+        draft._equipKit = draft._equipKit || { escolhas: {}, armas: {}, removidos: {} };
+        draft._equipKit.removidos = draft._equipKit.removidos || {};
+        draft._equipKit.removidos[b.dataset.eqRemKit] = true;
+        rerender(App);
+      };
+    });
+    const restaurar = el.querySelector('#eq-restaurar-kit');
+    if (restaurar) restaurar.onclick = () => { if (draft._equipKit) draft._equipKit.removidos = {}; rerender(App); };
     const so = el.querySelector('#eq-so-ouro');
     if (so) so.onchange = () => { draft._equipSoOuro = so.checked; rerender(App); };
     // Ouro EDITÁVEL (grava direto; o saldo exibido atualiza no próximo rerender/compra)
