@@ -104,7 +104,8 @@
   App.navegar = function (tela, params) {
     params = params || {};
     // Redirects de navegação unificada (casca + sub-aba) — call-sites antigos não mudam.
-    if (tela === 'missoes' || tela === 'diario' || tela === 'timeline') { params = Object.assign({ sub: tela }, params); tela = 'cronica'; }
+    if (tela === 'timeline') { tela = 'cronica'; params = Object.assign({ sub: 'missoes' }, params); } // Linha do Tempo removida → cai em Missões
+    else if (tela === 'missoes' || tela === 'diario') { params = Object.assign({ sub: tela }, params); tela = 'cronica'; }
     else if (tela === 'mundo' || tela === 'mapas') { params = Object.assign({ sub: tela }, params); tela = 'mundoHub'; }
     App.state.tela = tela;
     App.state.params = params;
@@ -121,7 +122,7 @@
   g.DND.telas.cronica = {
     titulo: 'Crônica',
     render(el, App) {
-      const subs = [['missoes', 'Missões', icon('pin')], ['diario', 'Diário', icon('diary')], ['timeline', 'Linha do Tempo', icon('hourglass')]];
+      const subs = [['missoes', 'Missões', icon('pin')], ['diario', 'Diário', icon('diary')]];
       const sub = subs.some((s) => s[0] === App.state.params.sub) ? App.state.params.sub : 'missoes';
       el.innerHTML = `<div class="sub-abas">${subs.map(([id, rot, ic]) => `<button class="btn btn-sm ${id === sub ? 'btn-primary' : ''}" onclick="App.navegar('cronica',{sub:'${id}'})">${ic} ${esc(rot)}</button>`).join('')}</div><div id="cronica-corpo"></div>`;
       const alvo = g.DND.telas[sub];

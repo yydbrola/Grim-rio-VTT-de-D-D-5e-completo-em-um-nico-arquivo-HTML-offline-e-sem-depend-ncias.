@@ -25,7 +25,7 @@
       telas.push(['visao-geral', 'Visão geral da campanha', 'tela', null], ['npcs', 'NPCs', 'tela', null],
         ['mapas', 'Mapas', 'tela', null], ['missoes', 'Missões', 'tela', null],
         ['sessao', 'Modo Sessão / Encontro', 'tela', null], ['diario', 'Diário da campanha', 'tela', null],
-        ['timeline', 'Timeline / Save points', 'tela', null], ['ferramentas', 'Ferramentas do Mestre', 'tela', null]);
+        ['ferramentas', 'Ferramentas do Mestre', 'tela', null]);
     }
     for (const [id, rotulo] of telas) {
       if (g.DND.telas[id]) itens.push({ rotulo, tipo: 'ir para', acao: () => App.navegar(id) });

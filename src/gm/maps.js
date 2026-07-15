@@ -399,65 +399,6 @@
       `<text y="${(cs * 0.16).toFixed(1)}" text-anchor="middle" font-size="${Math.round(cs * 0.42)}" font-weight="bold" fill="#fff" font-family="sans-serif">${rot}</text></g>`;
   }
 
-  // ---------- Mapa político / overland (puro — sem DOM) ----------
-  const ICONE_MARCADOR = { assentamento: '🏰', local: '📍', livre: '⚑' };
-  const ESTILO_ROTA = {
-    estrada: { cor: '#7a5230', larg: 3, dash: '' },
-    mar: { cor: '#3d6b8c', larg: 2.5, dash: '10 6' },
-    trilha: { cor: '#6b5a3a', larg: 2, dash: '3 5' },
-  };
-  // Cor determinística por facção (paleta fixa, indexada por hash do id) — territórios da
-  // mesma facção compartilham cor sem exigir um campo de cor na facção.
-  const PALETA_FAC = ['#9e2a2b', '#2f6b8c', '#3d7d3f', '#8a5a2b', '#6a3d8c', '#b3862b', '#4a4a8c', '#8c3d6a'];
-  function corFaccao(fid) {
-    let h = 0; const s = String(fid || '');
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return PALETA_FAC[h % PALETA_FAC.length];
-  }
-  function renderMapaPolitico(mapa, opts) {
-    opts = opts || {};
-    const P = mapa.politico || { largura: 1000, altura: 700, marcadores: [], territorios: [], rotas: [] };
-    const W = P.largura || 1000, H = P.altura || 700;
-    const larguraPx = opts.largura || W;
-    const alturaPx = Math.round(larguraPx * H / W);
-    const marc = P.marcadores || [], terr = P.territorios || [], rotas = P.rotas || [];
-    const byId = {};
-    for (const m of marc) byId[m.id] = m;
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${larguraPx}" height="${alturaPx}" viewBox="0 0 ${W} ${H}" font-family="Georgia, serif">`;
-    // fundo pergaminho
-    const fundoId = 'pgfundo-' + escXml(String(mapa.id || 'm'));
-    s += `<defs><radialGradient id="${fundoId}" cx="50%" cy="45%" r="75%"><stop offset="0%" stop-color="#efe4c8"/><stop offset="100%" stop-color="#d8c49a"/></radialGradient></defs>`;
-    s += `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#${fundoId})"/>`;
-    // borda decorativa
-    s += `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" fill="none" stroke="#8a6d3b" stroke-width="3" opacity="0.6"/>`;
-    // territórios (polígonos translúcidos)
-    for (const t of terr) {
-      if (!t.pontos || t.pontos.length < 3) continue;
-      const pts = t.pontos.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-      const cor = corSegura(t.cor || '#8c2f2f');
-      s += `<polygon data-terr="${escXml(t.id)}" points="${pts}" fill="${cor}" fill-opacity="0.22" stroke="${cor}" stroke-width="2" stroke-opacity="0.7"/>`;
-    }
-    // rotas
-    for (const r of rotas) {
-      const a = byId[r.de], b = byId[r.para];
-      if (!a || !b) continue;
-      const est = ESTILO_ROTA[r.tipo] || ESTILO_ROTA.estrada;
-      s += `<line data-rota="${escXml(r.id)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${est.cor}" stroke-width="${est.larg}"${est.dash ? ` stroke-dasharray="${est.dash}"` : ''} stroke-linecap="round"/>`;
-    }
-    // marcadores
-    for (const m of marc) {
-      const ic = m.icone || ICONE_MARCADOR[m.refTipo] || '📍';
-      s += `<g data-marc="${escXml(m.id)}" transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})">`;
-      s += `<circle r="14" fill="#f6efdf" stroke="#5a4326" stroke-width="2"/>`;
-      s += `<text y="6" text-anchor="middle" font-size="18">${escXml(ic)}</text>`;
-      if (m.rotulo) s += `<text y="32" text-anchor="middle" font-size="16" fill="#2b2416" stroke="#efe4c8" stroke-width="0.6" paint-order="stroke">${escXml(m.rotulo)}</text>`;
-      s += `</g>`;
-    }
-    if (opts.atribuicao) s += `<text x="${W - 10}" y="${H - 10}" text-anchor="end" font-size="12" fill="#6d6552">SRD 5.1 (CC-BY-4.0) · Grimório</text>`;
-    s += `</svg>`;
-    return s;
-  }
-
   // Estado do editor compartilhado (persiste entre re-renders; usado por alternarFog).
   const EDITOR = { ferramenta: 'pintar', anterior: 'pintar', tile: 'chao', objeto: 'arvore', fogModo: 'revelar', zoom: 100 };
 
@@ -472,7 +413,7 @@
     if (EDITOR._refletir) EDITOR._refletir(); // cirúrgico: sem rebuild nem scroll-to-top
   }
 
-  g.DND.mapas = { gerar, TILES, BIOMAS, OBJETOS, renderSvg, renderMapaPolitico, alternarFog };
+  g.DND.mapas = { gerar, TILES, BIOMAS, OBJETOS, renderSvg, alternarFog };
 
   // ===================== PARTE 2 — tela do editor (só com DOM) =====================
   if (typeof document === 'undefined') return;
@@ -518,7 +459,6 @@
     App.modal(`
       <div class="modal-titulo"><h2>${icon('plus')} Novo mapa</h2></div>
       ${campo('Nome', '<input id="nm-nome" value="Novo mapa" maxlength="60">')}
-      ${campo('Tipo de mapa', `<select id="nm-tipo"><option value="tatico">Tático (grid de tiles — masmorra, combate)</option><option value="politico">Político (mundo aberto — assentamentos, territórios, rotas)</option></select>`, null, 'Tático usa grid procedural por bioma; político é um mapa-múndi para marcar reinos e viagens.')}
       <div id="nm-tatico-campos">
         ${campo('Bioma', `<select id="nm-bioma">${biomas.map((b) => `<option value="${b}">${esc(BIOMAS[b].nome)}</option>`).join('')}</select>`, null, 'Cada bioma usa um algoritmo próprio: BSP, autômato celular, ruído…')}
         <div class="linha">
@@ -531,22 +471,11 @@
         <button class="btn" onclick="App.fecharModal()">Cancelar</button>
         <button class="btn btn-primary" id="nm-ok">Criar mapa</button>
       </div>`, (m) => {
-      const selTipo = m.querySelector('#nm-tipo');
-      const campoTatico = m.querySelector('#nm-tatico-campos');
-      selTipo.onchange = () => { campoTatico.style.display = selTipo.value === 'politico' ? 'none' : ''; };
       m.querySelector('#nm-sorteia').onclick = () => {
         m.querySelector('#nm-seed').value = g.DND.prng.liveRng().int(1, 999999);
       };
       m.querySelector('#nm-ok').onclick = () => {
         const nome = m.querySelector('#nm-nome').value.trim() || 'Novo mapa';
-        if (selTipo.value === 'politico') {
-          const mapa = g.DND.state.novoMapa(nome, null, null, null, null, 'politico');
-          App.commit('Criar mapa político', (c) => { c.mapas.push(mapa); });
-          App.fecharModal();
-          App.toast('Mapa político criado. Use a barra de ferramentas para marcar assentamentos, territórios e rotas.', 'ok');
-          App.navegar('mapas', { abrir: mapa.id });
-          return;
-        }
         const bioma = m.querySelector('#nm-bioma').value;
         const w = Math.max(10, Math.min(60, parseInt(m.querySelector('#nm-w').value, 10) || 30));
         const h = Math.max(10, Math.min(60, parseInt(m.querySelector('#nm-h').value, 10) || 30));
@@ -660,20 +589,24 @@
   // ---------- Lista (mestre) ----------
   function cardMapa(m, mestre) {
     const { esc } = g.DND.ui;
-    const politico = m.tipoMapa === 'politico';
+    // Mapa político foi descontinuado: mapas salvos viram card inerte (só apagar), sem abrir editor.
+    if (m.tipoMapa === 'politico') {
+      return `
+      <div class="card">
+        <div style="max-width:170px;margin:0 auto;padding:24px 8px;text-align:center;border:1px dashed var(--border);color:var(--ink-faint);font-size:.82rem">${icon('world')}<br>Mapa político<br>(recurso descontinuado)</div>
+        <h3 style="margin-top:8px">${esc(m.nome)}</h3>
+        ${mestre ? `<div class="linha" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')} Apagar</button></div>` : ''}
+      </div>`;
+    }
     const wm = m.grid.largura, hm = m.grid.altura;
     const cs = Math.max(2, Math.floor(160 / Math.max(wm, hm)));
-    const prev = politico
-      ? renderMapaPolitico(m, { largura: 170 })
-      : renderSvg(m, { celula: cs, mini: true, papel: mestre ? 'mestre' : 'jogador' });
+    const prev = renderSvg(m, { celula: cs, mini: true, papel: mestre ? 'mestre' : 'jogador' });
     return `
       <div class="card">
         <div style="max-width:170px;margin:0 auto;border:1px solid var(--border);border-radius:4px;overflow:hidden;line-height:0">${prev}</div>
         <h3 style="margin-top:8px">${esc(m.nome)}</h3>
         <div class="linha" style="gap:4px;flex-wrap:wrap;margin:4px 0">
-          ${politico
-            ? `<span class="badge">${icon('world')} Político</span><span class="badge">${(m.politico && m.politico.marcadores || []).length} marcos</span>`
-            : `<span class="badge">${esc((BIOMAS[m.bioma] || {}).nome || m.bioma)}</span><span class="badge">${wm}×${hm}</span>`}
+          <span class="badge">${esc((BIOMAS[m.bioma] || {}).nome || m.bioma)}</span><span class="badge">${wm}×${hm}</span>
           ${m.reveladoParaJogador ? '<span class="badge badge-acento">revelado</span>' : ''}
         </div>
         <div class="linha" style="gap:6px;flex-wrap:wrap">
@@ -1162,7 +1095,7 @@
   function renderJogador(el, App, params) {
     const { esc, estadoVazio } = g.DND.ui;
     const c = App.state.campanha;
-    const visiveis = (c.mapas || []).filter((m) => m.reveladoParaJogador);
+    const visiveis = (c.mapas || []).filter((m) => m.reveladoParaJogador && m.tipoMapa !== 'politico');
     if (params.abrir) {
       const m = visiveis.find((x) => x.id === params.abrir);
       if (!m) {
@@ -1171,7 +1104,6 @@
         el.querySelector('#mp-voltar-j').onclick = () => App.navegar('mapas');
         return;
       }
-      const politico = m.tipoMapa === 'politico';
       el.innerHTML = `
         <div class="linha" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
           <div class="linha"><button class="btn btn-sm" id="mp-voltar-j">← Mapas</button><h2 style="margin:0">${esc(m.nome)}</h2></div>
@@ -1179,15 +1111,12 @@
             <select id="mp-zoom-j">${[50, 75, 100, 150].map((z) => `<option value="${z}" ${EDITOR.zoom === z ? 'selected' : ''}>${z}%</option>`).join('')}</select>
           </label>
         </div>
-        <div class="mapa-canvas-wrap"><div style="display:inline-block;line-height:0">${politico ? renderMapaPolitico(m, { largura: (m.politico && m.politico.largura) || 1000 }) : renderSvg(m, { celula: CS, papel: 'jogador' })}</div></div>
-        <p class="ajuda-inline" style="margin-top:6px">${politico ? 'Mapa do mundo conhecido.' : 'Áreas escuras ainda não foram exploradas.'}</p>`;
+        <div class="mapa-canvas-wrap"><div style="display:inline-block;line-height:0">${renderSvg(m, { celula: CS, papel: 'jogador' })}</div></div>
+        <p class="ajuda-inline" style="margin-top:6px">Áreas escuras ainda não foram exploradas.</p>`;
       const svg = el.querySelector('svg');
-      const wj = politico ? ((m.politico && m.politico.largura) || 1000) : m.grid.largura;
-      const hj = politico ? ((m.politico && m.politico.altura) || 700) : m.grid.altura;
-      const baseCs = politico ? 1 : CS;
       function zoomJ() {
-        svg.setAttribute('width', Math.round(wj * baseCs * EDITOR.zoom / 100));
-        svg.setAttribute('height', Math.round(hj * baseCs * EDITOR.zoom / 100));
+        svg.setAttribute('width', Math.round(m.grid.largura * CS * EDITOR.zoom / 100));
+        svg.setAttribute('height', Math.round(m.grid.altura * CS * EDITOR.zoom / 100));
       }
       zoomJ();
       el.querySelector('#mp-zoom-j').onchange = (e) => { EDITOR.zoom = parseInt(e.target.value, 10) || 100; zoomJ(); };
@@ -1205,304 +1134,6 @@
   }
 
   // ---------- Registro da tela ----------
-  // ---------- Editor de mapa político (overland) ----------
-  const EDITORP = { ferramenta: 'marcador', tipoRota: 'estrada', corTerr: '#8c2f2f', vertices: [], rotaDe: null, zoom: 75 };
-  const FERR_POLITICO = [['marcador', icon('pin') + ' Marcador'], ['territorio', '▰ Território'], ['rota', '〰 Rota'], ['mover', '✋ Mover'], ['apagar', icon('trash') + ' Apagar']];
-
-  function modalMarcador(App, mapaId, x, y) {
-    const { esc, campo } = g.DND.ui;
-    const c = App.state.campanha;
-    const refsAssent = (c.assentamentos || []).map((a) => [a.id, a.nome || '(sem nome)']);
-    const refsLocais = (c.locais || []).map((l) => [l.id, l.nome || '(sem nome)']);
-    App.modal(`
-      <div class="modal-titulo"><h2>${icon('pin')} Novo marcador</h2></div>
-      ${campo('Tipo', `<select id="mc-tipo"><option value="assentamento">Assentamento</option><option value="local">Local</option><option value="livre">Livre</option></select>`)}
-      <div id="mc-ref-wrap"></div>
-      ${campo('Rótulo', '<input id="mc-rotulo" maxlength="30" placeholder="Nome no mapa">')}
-      ${campo('Ícone (emoji, opcional)', '<input id="mc-icone" maxlength="2" placeholder="🏰">')}
-      <div class="linha" style="justify-content:flex-end;margin-top:12px">
-        <button class="btn" onclick="App.fecharModal()">Cancelar</button>
-        <button class="btn btn-primary" id="mc-ok">Adicionar</button>
-      </div>`, (m) => {
-      const selTipo = m.querySelector('#mc-tipo');
-      const wrap = m.querySelector('#mc-ref-wrap');
-      const rot = m.querySelector('#mc-rotulo');
-      function atualiza() {
-        const t = selTipo.value;
-        const ops = t === 'assentamento' ? refsAssent : t === 'local' ? refsLocais : null;
-        if (ops === null) { wrap.innerHTML = ''; return; }
-        if (!ops.length) { wrap.innerHTML = `<p class="ajuda-inline">Nenhum ${t} cadastrado — crie na Visão Geral, ou use "Livre".</p>`; return; }
-        wrap.innerHTML = campo('Referência', `<select id="mc-ref">${ops.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select>`);
-        const sr = wrap.querySelector('#mc-ref');
-        const setRot = () => { const o = ops.find((x) => x[0] === sr.value); if (o && !rot.value.trim()) rot.value = o[1]; };
-        sr.onchange = () => { rot.value = ''; setRot(); };
-        setRot();
-      }
-      selTipo.onchange = atualiza; atualiza();
-      m.querySelector('#mc-ok').onclick = () => {
-        const tipo = selTipo.value;
-        const sr = wrap.querySelector('#mc-ref');
-        const marc = {
-          id: g.DND.state.uid('marc'), x, y,
-          refTipo: tipo, refId: sr ? sr.value : null,
-          rotulo: rot.value.trim() || (sr ? (sr.options[sr.selectedIndex] || {}).text : '') || 'Marco',
-          icone: m.querySelector('#mc-icone').value.trim() || null,
-        };
-        App.commit('Adicionar marcador', (cc) => {
-          const mp = cc.mapas.find((x) => x.id === mapaId);
-          if (mp) { mp.politico = mp.politico || {}; mp.politico.marcadores = mp.politico.marcadores || []; mp.politico.marcadores.push(marc); }
-        });
-        App.fecharModal();
-      };
-    });
-  }
-
-  function renderEditorPolitico(el, App, mapa) {
-    const { esc } = g.DND.ui;
-    const mapaId = mapa.id;
-    const P = mapa.politico = mapa.politico || { largura: 1000, altura: 700, marcadores: [], territorios: [], rotas: [] };
-    P.marcadores = P.marcadores || []; P.territorios = P.territorios || []; P.rotas = P.rotas || [];
-    const W = P.largura || 1000, H = P.altura || 700;
-    const faccoes = App.state.campanha.faccoes || [];
-
-    el.innerHTML = `
-      <div class="mapa-editor">
-      <div class="linha mapa-topo" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-        <div class="linha" style="gap:8px;flex-wrap:wrap">
-          <button class="btn btn-sm" id="mp-voltar">← Mapas</button>
-          <input id="mp-nome" value="${esc(mapa.nome)}" maxlength="60" style="font-weight:bold;min-width:150px" aria-label="Nome do mapa">
-          <span class="badge">${icon('world')} Político</span>
-        </div>
-        <div class="linha" style="gap:10px;flex-wrap:wrap">
-          <label class="linha" style="gap:6px;font-size:.85rem"><input type="checkbox" id="mp-revelado" ${mapa.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>
-          <label class="linha" style="gap:4px;font-size:.85rem">Zoom
-            <select id="mp-zoom">${[50, 75, 100, 150].map((z) => `<option value="${z}" ${EDITORP.zoom === z ? 'selected' : ''}>${z}%</option>`).join('')}</select></label>
-        </div>
-      </div>
-      <div class="mapa-wrap">
-        <div class="mapa-toolbar">
-          <div class="grupo"><h4>Ferramenta</h4><div class="coluna" style="gap:4px">
-            ${FERR_POLITICO.map(([id, rot]) => `<button class="btn btn-sm ${EDITORP.ferramenta === id ? 'btn-primary' : ''}" data-ferp="${id}" aria-pressed="${EDITORP.ferramenta === id}">${rot}</button>`).join('')}
-          </div></div>
-          <div class="grupo" id="mp-ctx"></div>
-          <div class="grupo"><h4>Legenda</h4><div id="mp-legenda"></div></div>
-          <div class="grupo"><h4>Ações</h4><div class="coluna" style="gap:4px">
-            <button class="btn btn-sm" id="mp-exp">${icon('save')} Exportar SVG</button>
-            <button class="btn btn-sm btn-danger" id="mp-del">${icon('trash')} Apagar mapa</button>
-          </div></div>
-        </div>
-        <div class="mapa-canvas-wrap" data-scroll-keep="mapa-canvas">
-          <div id="mp-holder" style="touch-action:none;line-height:0;position:relative">${renderMapaPolitico(mapa, { largura: W })}</div>
-        </div>
-      </div>
-      <p class="ajuda-inline" style="margin:0" id="mp-dica"></p>
-      </div>`;
-
-    const holder = el.querySelector('#mp-holder');
-    const svg = holder.querySelector('svg');
-    function aplicaZoom() {
-      svg.setAttribute('width', Math.round(W * EDITORP.zoom / 100));
-      svg.setAttribute('height', Math.round(H * EDITORP.zoom / 100));
-    }
-    aplicaZoom();
-
-    // painel contextual + dica conforme ferramenta
-    const ctx = el.querySelector('#mp-ctx');
-    const dica = el.querySelector('#mp-dica');
-    if (EDITORP.ferramenta === 'territorio') {
-      ctx.innerHTML = `<h4>Território</h4>
-        <label class="linha" style="gap:6px;font-size:.82rem">Facção
-          <select id="mp-terr-fac">${faccoes.length ? faccoes.map((f) => `<option value="${esc(f.id)}">${esc(f.nome)}</option>`).join('') : '<option value="">(sem facção)</option>'}</select></label>
-        <label class="linha" style="gap:6px;font-size:.82rem;margin-top:4px">Cor <input type="color" id="mp-terr-cor" value="${EDITORP.corTerr}"></label>
-        <div class="linha" style="gap:4px;margin-top:6px">
-          <button class="btn btn-sm btn-primary" id="mp-terr-fechar" ${EDITORP.vertices.length < 3 ? 'disabled' : ''}>✓ Fechar (${EDITORP.vertices.length})</button>
-          <button class="btn btn-sm" id="mp-terr-limpar">✗ Limpar</button></div>`;
-      dica.textContent = 'Clique no mapa para adicionar vértices; com 3+ vértices, clique em "Fechar" para criar o território.';
-    } else if (EDITORP.ferramenta === 'rota') {
-      ctx.innerHTML = `<h4>Rota</h4>
-        <label class="linha" style="gap:6px;font-size:.82rem">Tipo
-          <select id="mp-rota-tipo"><option value="estrada"${EDITORP.tipoRota === 'estrada' ? ' selected' : ''}>Estrada</option><option value="mar"${EDITORP.tipoRota === 'mar' ? ' selected' : ''}>Marítima</option><option value="trilha"${EDITORP.tipoRota === 'trilha' ? ' selected' : ''}>Trilha</option></select></label>
-        ${EDITORP.rotaDe ? '<p class="ajuda-inline">Origem escolhida — clique no marcador de destino.</p>' : ''}`;
-      dica.textContent = 'Clique num marcador de origem e depois no de destino para ligar os dois.';
-    } else if (EDITORP.ferramenta === 'marcador') {
-      ctx.innerHTML = `<h4>Marcador</h4><p class="ajuda-inline">Clique no mapa para posicionar um assentamento, local ou marco livre.</p>`;
-      dica.textContent = 'Clique num ponto vazio do mapa para adicionar um marcador.';
-    } else if (EDITORP.ferramenta === 'mover') {
-      ctx.innerHTML = `<h4>Mover</h4><p class="ajuda-inline">Arraste os marcadores para reposicioná-los.</p>`;
-      dica.textContent = 'Arraste um marcador para movê-lo.';
-    } else {
-      ctx.innerHTML = `<h4>Apagar</h4><p class="ajuda-inline">Clique num marcador, rota ou território para removê-lo.</p>`;
-      dica.textContent = 'Clique num elemento para apagá-lo.';
-    }
-
-    // Legenda: tipos de rota + facções com território (cor)
-    const legEl = el.querySelector('#mp-legenda');
-    if (legEl) {
-      const usadas = {};
-      (P.territorios || []).forEach((t) => { if (t.faccaoId) usadas[t.faccaoId] = t.cor; });
-      const nomeFac = (id) => { const f = faccoes.find((x) => x.id === id); return f ? f.nome : '(facção)'; };
-      const swatch = (cor) => `<span style="display:inline-block;width:12px;height:12px;background:${escXml(cor)};border:1px solid var(--border);vertical-align:-1px"></span>`;
-      const linhaRota = (cor, dash) => `<span style="display:inline-block;width:22px;border-top:3px ${dash ? 'dashed' : 'solid'} ${escXml(cor)};vertical-align:middle"></span>`;
-      const facsHtml = Object.keys(usadas).length
-        ? '<div style="margin-top:6px"><b>Facções</b>' + Object.keys(usadas).map((id) => `<div class="linha" style="gap:6px;margin-top:2px">${swatch(usadas[id])} ${esc(nomeFac(id))}</div>`).join('') + '</div>'
-        : '<p class="ajuda-inline" style="margin:4px 0 0">Territórios com facção aparecem aqui.</p>';
-      legEl.innerHTML = `<div style="font-size:.78rem">
-        <b>Rotas</b>
-        <div class="linha" style="gap:6px;margin-top:2px">${linhaRota(ESTILO_ROTA.estrada.cor, false)} estrada</div>
-        <div class="linha" style="gap:6px">${linhaRota(ESTILO_ROTA.mar.cor, true)} marítima</div>
-        <div class="linha" style="gap:6px">${linhaRota(ESTILO_ROTA.trilha.cor, true)} trilha</div>
-        ${facsHtml}</div>`;
-    }
-
-    // overlay de vértices em construção (território)
-    if (EDITORP.ferramenta === 'territorio' && EDITORP.vertices.length) {
-      const ns = 'http://www.w3.org/2000/svg';
-      const gEl = document.createElementNS(ns, 'g');
-      const pts = EDITORP.vertices.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-      const poly = document.createElementNS(ns, 'polyline');
-      poly.setAttribute('points', pts); poly.setAttribute('fill', 'none');
-      poly.setAttribute('stroke', EDITORP.corTerr); poly.setAttribute('stroke-width', '2'); poly.setAttribute('stroke-dasharray', '6 4');
-      gEl.appendChild(poly);
-      for (const v of EDITORP.vertices) {
-        const cir = document.createElementNS(ns, 'circle');
-        cir.setAttribute('cx', v[0]); cir.setAttribute('cy', v[1]); cir.setAttribute('r', '5');
-        cir.setAttribute('fill', EDITORP.corTerr); gEl.appendChild(cir);
-      }
-      svg.appendChild(gEl);
-    }
-
-    // topo
-    el.querySelector('#mp-voltar').onclick = () => { EDITORP.vertices = []; EDITORP.rotaDe = null; App.navegar('mapas'); };
-    el.querySelector('#mp-nome').onchange = (e) => {
-      const nome = e.target.value.trim() || 'Mapa';
-      App.commit('Renomear mapa', (cc) => { const m = cc.mapas.find((x) => x.id === mapaId); if (m) m.nome = nome; });
-    };
-    el.querySelector('#mp-revelado').onchange = (e) => {
-      App.commit(e.target.checked ? 'Revelar mapa ao jogador' : 'Ocultar mapa do jogador', (cc) => {
-        const m = cc.mapas.find((x) => x.id === mapaId); if (m) m.reveladoParaJogador = e.target.checked;
-      });
-    };
-    el.querySelector('#mp-zoom').onchange = (e) => { EDITORP.zoom = parseInt(e.target.value, 10) || 100; aplicaZoom(); };
-
-    // ferramentas
-    el.querySelectorAll('[data-ferp]').forEach((b) => {
-      b.onclick = () => {
-        if (b.dataset.ferp === EDITORP.ferramenta) return;
-        EDITORP.ferramenta = b.dataset.ferp; EDITORP.vertices = []; EDITORP.rotaDe = null;
-        renderEditorPolitico(el, App, mapa);
-      };
-    });
-
-    // contexto
-    const facSel = el.querySelector('#mp-terr-fac');
-    const corSel = el.querySelector('#mp-terr-cor');
-    if (facSel) facSel.onchange = () => {
-      // Escolher a facção colore o território automaticamente (cor determinística por facção).
-      if (!facSel.value) return;
-      EDITORP.corTerr = corFaccao(facSel.value);
-      if (corSel) corSel.value = EDITORP.corTerr;
-    };
-    if (corSel) corSel.oninput = () => { EDITORP.corTerr = corSel.value; };
-    const rotaTipo = el.querySelector('#mp-rota-tipo'); if (rotaTipo) rotaTipo.onchange = () => { EDITORP.tipoRota = rotaTipo.value; };
-    const limpar = el.querySelector('#mp-terr-limpar'); if (limpar) limpar.onclick = () => { EDITORP.vertices = []; renderEditorPolitico(el, App, mapa); };
-    const fechar = el.querySelector('#mp-terr-fechar');
-    if (fechar) fechar.onclick = () => {
-      if (EDITORP.vertices.length < 3) return;
-      const faccaoId = (el.querySelector('#mp-terr-fac') || {}).value || null;
-      const cor = EDITORP.corTerr;
-      const pontos = EDITORP.vertices.slice();
-      EDITORP.vertices = [];
-      App.commit('Criar território', (cc) => {
-        const m = cc.mapas.find((x) => x.id === mapaId);
-        if (m) { m.politico.territorios = m.politico.territorios || []; m.politico.territorios.push({ id: g.DND.state.uid('terr'), faccaoId, cor, pontos }); }
-      });
-      App.toast('Território criado.', 'ok');
-    };
-
-    // ações
-    el.querySelector('#mp-exp').onclick = () => baixarSvg(slug(mapa.nome) + '.svg', renderMapaPolitico(mapa, { largura: W, atribuicao: true }));
-    el.querySelector('#mp-del').onclick = () => App.confirmar('Apagar mapa', `Apagar "${mapa.nome}"?`, () => {
-      App.commit('Apagar mapa', (cc) => { cc.mapas = cc.mapas.filter((x) => x.id !== mapaId); });
-      App.navegar('mapas');
-    }, 'Sim, apagar');
-
-    // conversão de coordenadas cliente → viewBox
-    function coord(ev) {
-      const r = svg.getBoundingClientRect();
-      return { x: Math.max(0, Math.min(W, (ev.clientX - r.left) / r.width * W)), y: Math.max(0, Math.min(H, (ev.clientY - r.top) / r.height * H)) };
-    }
-    function marcNoEvento(ev) { const g2 = ev.target.closest && ev.target.closest('[data-marc]'); return g2 ? g2.getAttribute('data-marc') : null; }
-
-    // ----- interação por ferramenta -----
-    let arrasto = null; // {id, moveu}
-    holder.addEventListener('pointerdown', (ev) => {
-      if (EDITORP.ferramenta !== 'mover') return;
-      const id = marcNoEvento(ev);
-      if (!id) return;
-      arrasto = { id, moveu: false };
-      holder.setPointerCapture(ev.pointerId);
-    });
-    holder.addEventListener('pointermove', (ev) => {
-      if (!arrasto) return;
-      arrasto.moveu = true;
-      const p = coord(ev);
-      const gEl = svg.querySelector(`[data-marc="${arrasto.id}"]`);
-      if (gEl) gEl.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-    });
-    holder.addEventListener('pointerup', (ev) => {
-      if (!arrasto) return;
-      const done = arrasto; arrasto = null;
-      if (!done.moveu) return;
-      const p = coord(ev);
-      App.commit('Mover marcador', (cc) => {
-        const m = cc.mapas.find((x) => x.id === mapaId);
-        const mk = m && m.politico.marcadores.find((x) => x.id === done.id);
-        if (mk) { mk.x = p.x; mk.y = p.y; }
-      });
-    });
-
-    holder.addEventListener('click', (ev) => {
-      const fer = EDITORP.ferramenta;
-      if (fer === 'mover') return;
-      const marcId = marcNoEvento(ev);
-      if (fer === 'marcador') {
-        if (marcId) return; // não cria em cima de outro
-        const p = coord(ev);
-        modalMarcador(App, mapaId, p.x, p.y);
-      } else if (fer === 'territorio') {
-        const p = coord(ev);
-        EDITORP.vertices.push([p.x, p.y]);
-        renderEditorPolitico(el, App, mapa);
-      } else if (fer === 'rota') {
-        if (!marcId) return;
-        if (!EDITORP.rotaDe) { EDITORP.rotaDe = marcId; renderEditorPolitico(el, App, mapa); return; }
-        if (EDITORP.rotaDe === marcId) { EDITORP.rotaDe = null; renderEditorPolitico(el, App, mapa); return; }
-        const de = EDITORP.rotaDe, para = marcId, tipo = EDITORP.tipoRota;
-        EDITORP.rotaDe = null;
-        App.commit('Criar rota', (cc) => {
-          const m = cc.mapas.find((x) => x.id === mapaId);
-          if (m) { m.politico.rotas = m.politico.rotas || []; m.politico.rotas.push({ id: g.DND.state.uid('rota'), de, para, tipo }); }
-        });
-      } else if (fer === 'apagar') {
-        const terr = ev.target.closest && ev.target.closest('[data-terr]');
-        const rota = ev.target.closest && ev.target.closest('[data-rota]');
-        if (marcId) {
-          App.commit('Apagar marcador', (cc) => {
-            const m = cc.mapas.find((x) => x.id === mapaId);
-            if (m) { m.politico.marcadores = m.politico.marcadores.filter((x) => x.id !== marcId);
-              m.politico.rotas = m.politico.rotas.filter((r) => r.de !== marcId && r.para !== marcId); }
-          });
-        } else if (rota) {
-          const rid = rota.getAttribute('data-rota');
-          App.commit('Apagar rota', (cc) => { const m = cc.mapas.find((x) => x.id === mapaId); if (m) m.politico.rotas = m.politico.rotas.filter((x) => x.id !== rid); });
-        } else if (terr) {
-          const tid = terr.getAttribute('data-terr');
-          App.commit('Apagar território', (cc) => { const m = cc.mapas.find((x) => x.id === mapaId); if (m) m.politico.territorios = m.politico.territorios.filter((x) => x.id !== tid); });
-        }
-      }
-    });
-  }
-
   g.DND.telas.mapas = {
     titulo: 'Mapas',
     render(el, App) {
@@ -1519,8 +1150,12 @@
           el.querySelector('#mp-voltar-err').onclick = () => App.navegar('mapas');
           return;
         }
-        if (m.tipoMapa === 'politico') renderEditorPolitico(el, App, m);
-        else renderEditor(el, App, m);
+        if (m.tipoMapa === 'politico') { // recurso descontinuado — não há mais editor; volta à lista
+          App.state.params = {}; renderLista(el, App);
+          App.toast('Mapa político é um recurso descontinuado. Você pode apenas apagá-lo.', 'aviso');
+          return;
+        }
+        renderEditor(el, App, m);
         return;
       }
       renderLista(el, App);

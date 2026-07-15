@@ -84,7 +84,7 @@ function abrirEValidar(rotulo, telaConteudo) {
   }
 }
 
-const telasMestre = ['visao-geral', 'npcs', 'mundo', 'missoes', 'sessao', 'diario', 'timeline', 'mapas', 'roteiro', 'ferramentas', 'compendio'];
+const telasMestre = ['visao-geral', 'npcs', 'mundo', 'missoes', 'sessao', 'diario', 'mapas', 'roteiro', 'ferramentas', 'compendio'];
 for (const tela of telasMestre) {
   App.state.papel = 'mestre'; App.state.tela = tela; App.state.params = {};
   try { App.render(); } catch (e) { console.log(`FAIL render ${tela}: ${e.message}`); fails++; continue; }

@@ -308,17 +308,18 @@
       const s = g.DND.storage.sanitizar({ nome: 'ok', f: function () {}, u: undefined, apiKey: 'x' });
       return !('f' in s) && !('u' in s) && !('apiKey' in s) && s.nome === 'ok' ? true : 'sanitizar incompleto';
     });
-    add('Navegação unificada: missoes/diario/timeline→cronica e mundo/mapas→mundoHub', () => {
+    add('Navegação unificada: missoes/diario→cronica, timeline→cronica/missoes, mundo/mapas→mundoHub', () => {
       // Teste PURO do mapeamento de redirect (sem chamar App.navegar — evita re-render recursivo
       // quando esta asserção roda de dentro da própria tela de diagnóstico). Espelha App.navegar.
       const red = (tela) => {
-        if (tela === 'missoes' || tela === 'diario' || tela === 'timeline') return { tela: 'cronica', sub: tela };
+        if (tela === 'timeline') return { tela: 'cronica', sub: 'missoes' }; // Linha do Tempo removida
+        if (tela === 'missoes' || tela === 'diario') return { tela: 'cronica', sub: tela };
         if (tela === 'mundo' || tela === 'mapas') return { tela: 'mundoHub', sub: tela };
         return { tela: tela };
       };
-      const a = red('diario'), b = red('mapas'), c = red('npcs');
+      const a = red('diario'), b = red('mapas'), c = red('npcs'), t = red('timeline');
       return a.tela === 'cronica' && a.sub === 'diario' && b.tela === 'mundoHub' && b.sub === 'mapas' && c.tela === 'npcs'
-        ? true : 'mapeamento de redirect incorreto';
+        && t.tela === 'cronica' && t.sub === 'missoes' ? true : 'mapeamento de redirect incorreto';
     });
     add('Integração: registro de entidades resolve, tolera removido e navega por tipo', () => {
       const E = g.DND.entidades;
@@ -659,9 +660,10 @@
     // ---- Sprites tratados (arte): usa <image> quando há, senão cai no medalhão ----
     add('Sprites: <image> quando há spriteId, senão medalhão; spriteRetratoPC resolve', () => {
       if (!g.DND_DATA || !g.DND_DATA.spriteURI) return 'registro de sprites ausente';
-      const comSprite = g.DND.avatar.tokenMonstro('Goblin', 64, { spriteId: 'mon-goblin' });
-      if (comSprite.indexOf('<image') < 0) return 'sprite existente não virou <image> (mon-goblin)';
-      const semSprite = g.DND.avatar.tokenMonstro('Xyz', 64, { spriteId: 'mon-inexistente-zzz' });
+      // Sprites de monstro saíram do bundle (compêndio usa iniciais) — testar com um retrato de PC.
+      const comSprite = g.DND.avatar.iniciais('Herói', 64, { spriteId: 'pc-guerreiro-humano' });
+      if (comSprite.indexOf('<image') < 0) return 'sprite existente não virou <image> (pc-guerreiro-humano)';
+      const semSprite = g.DND.avatar.iniciais('Xyz', 64, { spriteId: 'mon-inexistente-zzz' });
       if (semSprite.indexOf('<circle') < 0) return 'fallback para medalhão falhou';
       const retr = g.DND_DATA.spriteRetratoPC('guerreiro', 'humano');
       return retr === 'pc-guerreiro-humano' ? true : 'spriteRetratoPC não resolveu (retornou ' + retr + ')';
@@ -702,7 +704,7 @@
       const fechado = !document.getElementById('palette-overlay');
       return aberto && fechado ? true : 'não abriu/fechou';
     });
-    add('Toggle de papel filtra a trilha do jogador (sem NPCs/Timeline)', () => {
+    add('Toggle de papel filtra a trilha do jogador (sem NPCs/Sessão)', () => {
       // PURO via App._navGrupos: chamar App.render() aqui reconstruía a shell NO MEIO do render
       // do painel (o el ficava órfão e a tela terminava no Compêndio) — asserção nunca re-renderiza.
       if (!g.App || !g.App._navGrupos) return 'App._navGrupos ausente';
@@ -710,7 +712,7 @@
       if (!rotulos) return 'navegação do jogador vazia';
       const doMestre = g.App._navGrupos('mestre').reduce((acc, gr) => acc.concat(gr.itens.map((i) => i.rotulo)), []).join('|');
       if (doMestre.indexOf('NPCs') < 0) return 'controle: mestre deveria ver NPCs';
-      return rotulos.indexOf('NPCs') < 0 && rotulos.indexOf('Linha do Tempo') < 0 ? true : 'jogador vê navegação de mestre';
+      return rotulos.indexOf('NPCs') < 0 && rotulos.indexOf('Sessão') < 0 ? true : 'jogador vê navegação de mestre';
     });
     add('Atribuição CC-BY-4.0 presente na UI', () => {
       if (!temDom) return 'sem DOM';

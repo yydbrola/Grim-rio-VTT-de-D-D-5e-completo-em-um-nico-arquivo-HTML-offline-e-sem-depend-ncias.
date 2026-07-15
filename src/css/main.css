@@ -381,7 +381,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .roteiro-edges .aresta.sel { stroke-width: 4.5; }
 .roteiro-world { position: absolute; top: 0; left: 0; width: 3200px; height: 2200px; transform-origin: 0 0; z-index: 1; }
 
-.no { position: absolute; width: 190px; background: var(--surface); border: 2px solid var(--border-strong); box-shadow: var(--shadow); }
+.no { position: absolute; width: 190px; background: var(--surface); border: 2px solid var(--border-strong); box-shadow: var(--shadow); user-select: none; -webkit-user-select: none; }
 .no.selecionado { outline: 3px solid var(--accent); outline-offset: 1px; box-shadow: var(--shadow-lg); }
 .no-head { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 2px solid var(--border); cursor: grab; }
 .no-badge { font: 700 .56rem var(--font-mono, monospace); letter-spacing: .08em; text-transform: uppercase; padding: 2px 6px; border: 1.5px solid var(--border-strong); background: var(--accent); color: var(--accent-ink); }
@@ -698,12 +698,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .iniciativa-item { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--sp-2); background: var(--surface); }
 .iniciativa-item.ativo { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: var(--surface-2); }
 
-/* ---------- Timeline ---------- */
-.timeline { position: relative; padding-left: 28px; }
-.timeline::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: var(--border-strong); }
-.timeline-item { position: relative; margin-bottom: var(--sp-3); }
-.timeline-item::before { content: ''; position: absolute; left: -24px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
-.timeline-item.branch::before { background: var(--info); }
 
 /* ---------- Tabelas ---------- */
 table.tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }

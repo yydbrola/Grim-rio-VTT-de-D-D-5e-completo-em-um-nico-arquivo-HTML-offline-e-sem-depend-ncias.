@@ -8,6 +8,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'imagens', '_normalizado');
 if (!fs.existsSync(SRC)) { console.error('Falta imagens/_normalizado — rode normalizar-sprites.mjs antes.'); process.exit(2); }
 
+// Compêndio usa apenas medalhões de iniciais p/ monstros — os sprites mon-* saíram do bundle
+// (economia ~190 KB). `--com-monstros` reinclui, se um dia forem reativados.
+const INCLUIR_MON = process.argv.includes('--com-monstros');
+
 const mapa = {};
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -15,6 +19,7 @@ const mapa = {};
     if (e.isDirectory()) walk(p);
     else if (/\.png$/i.test(e.name) && !/\.preview\.png$/i.test(e.name)) {
       const id = e.name.replace(/\.png$/i, '');
+      if (!INCLUIR_MON && id.indexOf('mon-') === 0) continue; // pula sprites de monstro
       mapa[id] = 'data:image/png;base64,' + fs.readFileSync(p).toString('base64');
     }
   }

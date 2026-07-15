@@ -559,7 +559,7 @@
         const r = rot.nodos.find((n) => n.id === id);
         modo = { tipo: 'no', id, el: noEl, moveu: false, x0: ev.clientX, y0: ev.clientY, nx: r.x, ny: r.y };
         canvas.setPointerCapture(ev.pointerId);
-        return;
+        ev.preventDefault(); return; // sem isto o arrasto inicia seleção de texto dos outros nós
       }
       if (noEl) { // clique no corpo do nó = selecionar (sem re-render)
         selecionar({ tipo: 'no', id: noEl.dataset.no }); return;

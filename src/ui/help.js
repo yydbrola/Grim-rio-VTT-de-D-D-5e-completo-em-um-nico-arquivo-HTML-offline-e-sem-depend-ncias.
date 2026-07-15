@@ -82,8 +82,6 @@
 <p>Cada monstro vale XP pelo seu ND. O <b>Encounter Builder</b> soma o XP do grupo de monstros, aplica o multiplicador por quantidade e compara com os limiares do seu grupo (fácil/médio/difícil/mortal). Comece com encontros "médios"; "mortal" é para clímax — e ainda assim raramente mata se o grupo jogar bem.</p>
 <h3>Mapas e fog of war</h3>
 <p>Em <b>Mapas</b>, gere um mapa por bioma com uma seed (o mesmo número recria o mesmo mapa) e edite por cima com a paleta de tiles. O <b>fog of war</b> esconde células dos jogadores: revele conforme exploram (tecla F alterna o pincel). Tokens de PCs e monstros entram no mapa e na iniciativa juntos.</p>
-<h3>Save points e timeline</h3>
-<p>Ao fim de cada sessão, crie um <b>save point</b> na Timeline — um retrato completo da campanha naquele momento. Se o grupo tomar um rumo drástico (ou você quiser testar um "e se..."), restaure um ponto antigo: nasce um ramo novo na timeline, sem perder nada. Restaurar zera o desfazer — a ferramenta cria um snapshot de segurança antes, sempre.</p>
 <h3>Anotações que valem ouro</h3>
 <p>Use o <b>Diário</b> durante a sessão (o que os jogadores fizeram, nomes que você inventou na hora) e escreva o <b>recap</b> logo depois, enquanto lembra. Notas marcadas "somente mestre" nunca aparecem para os jogadores nem saem em handouts.</p>
 <h3>A regra de ouro</h3>

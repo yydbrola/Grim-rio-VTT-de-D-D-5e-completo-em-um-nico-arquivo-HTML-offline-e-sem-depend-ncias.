@@ -121,19 +121,18 @@ if (expBtn) {
   t('modal de exportar mundo abre com opções', !!opt);
 }
 
-// 6) Mapa político: cria e abre o editor
-App.commit('mapa politico', (c) => {
+// 6) Mapa político removido: card salvo é inerte (só apagar), abrir volta à lista sem editor
+App.commit('mapa politico legado', (c) => {
   const mp = S.novoMapa('Reino de Teste', null, null, null, null, 'politico');
-  mp.politico.marcadores.push({ id: 'mm1', x: 200, y: 150, refTipo: 'livre', refId: null, rotulo: 'Capital', icone: '🏰' });
   c.mapas.push(mp);
 });
 const mpId = App.state.campanha.mapas.find((m) => m.tipoMapa === 'politico').id;
 App.state.papel = 'mestre';
+App.navegar('mapas');
+const cardInerte = Array.from(w.document.querySelectorAll('.card')).some((c) => /recurso descontinuado/i.test(c.textContent));
+t('mapa político salvo vira card inerte (recurso descontinuado)', cardInerte);
 App.navegar('mapas', { abrir: mpId });
-const temToolbar = w.document.querySelector('[data-ferp="territorio"]');
-const temSvgPol = /viewBox/.test((w.document.querySelector('#mp-holder') || {}).innerHTML || '');
-t('editor de mapa político abre com ferramentas', !!temToolbar);
-t('editor político renderiza SVG', temSvgPol);
+t('abrir mapa político não abre editor (sem toolbar política)', !w.document.querySelector('[data-ferp]'));
 
 // 7) Integração: hub de Local com refChips + clique delegado navega de verdade
 App.commit('seed integração', (c) => {

@@ -253,7 +253,7 @@
     var xpTxt = m.xp != null ? m.xp : (g.DND.calc && g.DND.calc.XP_POR_CR && g.DND.calc.XP_POR_CR[m.cr]) || 0;
     return '<div class="statblock">' +
       '<div class="linha" style="gap:14px;align-items:center;flex-wrap:wrap">' +
-      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 192, { spriteId: 'mon-' + m.id }) + '</span>' +
+      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 192) + '</span>' +
       '<div><h3>' + esc(g.DND.ui.nomeBi(m)) + '</h3>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?') + (m.alinhamento ? ', ' + m.alinhamento : '')) + '</div></div></div>' +
       '<hr>' +
@@ -414,8 +414,8 @@
     }).join('');
     App.modal('<div class="modal-titulo"><h2>' + icon('scale') + ' Comparador de monstros</h2></div>' +
       '<div style="overflow-x:auto"><table class="tabela"><thead><tr><th></th>' +
-      '<th>' + g.DND.avatar.tokenMonstro(a.nome, 48, { spriteId: 'mon-' + a.id }) + ' ' + esc(g.DND.ui.nomeBi(a)) + '</th>' +
-      '<th>' + g.DND.avatar.tokenMonstro(b.nome, 48, { spriteId: 'mon-' + b.id }) + ' ' + esc(g.DND.ui.nomeBi(b)) + '</th>' +
+      '<th>' + g.DND.avatar.tokenMonstro(a.nome, 48) + ' ' + esc(g.DND.ui.nomeBi(a)) + '</th>' +
+      '<th>' + g.DND.avatar.tokenMonstro(b.nome, 48) + ' ' + esc(g.DND.ui.nomeBi(b)) + '</th>' +
       '</tr></thead><tbody>' + corpo + '</tbody></table></div>' +
       '<div class="linha" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="cmp-fechar">Fechar</button></div>',
       function (mo) { mo.querySelector('#cmp-fechar').onclick = App.fecharModal; });
@@ -603,7 +603,7 @@
     return '<div class="card opcao-cartao" data-abrir="' + esc(m.id) + '" role="button" tabindex="0" ' +
       'aria-label="' + esc('Abrir ficha de ' + m.nome) + '" style="cursor:pointer' + destaque + '">' +
       '<div class="linha" style="gap:10px;align-items:center">' +
-      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 72, { spriteId: 'mon-' + m.id }) + '</span>' +
+      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 72) + '</span>' +
       '<div style="flex:1;min-width:0"><b>' + esc(g.DND.ui.nomeBi(m)) + '</b>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?')) + '</div></div>' +
       '<button class="btn btn-ghost btn-sm" data-fav="' + esc(m.id) + '" aria-label="' + (fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '" title="Favorito">' + (fav ? icon('star') : '☆') + '</button>' +

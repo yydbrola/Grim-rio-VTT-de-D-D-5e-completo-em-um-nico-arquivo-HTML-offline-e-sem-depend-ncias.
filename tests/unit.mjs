@@ -214,19 +214,11 @@ if (DND.mapas && DND.mapas.gerar) {
 } else {
   t('módulo mapas presente', false, 'DND.mapas.gerar ausente');
 }
-// ===== Mapa político =====
-if (DND.mapas && DND.mapas.renderMapaPolitico) {
+// ===== Mapa político removido: renderMapaPolitico não deve mais existir (schema fica p/ saves antigos) =====
+t('renderMapaPolitico removido do módulo', !(DND.mapas && DND.mapas.renderMapaPolitico));
+{
   const mp = S.novoMapa('Reino', null, null, null, null, 'politico');
-  t('novoMapa politico tem camada politico', mp.tipoMapa === 'politico' && mp.politico && Array.isArray(mp.politico.marcadores));
-  mp.politico.marcadores.push({ id: 'm1', x: 100, y: 100, refTipo: 'assentamento', refId: null, rotulo: 'Pedravau', icone: '🏰' });
-  mp.politico.marcadores.push({ id: 'm2', x: 400, y: 300, refTipo: 'local', refId: null, rotulo: 'Cripta', icone: '📍' });
-  mp.politico.rotas.push({ id: 'r1', de: 'm1', para: 'm2', tipo: 'estrada' });
-  mp.politico.territorios.push({ id: 't1', faccaoId: null, cor: '#8c2f2f', pontos: [[50, 50], [200, 60], [120, 220]] });
-  const svg = DND.mapas.renderMapaPolitico(mp, { largura: 800 });
-  t('político: SVG com dimensões', /width=/.test(svg) && /height=/.test(svg) && /viewBox/.test(svg));
-  t('político: renderiza marcador/rota/território', /Pedravau/.test(svg) && /<line/.test(svg) && /<polygon/.test(svg));
-} else {
-  t('renderMapaPolitico presente', false, 'ausente');
+  t('novoMapa ainda aceita tipo politico (compat de saves)', mp.tipoMapa === 'politico' && mp.politico && Array.isArray(mp.politico.marcadores));
 }
 
 // ===== Iniciais (avatar/token) =====

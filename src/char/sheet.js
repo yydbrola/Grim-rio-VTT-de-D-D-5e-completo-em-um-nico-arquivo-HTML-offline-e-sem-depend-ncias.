@@ -1208,7 +1208,8 @@
       }
       const d = C().derivar(pc);
       const sub = App.state.params.sub || 'combate';
-      const subs = [['combate', icon('sword') + ' Combate'], ['magias', icon('sparkle') + ' Magias'], ['inventario', icon('backpack') + ' Inventário'], ['historia', icon('scroll') + ' História']];
+      // Sub-abas (Combate/Magias/Inventário/História) vivem na rail lateral e na tabbar mobile —
+      // a tira duplicada sob o nome foi removida (toda navegação é pela barra lateral).
       el.innerHTML = `
         <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
           <div class="linha">
@@ -1225,9 +1226,6 @@
             <button class="btn btn-sm" onclick="App.abrirSaveHub()">${icon('save')} Salvar / Carregar</button>
             <button class="btn btn-sm btn-danger" id="pc-apagar">${icon('trash',{label:'Apagar'})}</button>
           </div>
-        </div>
-        <div class="linha nao-imprimir" style="margin-bottom:12px">
-          ${subs.map(([id, r]) => `<button class="btn btn-sm ${sub === id ? 'btn-primary' : ''}" onclick="App.navegar('ficha',{sub:'${id}'})">${r}</button>`).join('')}
         </div>
         <div id="ficha-corpo" class="nao-imprimir"></div>
         ${fichaImpressao(pc, d)}`;

@@ -49,7 +49,6 @@ const JS_FILES = [
   'src/gm/tools.js',
   'src/gm/aventura.js',
   'src/core/snapshots.js',
-  'src/gm/timeline.js',
   'src/ui/help.js',
   'src/ui/diagnostics.js',
   'src/ui/palette.js',
