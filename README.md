@@ -91,6 +91,8 @@ dist/index.html   →  duplo-clique (qualquer navegador moderno)
 
 Nada de servidor, `npm install` ou internet. Os dados ficam no seu navegador (localStorage) e você pode exportar/importar sua campanha a qualquer momento pelo menu **💾 Salvar / Carregar**.
 
+> **Nota de distribuição:** com o conteúdo completo (SRD + sprites + fonte Cinzel embutida), o build passou do teto de 2 MB e o compilador divide automaticamente os blocos de dados em arquivos `.js` irmãos (`sprites.js`, `srd.monsters*.js`, `srd.spells*.js`). Para distribuir, copie a pasta `dist/` inteira — continua 100% offline, sem servidor.
+
 ---
 
 ## Desenvolvimento
@@ -116,7 +118,7 @@ node tests/smoke-features.mjs # fluxos de features (combate, integração, save,
 node tests/smoke-icons.mjs    # ícones resolvem
 ```
 
-Restrições de arquitetura: **um único arquivo** (< 2 MB), **sem `fetch`**, **sem `type="module"`** e **sem `Math.random`** (PRNG determinístico). Bibliotecas externas (`fuse.js`, `lz-string`) ficam embutidas em `vendor/`.
+Restrições de arquitetura: **autocontido e offline** (HTML < 2 MB; acima disso o build divide dados em `.js` irmãos carregados por `<script src>` local), **sem `fetch`**, **sem `type="module"`** e **sem `Math.random`** (PRNG determinístico). Bibliotecas externas (`fuse.js`, `lz-string`) ficam embutidas em `vendor/`; a fonte de títulos **Cinzel** (SIL OFL) vai embutida como data URI (`src/css/fonts.css`, gerado por `tools/extrair-fontes.mjs`).
 
 ---
 

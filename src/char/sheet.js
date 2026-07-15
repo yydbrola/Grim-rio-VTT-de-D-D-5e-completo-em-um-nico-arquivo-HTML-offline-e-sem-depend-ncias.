@@ -100,7 +100,7 @@
     return `
       <div class="grid-2">
         <div class="coluna">
-          <div class="card">
+          <div class="card card-pv">
             <div class="card-titulo"><h3>Pontos de Vida ${tip('A 0 PV você cai inconsciente. PV temporário absorve dano primeiro e não acumula.')}</h3>
               <b style="font-size:1.3rem">${pvAtual}${pc.pv.temp ? ' <span style="color:var(--info)">+' + pc.pv.temp + '</span>' : ''} / ${d.pvMax}</b></div>
             <div class="pv-barra" role="progressbar" aria-valuenow="${pvAtual}" aria-valuemax="${d.pvMax}"><div style="width:${pct}%"></div></div>
@@ -1210,13 +1210,14 @@
       const sub = App.state.params.sub || 'combate';
       const subs = [['combate', icon('sword') + ' Combate'], ['magias', icon('sparkle') + ' Magias'], ['inventario', icon('backpack') + ' Inventário'], ['historia', icon('scroll') + ' História']];
       el.innerHTML = `
-        <div class="linha nao-imprimir" style="justify-content:space-between;margin-bottom:12px">
+        <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap">
           <div class="linha">
-            ${g.DND.avatar.iniciais(pc.identidade.nome, 56, { spriteId: pc.spriteId || g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}
+            <span class="avatar-aro">${g.DND.avatar.iniciais(pc.identidade.nome, 56, { spriteId: pc.spriteId || g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}</span>
             <div>
               <h1 style="margin:0">${esc(pc.identidade.nome || 'Sem nome')}</h1>
               <span style="color:var(--ink-dim);font-size:.88rem">${d.raca ? g.DND.icons.raca(d.raca.id) + ' ' + esc(d.raca.nome) : ''} ${d.classePrimaria ? g.DND.icons.classe(d.classePrimaria.id) + ' ' + esc(d.classePrimaria.nome) : ''} nv ${d.nivelTotal}</span>
             </div>
+            <span class="badge badge-acento" title="Bônus de proficiência">prof. +${d.prof}</span>
             ${c.personagens.length > 1 ? `<select id="troca-pc" aria-label="Trocar personagem">${c.personagens.map((p) => `<option value="${p.id}" ${p.id === pc.id ? 'selected' : ''}>${esc(p.identidade.nome || '(sem nome)')}</option>`).join('')}</select>` : ''}
           </div>
           <div class="linha">

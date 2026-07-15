@@ -391,14 +391,26 @@
           </div>
         </details>`;
 
+      // Medalhões read-only (Salão da Guilda): agregados leves, sem commit.
+      const pcsTodos = c.personagens || [];
+      const nivelMedio = pcsTodos.length
+        ? Math.round(pcsTodos.reduce((s, p) => s + (p.classes || []).reduce((a, e2) => a + (e2.nivel || 1), 0), 0) / pcsTodos.length) : 0;
+      const ouroGrupo = Math.floor(pcsTodos.reduce((s, p) => {
+        const mo = p.moedas || {};
+        return s + (mo.po || 0) + (mo.pl || 0) * 10 + (mo.pp || 0) / 10 + (mo.pe || 0) / 2 + (mo.pc || 0) / 100;
+      }, 0));
+      const medalhao = (v, r) => `<div class="medalhao"><div class="num">${v}</div><div class="rot">${r}</div></div>`;
+
       el.innerHTML = `
-        <div class="card">
-          <div class="grid-2">
-            <label class="campo"><span class="rotulo">Nome da campanha</span>
-              <input type="text" id="vg-nome" value="${esc(c.meta.nome || '')}" placeholder="A Maldição de Vharzum"></label>
-            <label class="campo"><span class="rotulo">Premissa</span>
-              <input type="text" id="vg-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha"></label>
+        <div class="card proclamacao">
+          <div class="linha" style="gap:8px;margin-bottom:6px">
+            <span class="badge badge-selo">Campanha ativa</span>
+            <span class="badge badge-acento">Sessão ${parseInt(c.meta.sessaoAtual, 10) || 0}</span>
           </div>
+          <input type="text" id="vg-nome" class="procl-nome" value="${esc(c.meta.nome || '')}" placeholder="A Maldição de Vharzum" aria-label="Nome da campanha" title="Nome da campanha — clique para editar">
+          <hr class="procl-regua">
+          <label class="campo" style="margin-bottom:8px"><span class="rotulo">Premissa</span>
+            <input type="text" id="vg-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" style="font-style:italic"></label>
           <div class="linha" style="align-items:flex-end;flex-wrap:wrap">
             <label class="campo" style="max-width:120px"><span class="rotulo">Sessão atual ${tip('Número da sessão em andamento — usado nos recaps e save points.')}</span>
               <input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}"></label>
@@ -414,6 +426,12 @@
             <button class="btn btn-sm btn-primary" id="vg-gerar-aventura" title="Gera uma aventura inicial (premissa, locais, NPCs, missões) e insere na campanha">${icon('sparkle')} Gerar aventura</button>
             <button class="btn btn-sm" id="vg-exportar-mundo" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
           </div>
+        </div>
+        <div class="medalhoes" id="vg-medalhoes">
+          ${medalhao(parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão')}
+          ${medalhao(nivelMedio || '—', 'Nível médio')}
+          ${medalhao(parseInt(cal.dia, 10) || 1, 'Dia in-game')}
+          ${medalhao(ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo')}
         </div>
         ${checklistHtml}
         <div class="grid-2">

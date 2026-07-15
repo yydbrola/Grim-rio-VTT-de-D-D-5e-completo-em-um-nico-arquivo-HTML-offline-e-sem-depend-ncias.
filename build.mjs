@@ -9,7 +9,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const exists = (p) => fs.existsSync(path.join(ROOT, p));
 
-const CSS_FILES = ['src/css/main.css'];
+const CSS_FILES = ['src/css/fonts.css', 'src/css/main.css']; // fontes (data URI) antes dos tokens
 
 // Ordem importa: vendor → core → dados → módulos → shell por último (bootstrap).
 const JS_FILES = [

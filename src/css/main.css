@@ -29,9 +29,14 @@
   --shadow-color: rgba(0,0,0,.6);
   --paper-dot: rgba(255,255,255,.022);
 
-  --font-display: Georgia, 'Times New Roman', serif;
+  --font-display: 'Cinzel', Georgia, 'Times New Roman', serif; /* Cinzel embutida (fonts.css, OFL) */
   --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: Consolas, 'Courier New', monospace;
+
+  /* Quadro de missões (trilha): madeira + pôsteres de pergaminho (Salão da Guilda) */
+  --wood: #4c3115; --wood-hi: #5f3f20; --wood-lo: #33200e; --wood-edge: #241505;
+  --poster: #efe4c8; --poster-2: #e0d0a8; --poster-hi: #fff8e6; --poster-hi-2: #f2e6c4;
+  --poster-ink: #3a2c18; --poster-borda: #b79a5f; --madeira-rotulo: #f0dcae;
 
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --radius: 0px; --radius-sm: 0px; --radius-lg: 0px;   /* brutalismo: cantos retos */
@@ -58,6 +63,9 @@
   --focus: #9e2a2b;
   --shadow-color: #1c1814;
   --paper-dot: rgba(28,24,20,.05);
+  /* Madeira um tom mais clara no tema pergaminho; pôsteres seguem os mesmos (são papel físico). */
+  --wood: #5a3b1f; --wood-hi: #734f2a; --wood-lo: #402913; --wood-edge: #33220f;
+  --poster: #f3ead2; --poster-2: #e6d8b6;
 }
 
 /* ---------- Base ---------- */
@@ -295,24 +303,69 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* ---------- Trilha lateral (rail) — nova UI mestra ---------- */
 #app.com-rail { display: grid; grid-template-columns: 212px 1fr; }
 .app-main { display: flex; flex-direction: column; min-height: 100vh; min-width: 0; }
+/* Quadro de missões: tábuas de madeira em camadas de gradiente (sem imagens). */
 .rail {
   position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
   display: flex; flex-direction: column;
-  background: var(--bg-2); border-right: 2px solid var(--border-strong);
+  border-right: 6px solid var(--wood-edge);
+  background-color: var(--wood);
+  background-image:
+    linear-gradient(180deg, rgba(255,232,196,.12), transparent 10%, transparent 90%, rgba(0,0,0,.22)),
+    radial-gradient(9px 26px at 29% 20%, rgba(38,21,8,.6), rgba(38,21,8,.18) 42%, transparent 64%),
+    radial-gradient(8px 22px at 73% 63%, rgba(38,21,8,.55), rgba(38,21,8,.15) 44%, transparent 62%),
+    repeating-linear-gradient(89deg, rgba(28,15,5,.22) 0 1px, transparent 1px 4px, rgba(255,222,176,.045) 4px 5px, transparent 5px 8px),
+    repeating-linear-gradient(91deg, rgba(70,44,20,.16) 0 3px, transparent 3px 11px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.5) 0 2px, rgba(255,228,182,.14) 3px 5px, transparent 5px 40px, rgba(30,17,6,.12) 40px 41px, transparent 41px 80px),
+    linear-gradient(180deg, var(--wood-hi), var(--wood) 55%, var(--wood-lo));
+  background-blend-mode: normal, multiply, multiply, overlay, multiply, multiply, normal;
+  box-shadow: inset 0 0 70px rgba(0,0,0,.42), inset -9px 0 20px -10px #000;
 }
-.rail-brand { padding: var(--sp-3) var(--sp-3) var(--sp-2); border-bottom: 2px solid var(--border); }
-.rail-brand .marca { font-family: var(--font-display); font-size: 1.15rem; color: var(--accent); background: none; border: none; cursor: pointer; letter-spacing: .04em; }
-.rail .papel-toggle { margin: var(--sp-3) var(--sp-3) 0; }
-.rail-nav { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2); overflow-y: auto; }
+/* Placa suspensa da marca */
+.rail-brand { padding: var(--sp-3) var(--sp-3) var(--sp-2); text-align: center; }
+.rail-brand .marca {
+  display: inline-block; padding: 7px 16px;
+  font-family: var(--font-display); font-weight: 800; font-size: 1rem; letter-spacing: .06em;
+  color: #d9b23e; background: linear-gradient(180deg, #3f2913, #2c1c0d);
+  border: 2px solid #1c1206; box-shadow: 0 4px 8px rgba(0,0,0,.5); cursor: pointer;
+}
+/* Sobre a madeira, o toggle vira plaquinha de pergaminho (o texto sumia no fundo escuro) */
+.rail .papel-toggle { margin: var(--sp-3) var(--sp-3) 0; background: linear-gradient(180deg, var(--poster), var(--poster-2)); border-color: var(--poster-borda); box-shadow: 2px 3px 5px rgba(20,12,6,.45); }
+.rail .papel-toggle button { color: var(--poster-ink); }
+.rail .papel-toggle button[aria-pressed="true"] { background: var(--accent-2); color: #fffaf0; }
+.rail-nav { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-3); overflow-y: auto; overflow-x: hidden; }
 .nav-group { display: flex; flex-direction: column; margin-top: var(--sp-2); }
-.nav-group > h4 { margin: 0; padding: 0 var(--sp-2) 4px; font: 700 .64rem var(--font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); }
-.nav-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 var(--sp-2); border: none; border-left: 3px solid transparent; background: transparent; color: var(--ink); font: 600 .9rem var(--font-body); text-align: left; cursor: pointer; }
+/* Rótulo de grupo gravado na madeira */
+.nav-group > h4 { margin: 0; padding: 2px var(--sp-2) 4px; font: 700 .64rem var(--font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--madeira-rotulo); text-shadow: 0 1px 2px #000; text-align: center; }
+/* Pôster de pergaminho pregado no quadro */
+.nav-item {
+  position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px;
+  margin: 7px 0; padding: 7px 10px;
+  background: linear-gradient(180deg, var(--poster), var(--poster-2));
+  border: 1px solid var(--poster-borda);
+  color: var(--poster-ink); font: 600 .88rem var(--font-body); text-align: left; cursor: pointer;
+  box-shadow: 2px 3px 5px rgba(20,12,6,.45);
+  transition: transform .12s, box-shadow .12s;
+}
+.nav-item:nth-child(odd) { transform: rotate(.9deg); }
+.nav-item:nth-child(even) { transform: rotate(-.9deg); }
+.nav-item::before { /* o prego */
+  content: ""; position: absolute; top: -4px; left: 50%; transform: translateX(-50%);
+  width: 9px; height: 9px; border-radius: 50%; border: 1px solid #5a1712;
+  background: radial-gradient(circle at 35% 35%, #c96a60, #7a1f1a);
+}
 .nav-item .nav-rot { flex: 1; }
-.nav-item:hover { background: var(--bg-3); }
-.nav-item[aria-selected="true"] { background: var(--bg); border-left-color: var(--accent); color: var(--accent); font-weight: 700; }
-.nav-item .estrela { color: var(--accent); font-size: .7rem; }
-.rail-foot { margin-top: auto; padding: var(--sp-2) var(--sp-3); border-top: 2px solid var(--border); }
-.rail-foot .print-rodape { font-size: .64rem; color: var(--ink-faint); }
+.nav-item:hover { transform: rotate(0) translateY(-1px); background: linear-gradient(180deg, var(--poster-hi), var(--poster-hi-2)); box-shadow: 3px 5px 8px rgba(20,12,6,.5); }
+/* Pôster ativo: endireita e ganha o selo vermelho */
+.nav-item[aria-selected="true"] {
+  transform: rotate(0); font-weight: 700; color: #1c1814;
+  background: linear-gradient(180deg, var(--poster-hi), var(--poster-hi-2));
+  border: 2px solid var(--accent-2); box-shadow: 3px 4px 0 rgba(20,12,6,.8);
+}
+.nav-item .estrela { color: var(--orn-ouro-escuro); font-size: .7rem; }
+.nav-item[aria-selected="true"] .estrela { color: var(--accent-2); }
+@media (prefers-reduced-motion: reduce) { .nav-item { transition: none; } }
+.rail-foot { margin-top: auto; padding: var(--sp-2) var(--sp-3); border-top: 1px solid rgba(0,0,0,.35); }
+.rail-foot .print-rodape { font-size: .64rem; color: var(--madeira-rotulo); opacity: .75; }
 
 /* ---------- Editor de Roteiro (grafo de nós) ---------- */
 .roteiro-canvas {
@@ -435,6 +488,48 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 .atributo-caixa .modif { font-family: var(--font-display); font-size: 2rem; font-weight: bold; color: var(--accent); line-height: 1.05; text-shadow: 1px 1px 0 var(--shadow-color); }
 .atributo-caixa .valor { font-size: .8rem; color: var(--ink-dim); }
+/* Escudo (Salão da Guilda): ponta em V abaixo da caixa via pseudo-elementos — clip-path no
+   container cortaria o botão de rolar; a dupla de triângulos imita a borda de 2px. */
+.atributo-caixa { position: relative; margin-bottom: 13px; }
+.atributo-caixa::after {
+  content: ""; position: absolute; left: -2px; right: -2px; top: 100%; height: 13px;
+  background: var(--border); clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.atributo-caixa::before {
+  content: ""; position: absolute; left: 1px; right: 1px; top: 100%; height: 9px;
+  background: var(--surface); clip-path: polygon(0 0, 100% 0, 50% 100%); z-index: 1;
+}
+
+/* ---------- Salão da Guilda: cabeçalho de seção, proclamação, medalhões, herói e PV ---------- */
+.cab-secao {
+  font-family: var(--font-display); font-weight: 700; font-size: .8rem;
+  letter-spacing: .13em; text-transform: uppercase; color: var(--orn-ouro-escuro);
+  display: flex; align-items: center; gap: 9px;
+  padding-bottom: 10px; margin: 0 0 14px; border-bottom: 2px solid var(--orn-ouro);
+}
+.cab-secao::before { content: "\25C6"; color: var(--orn-ouro); } /* losango */
+/* Proclamação da campanha (Visão Geral): o nome vira display editável */
+.proclamacao { box-shadow: 5px 5px 0 var(--shadow-color); }
+.proclamacao .procl-nome {
+  font-family: var(--font-display); font-weight: 800; font-size: 1.7rem; color: var(--ink);
+  width: 100%; background: transparent; border: none; border-bottom: 2px dashed transparent; padding: 2px 0;
+}
+.proclamacao .procl-nome:hover { border-bottom-color: var(--border); }
+.proclamacao .procl-nome:focus { outline: none; border-bottom: 2px solid var(--accent); }
+.proclamacao .procl-regua { height: 3px; width: 110px; background: var(--accent); border: none; margin: 10px 0; }
+.badge-selo { background: var(--accent-2); color: #fffaf0; border-color: var(--accent-2); }
+/* Medalhões de status (read-only) */
+.medalhoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: var(--sp-4); }
+.medalhao { text-align: center; padding: 12px 8px; background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow); }
+.medalhao .num { font-family: var(--font-display); font-weight: 800; font-size: 1.55rem; color: var(--orn-ouro-escuro); line-height: 1.1; }
+.medalhao .rot { font-family: var(--font-display); font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); margin-top: 6px; }
+/* Cabeçalho de herói (ficha) */
+.ficha-cab { box-shadow: 5px 5px 0 var(--shadow-color); }
+.ficha-cab .avatar-aro { display: inline-flex; border-radius: 50%; border: 3px solid var(--accent-2); padding: 2px; background: var(--surface); line-height: 0; }
+/* Bloco de PV em destaque de lacre */
+.card-pv { border-color: var(--accent-2) !important; box-shadow: 4px 4px 0 rgba(158,42,43,.55) !important; }
+@media (max-width: 720px) { .medalhoes { grid-template-columns: repeat(2, 1fr); } }
+@media print { .atributo-caixa::before, .atributo-caixa::after { display: none; } .atributo-caixa { margin-bottom: 0; } }
 .statblock { background: var(--surface); border: 1px solid var(--border-strong); border-top: 4px solid var(--accent-2); border-radius: var(--radius); padding: var(--sp-4); }
 .statblock h3 { color: var(--accent-2); margin-bottom: 2px; }
 .statblock .subtipo { font-style: italic; color: var(--ink-dim); font-size: .88rem; margin-bottom: var(--sp-2); }

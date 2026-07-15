@@ -50,7 +50,7 @@
     const dy = ini.length > 1 ? 15 : 18;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${escXml(nomeStr)}">` +
       `<circle cx="50" cy="50" r="47" fill="${base}" stroke="${aro}" stroke-width="2.5"/>` +
-      `<text x="50" y="${50 + dy}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${fs}" font-weight="bold" fill="#efe4c8">${ini}</text>` +
+      `<text x="50" y="${50 + dy}" text-anchor="middle" font-family="Cinzel, Georgia, 'Times New Roman', serif" font-size="${fs}" font-weight="bold" fill="#efe4c8">${ini}</text>` +
       `</svg>`;
   }
 
