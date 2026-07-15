@@ -112,16 +112,23 @@
     }
   }
 
+  // Teste de concentração (pura, testável): mantém se a rolagem total >= CD.
+  function passouConcentracao(total, cd) { return total >= cd; }
+
   g.DND.sessao = {
     proximoTurno: proximoTurno,
     encontroAtivo: encontroAtivo,
     limiaresGrupo: limiaresGrupo,
     classificarDificuldade: classificarDificuldade,
     tickCondicoes: tickCondicoes,
+    passouConcentracao: passouConcentracao,
     CONDICOES: CONDICOES,
   };
 
   if (typeof document === 'undefined') return; // telas só abaixo desta linha
+
+  // Testes de concentração PENDENTES (view-state, fora do save): cbId -> CD a bater.
+  const concPendentes = {};
 
   // ============================ Tela de mestre ==============================
 
@@ -185,7 +192,9 @@
     });
     if (tinhaConc && qtd > 0) {
       const cd = Math.max(10, Math.floor(qtd / 2));
-      App.toast('✦ <b>' + esc(nome) + '</b> concentra: teste de CON CD ' + cd + ' para manter.', '');
+      concPendentes[cbId] = cd; // aparece um botão "manter concentração" no card
+      App.toast('✦ <b>' + esc(nome) + '</b> concentra: role CON CD ' + cd + ' no card.', '');
+      App.renderConteudo(); // o pending foi setado após o commit → re-render para o botão surgir
     }
   }
 
@@ -200,7 +209,7 @@
       for (const cbId of ids) {
         const cb = en.combatentes.find((x) => x.id === cbId);
         if (!cb) continue;
-        if (cb.concentracao) concentrando.push(cb.nome);
+        if (cb.concentracao) concentrando.push(cb);
         let d = qtd;
         if (cb.pvTemp > 0) { const abs = Math.min(cb.pvTemp, d); cb.pvTemp -= abs; d -= abs; }
         cb.pv = Math.max(0, cb.pv - d);
@@ -210,7 +219,9 @@
     });
     if (qtd > 0 && concentrando.length) {
       const cd = Math.max(10, Math.floor(qtd / 2));
-      App.toast('✦ Concentração (CD ' + cd + '): ' + concentrando.map((n) => esc(n)).join(', '), '');
+      concentrando.forEach((cb) => { concPendentes[cb.id] = cd; });
+      App.toast('✦ Concentração (CD ' + cd + '): role no card de ' + concentrando.map((cb) => esc(cb.nome)).join(', '), '');
+      App.renderConteudo();
     }
   }
 
@@ -397,6 +408,7 @@
           pv: pc.pv && pc.pv.atual != null ? Math.min(pvMax, pc.pv.atual) : pvMax,
           pvMax, pvTemp: (pc.pv && pc.pv.temp) || 0,
           ca: d ? d.ca : 10, condicoes: [], concentracao: false, notas: '',
+          conBonus: (d && d.mods) ? d.mods.con : 0, // bônus do teste de concentração (CON)
         });
       }
       for (const id of Object.keys(qtds)) {
@@ -409,6 +421,7 @@
             tipo: 'monstro', refId: id, iniciativa: null,
             pv: m.pv, pvMax: m.pv, pvTemp: 0, ca: m.ca,
             condicoes: [], concentracao: false, notas: '',
+            conBonus: (m.atributos && g.DND.calc.mod) ? g.DND.calc.mod(m.atributos.con) : 0,
           });
         }
       }
@@ -480,6 +493,7 @@
             <button class="btn btn-sm" data-cura="${esc(cb.id)}">+ cura</button>
           </div>
           <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)">${condsHtml}</div>
+          ${concPendentes[cb.id] != null ? `<div class="linha" style="gap:var(--sp-2);align-items:center;background:rgba(158,42,43,.1);padding:4px 6px"><span style="font-size:.85rem">✦ Concentração ameaçada</span><button class="btn btn-sm btn-danger" data-conc-teste="${esc(cb.id)}">${icon('d20')} CON CD ${concPendentes[cb.id]}</button></div>` : ''}
           <details ${cb.notas ? 'open' : ''}>
             <summary style="cursor:pointer;font-size:.85rem">${icon('note')} Notas</summary>
             <textarea data-notas="${esc(cb.id)}" rows="2" style="width:100%" placeholder="Ex.: abençoado até o fim do próximo turno">${esc(cb.notas || '')}</textarea>
@@ -527,7 +541,11 @@
         }).join('');
         const lendariasHtml = (m.acoesLendarias || []).length ? `
           <p style="margin-top:var(--sp-2)"><b>Ações lendárias</b></p>
-          ${m.acoesLendarias.map((a) => `<div class="linha-stat"><b>${esc(a.nome)}</b>${a.custo ? ` <span class="badge">custo ${esc(a.custo)}</span>` : ''} <span style="font-size:.85rem">${esc(a.resumo || '')}</span></div>`).join('')}` : '';
+          ${m.acoesLendarias.map((a, i) => {
+            const dExpr = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
+            const btnD = dExpr ? `<button class="btn btn-sm" data-danolendaria="${i}">💥 ${esc(dExpr[0])}${a.tipoDano ? ' ' + esc(a.tipoDano) : ''}</button>` : '';
+            return `<div class="linha-stat" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap"><b>${esc(a.nome)}</b>${a.custo ? ` <span class="badge">custo ${esc(a.custo)}</span>` : ''}${btnD} <span style="font-size:.85rem;flex-basis:100%">${esc(a.resumo || '')}</span></div>`;
+          }).join('')}` : '';
         painelHtml = `
           <div class="card statblock">
             <div class="card-titulo"><span>${icon('monsters')} Turno de ${esc(atual.nome)}</span><span class="badge">CR ${esc(m.cr)}</span></div>
@@ -641,18 +659,29 @@
     el.querySelectorAll('[data-cond]').forEach((b) => {
       b.onclick = (ev) => {
         const cond = b.dataset.cond, cbId = b.dataset.alvo;
-        if (ev.shiftKey) { // Shift+clique: define duração em rodadas
-          const resp = window.prompt('Duração de "' + cond + '" em rodadas (0 = sem duração):', '3');
-          if (resp === null) return;
-          const nr = Math.max(0, parseInt(resp, 10) || 0);
-          App.commit('Duração de ' + cond, (cc) => {
-            const en = cc.encontros.find((x) => x.id === e.id);
+        if (ev.shiftKey) { // Shift+clique: define duração em rodadas (modal, no padrão do app)
+          const atualDur = (() => {
+            const en = (App.state.campanha.encontros || []).find((x) => x.id === e.id);
             const cb = en && en.combatentes.find((x) => x.id === cbId);
-            if (!cb) return;
-            cb.condDur = cb.condDur || {};
-            cb.condicoes = cb.condicoes || [];
-            if (nr > 0) { cb.condDur[cond] = nr; if (cb.condicoes.indexOf(cond) < 0) cb.condicoes.push(cond); }
-            else delete cb.condDur[cond];
+            return (cb && cb.condDur && cb.condDur[cond]) || 0;
+          })();
+          App.modal(`<div class="modal-titulo"><h2>Duração de ${esc(cond)}</h2></div>
+            <label class="campo"><span class="rotulo">Rodadas (0 = sem duração)</span><input type="number" id="cd-dur" min="0" max="99" value="${atualDur}" style="width:100px"></label>
+            <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="cd-ok">Aplicar</button></div>`, (m) => {
+            const inp = m.querySelector('#cd-dur'); inp.focus(); inp.select();
+            m.querySelector('#cd-ok').onclick = () => {
+              const nr = Math.max(0, parseInt(inp.value, 10) || 0);
+              App.fecharModal();
+              App.commit('Duração de ' + cond, (cc) => {
+                const en = cc.encontros.find((x) => x.id === e.id);
+                const cb = en && en.combatentes.find((x) => x.id === cbId);
+                if (!cb) return;
+                cb.condDur = cb.condDur || {};
+                cb.condicoes = cb.condicoes || [];
+                if (nr > 0) { cb.condDur[cond] = nr; if (cb.condicoes.indexOf(cond) < 0) cb.condicoes.push(cond); }
+                else delete cb.condDur[cond];
+              });
+            };
           });
           return;
         }
@@ -687,6 +716,31 @@
           cb.concentracao = !cb.concentracao;
           logar(en, cb.nome + (cb.concentracao ? ' começou a se concentrar ✦.' : ' perdeu/encerrou a concentração.'));
         });
+      };
+    });
+    el.querySelectorAll('[data-conc-teste]').forEach((b) => {
+      b.onclick = () => {
+        const cbId = b.dataset.concTeste;
+        const cd = concPendentes[cbId];
+        const en0 = (App.state.campanha.encontros || []).find((x) => x.id === e.id);
+        const cb0 = en0 && en0.combatentes.find((x) => x.id === cbId);
+        if (!cb0 || cd == null) { delete concPendentes[cbId]; App.renderConteudo(); return; }
+        const bonus = cb0.conBonus || 0;
+        const r = g.DND.dice.roll('1d20' + (bonus >= 0 ? '+' + bonus : String(bonus)));
+        const total = r.total;
+        const manteve = g.DND.sessao.passouConcentracao(total, cd);
+        delete concPendentes[cbId];
+        if (manteve) {
+          App.toast('✦ ' + esc(cb0.nome) + ' MANTEVE a concentração (' + total + ' vs CD ' + cd + ').', 'ok');
+          App.commit('Concentração mantida', (cc) => { const en = cc.encontros.find((x) => x.id === e.id); if (en) logar(en, cb0.nome + ' manteve a concentração (' + total + ' vs CD ' + cd + ').'); });
+        } else {
+          App.toast('✦ ' + esc(cb0.nome) + ' PERDEU a concentração (' + total + ' vs CD ' + cd + ').', 'erro');
+          App.commit('Concentração quebrada', (cc) => {
+            const en = cc.encontros.find((x) => x.id === e.id);
+            const cb = en && en.combatentes.find((x) => x.id === cbId);
+            if (cb) { cb.concentracao = false; logar(en, cb.nome + ' perdeu a concentração (' + total + ' vs CD ' + cd + ').'); }
+          });
+        }
       };
     });
     el.querySelectorAll('[data-remover]').forEach((b) => {
@@ -733,6 +787,14 @@
           const a = m.acoes[parseInt(b.dataset.danoacao, 10)];
           const mm = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
           if (mm) App.rolarDado(mm[0], { rotulo: 'Dano — ' + atual.nome + ' (' + a.nome + ')' });
+          else App.toast('Sem expressão de dano nesta ação.', '');
+        };
+      });
+      el.querySelectorAll('[data-danolendaria]').forEach((b) => {
+        b.onclick = () => {
+          const a = (m.acoesLendarias || [])[parseInt(b.dataset.danolendaria, 10)];
+          const mm = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
+          if (mm) App.rolarDado(mm[0], { rotulo: 'Dano lendário — ' + atual.nome + ' (' + a.nome + ')' });
           else App.toast('Sem expressão de dano nesta ação.', '');
         };
       });

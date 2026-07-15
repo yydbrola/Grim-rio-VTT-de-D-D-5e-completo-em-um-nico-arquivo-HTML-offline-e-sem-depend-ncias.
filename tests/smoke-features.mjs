@@ -198,6 +198,30 @@ if (sels.length === 2) {
   t('dano em área atinge ambos num commit (7→2)', en.combatentes.every((cb) => cb.pv === 2), en.combatentes.map((c) => c.pv).join(','));
 }
 
+// 9b) Concentração: dano num combatente concentrando faz surgir o botão de teste; clicar resolve
+App.commit('encontro concentração', (c) => {
+  (c.encontros || []).forEach((en0) => { en0.ativo = false; }); // só o novo fica ativo
+  const en = S.novoEncontro(); en.ativo = true;
+  en.combatentes = [{ id: 'cc1', nome: 'Mago Teste', tipo: 'pc', refId: null, iniciativa: 10, pv: 20, pvMax: 20, pvTemp: 0, ca: 12, condicoes: [], concentracao: true, notas: '', conBonus: 2 }];
+  c.encontros.push(en);
+});
+App.navegar('sessao');
+{
+  const enc = App.state.campanha.encontros.find((e) => e.ativo && e.combatentes.some((cb) => cb.id === 'cc1'));
+  const qtd = w.document.querySelector('[data-qtd="cc1"]'); if (qtd) qtd.value = '10';
+  const btnDano = w.document.querySelector('[data-dano="cc1"]');
+  t('combatente concentrando tem botão de dano', !!btnDano);
+  if (btnDano) {
+    btnDano.click();
+    const btnConc = w.document.querySelector('[data-conc-teste="cc1"]');
+    t('dano em quem concentra faz surgir o teste de concentração', !!btnConc);
+    if (btnConc) {
+      btnConc.click();
+      t('resolver o teste some com o botão (concentração resolvida)', !w.document.querySelector('[data-conc-teste="cc1"]'));
+    }
+  }
+}
+
 // 10) Integração Fase C: missao.npcIds (toggle no editor) + grafo com aresta de missão + nó clicável
 App.state.papel = 'mestre';
 App.commit('seed missão+npcs', (c) => {

@@ -383,6 +383,12 @@
       SE.tickCondicoes(cb2);
       return cb2.condDur.cego === 1 && cb2.condicoes.indexOf('cego') >= 0 ? true : 'decremento incorreto';
     });
+    add('Sessão: teste de concentração mantém se rolagem ≥ CD', () => {
+      const SE = g.DND.sessao;
+      if (!SE || !SE.passouConcentracao) return 'passouConcentracao ausente';
+      return SE.passouConcentracao(12, 10) === true && SE.passouConcentracao(9, 10) === false && SE.passouConcentracao(10, 10) === true
+        ? true : 'regra do teste de concentração incorreta';
+    });
     add('Tour: tourVisto é config local, nunca entra no save da campanha', () => {
       g.DND.storage.salvarConfig(Object.assign(g.DND.storage.lerConfig(), { tourVisto: true })); // não deve lançar
       const env = g.DND.storage.montarSave(S.novaCampanha('T')); // envelope de save da campanha
