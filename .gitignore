@@ -15,3 +15,6 @@ imagens/**/*.png
 Thumbs.db
 
 # NOTA: dist/index.html É versionado de propósito — é o entregável (app offline em 1 arquivo).
+
+# Copias manuais de build (locais)
+dist/* - Copia*.html
