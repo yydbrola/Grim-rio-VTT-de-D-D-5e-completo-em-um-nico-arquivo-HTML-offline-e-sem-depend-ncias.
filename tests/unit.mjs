@@ -82,6 +82,17 @@ const t = (nome, cond, det) => {
   });
   const tituloInfr = alvos.filter(tituloComHtml);
   t('Título de drawer/confirmar sem icon()/HTML (é escapado)', tituloInfr.length === 0, tituloInfr.join(','));
+
+  // G8 (estático): comentário CSS não pode conter prosa acentuada — sinal de que a sequência
+  // fecha-comentário (asterisco+barra) vazou no meio de um comentário e "engoliu" a regra
+  // seguinte (foi o que zerou o padding de .card). Após remover os comentários, o CSS restante
+  // não deve ter acentos/travessão (conteúdo legítimo usa escapes \25C6, não unicode cru).
+  const cssFiles = fs.readdirSync(path.join(ROOT, 'src/css')).filter((f) => f.endsWith('.css')).map((f) => 'src/css/' + f);
+  const cssVazado = cssFiles.filter((f) => {
+    const semComent = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    return /[—áéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ]/.test(semComent);
+  });
+  t('Comentário CSS não vaza (sem asterisco+barra no meio engolindo regra)', cssVazado.length === 0, cssVazado.join(','));
 }
 // ===== Cálculos de ficha (§21) =====
 {
