@@ -421,27 +421,44 @@
   function renderFirstRun(root, anim) {
     const temAutosave = !!g.DND.storage.carregarAutosave();
     const temCampanha = !!App.state.campanha;
+    const retomar = temCampanha
+      ? `<div class="retomar-band"><span class="rb-txt">${icon('scroll')} Campanha em andamento — <b>${esc(App.state.campanha.meta.nome)}</b>${App.state.campanha.meta.sessaoAtual ? ' · Sessão ' + (parseInt(App.state.campanha.meta.sessaoAtual, 10) || 0) : ''}</span>
+          <button class="btn btn-primary" onclick="App.continuarCampanha()">${icon('restore')} Continuar</button>
+          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button></div>`
+      : (temAutosave
+        ? `<div class="retomar-band"><span class="rb-txt">${icon('scroll')} Há uma sessão salva automaticamente.</span>
+          <button class="btn btn-primary" onclick="App.retomarAutosave()">${icon('restore')} Retomar última sessão</button>
+          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button></div>`
+        : `<div class="retomar-band"><span class="rb-txt">Comece criando um herói, mestrando uma campanha ou explorando o bestiário.</span>
+          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button></div>`);
+    const porta = (papel, eyebrow, ico, titulo, desc, cta) =>
+      `<button class="porta" onclick="App.iniciarComo('${papel}')">
+        <div class="porta-topo"><span class="porta-medalhao" aria-hidden="true">${ico}</span><span class="porta-eyebrow">${eyebrow}</span></div>
+        <h3>${titulo}</h3><p>${desc}</p><span class="porta-entrar">${cta} →</span>
+      </button>`;
     root.innerHTML = `
       <main class="conteudo firstrun${anim ? ' tela-fade' : ''}">
-        <h1 style="font-size:2.2rem">⟡ Grimório</h1>
-        <p style="color:var(--ink-dim)">Sua mesa virtual de D&D 5e — crie heróis, mestre campanhas, explore monstros. Tudo offline, tudo seu.</p>
+        <div class="grim-mark">
+          <span class="rune" aria-hidden="true">⛡</span>
+          <h1>Grimório</h1>
+          <hr class="regua-dupla">
+          <p>Sua mesa virtual de D&D 5e — crie heróis, mestre campanhas, explore monstros. Tudo offline, tudo seu.</p>
+        </div>
+        ${retomar}
         <div class="portas">
-          <button class="porta" onclick="App.iniciarComo('jogador')"><span class="icone" aria-hidden="true">${icon('wizard')}</span><h3>Criar Personagem</h3><p>Do zero à ficha jogável, passo a passo — mesmo que você nunca tenha jogado.</p></button>
-          <button class="porta" onclick="App.iniciarComo('mestre')"><span class="icone" aria-hidden="true">${icon('dragon')}</span><h3>Mestrar uma Campanha</h3><p>NPCs, mapas, missões, combate e save points — com um checklist que te guia.</p></button>
-          <button class="porta" onclick="App.iniciarComo('compendio')"><span class="icone" aria-hidden="true">${icon('book')}</span><h3>Explorar o Compêndio</h3><p>Monstros ilustrados com lore, táticas e busca — seu bestiário de bolso.</p></button>
+          ${porta('jogador', 'Jogador', icon('wizard'), 'Criar Personagem', 'Do zero à ficha jogável, passo a passo — mesmo que você nunca tenha jogado.', 'Começar assistente')}
+          ${porta('mestre', 'Mestre', icon('dragon'), 'Mestrar uma Campanha', 'NPCs, mapas, missões, combate e save points — com um checklist que te guia.', 'Abrir mesa do mestre')}
+          ${porta('compendio', 'Referência', icon('book'), 'Explorar o Compêndio', 'Monstros ilustrados com lore, táticas e busca — seu bestiário de bolso.', 'Abrir bestiário')}
         </div>
-        <div class="linha" style="justify-content:center">
-          ${temCampanha ? `<button class="btn btn-primary" onclick="App.continuarCampanha()">${icon('restore')} Continuar "${esc(App.state.campanha.meta.nome)}"</button>` : ''}
-          ${!temCampanha && temAutosave ? `<button class="btn btn-primary" onclick="App.retomarAutosave()">${icon('restore')} Retomar última sessão</button>` : ''}
-          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button>
-          <button class="btn btn-ghost" onclick="App.garantirCampanha();App.navegar('diagnostico')">${icon('stethoscope')} Diagnóstico</button>
+        <div class="card" style="max-width:560px;margin:var(--sp-5) auto 0;text-align:left">
+          <div class="rotulo-bloco">${icon('seedling')} Primeira vez? Comece aqui</div>
+          <p style="color:var(--ink-dim);font-size:.9rem">Nunca jogou D&D? O manual explica o básico em linguagem simples — o que é uma ficha, como rolar dados e como funciona uma sessão.</p>
+          <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
+            <button class="btn" onclick="App.garantirCampanha(); App.navegar('ajuda')">Abrir o manual</button>
+            <button class="btn btn-ghost" onclick="App.garantirCampanha();App.navegar('diagnostico')">${icon('stethoscope')} Diagnóstico</button>
+          </div>
         </div>
-        <div class="card" style="max-width:560px;margin:32px auto;text-align:left">
-          <h3>${icon('seedling')} Primeira vez? Comece aqui</h3>
-          <p>Nunca jogou D&D? O manual explica o básico em linguagem simples — o que é uma ficha, como rolar dados e como funciona uma sessão.</p>
-          <button class="btn" onclick="App.garantirCampanha(); App.navegar('ajuda')">Abrir o manual</button>
-        </div>
-        <p class="print-rodape" style="font-size:.72rem;color:var(--ink-faint)">Conteúdo de regras: SRD 5.1 da Wizards of the Coast, licenciado sob CC-BY-4.0. Este projeto não é afiliado à Wizards of the Coast.</p>
+        <p class="print-rodape" style="text-align:center;font-size:.72rem;color:var(--ink-faint);margin-top:var(--sp-5)">Conteúdo de regras: SRD 5.1 da Wizards of the Coast, licenciado sob CC-BY-4.0. Este projeto não é afiliado à Wizards of the Coast.</p>
       </main>`;
   }
 

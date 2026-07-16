@@ -113,8 +113,8 @@
               </p>
             </div>
           </div>
-          <h3 style="font-size:1rem">Traços raciais</h3>
-          ${(r.tracos || []).map((t) => `<p style="margin:6px 0"><b>${esc(t.nome)}.</b> ${esc(t.resumo)}</p>`).join('') || '<p class="ajuda-inline">—</p>'}
+          <div class="rotulo-bloco">Traços raciais</div>
+          ${(r.tracos || []).map((t) => `<div class="wz-traco"><b>${esc(t.nome)}.</b><p>${esc(t.resumo)}</p></div>`).join('') || '<p class="ajuda-inline">—</p>'}
           ${draft.racas[0] === r.id && draft.asiRacialEscolha ? `<p class="ajuda-inline">Bônus à escolha aplicado em DES e CON (+1/+1) — ajuste depois no modo Livre, se quiser.</p>` : ''}
         </div>`,
       })}`;
@@ -165,10 +165,10 @@
                 </p>
               </div>
             </div>
-            <p style="margin:6px 0"><b>Perícias.</b> Escolhe ${c.pericias ? c.pericias.escolhe : 0} entre: ${esc(nomesPer(c.pericias && c.pericias.de).join(', '))}.</p>
-            <p style="margin:6px 0"><b>Proficiências.</b> ${esc([(c.armaduras || []).join(', '), (c.armas || []).join(', ')].filter(Boolean).join(' · ') || '—')}</p>
-            ${feats.length ? `<h3 style="font-size:1rem;margin-top:var(--sp-3)">O que você ganha cedo (nv 1–3)</h3>
-              ${feats.map((f) => `<p style="margin:6px 0"><span class="badge">nv ${f.nivel}</span> <b>${esc(f.nome)}.</b> ${esc(f.resumo)}</p>`).join('')}` : ''}
+            <div class="wz-traco"><b>Perícias.</b><p>Escolhe ${c.pericias ? c.pericias.escolhe : 0} entre: ${esc(nomesPer(c.pericias && c.pericias.de).join(', '))}.</p></div>
+            <div class="wz-traco"><b>Proficiências.</b><p>${esc([(c.armaduras || []).join(', '), (c.armas || []).join(', ')].filter(Boolean).join(' · ') || '—')}</p></div>
+            ${feats.length ? `<div class="rotulo-bloco" style="margin-top:var(--sp-3)">O que você ganha cedo (nv 1–3)</div>
+              ${feats.map((f) => `<div class="wz-traco"><b>${esc(f.nome)}</b> <span class="f-nv">(nv ${f.nivel})</span><p>${esc(f.resumo)}</p></div>`).join('')}` : ''}
             ${eSel ? `
             <hr>
             <div class="linha">
@@ -385,13 +385,13 @@
         renderItem: (a) => `${esc(a.nome)}<span class="wz-item-sub">${esc(nomesPer(a.pericias).join(', '))}</span>`,
         vazio: U().estadoVazio('📜', 'Escolha um antecedente', 'Selecione na lista ao lado para ler a história completa, perícias e a característica especial.'),
         renderDetalhe: (a) => `<div class="card">
-          <h2 style="margin:0 0 4px">${esc(U().nomeBi(a))} ${a.origem === 'original' ? '<span class="badge">conteúdo original</span>' : '<span class="badge">SRD</span>'}</h2>
-          <p style="color:var(--ink-dim)">${esc(a.descricao || '')}</p>
-          <p style="margin:6px 0"><b>Perícias.</b> ${esc(nomesPer(a.pericias).join(', ') || '—')}</p>
-          ${a.ferramentas && a.ferramentas.length ? `<p style="margin:6px 0"><b>Ferramentas.</b> ${esc(a.ferramentas.join(', '))}</p>` : ''}
-          ${a.idiomasEscolha ? `<p style="margin:6px 0"><b>Idiomas.</b> ${a.idiomasEscolha} à escolha</p>` : ''}
-          ${a.caracteristica ? `<p style="margin:6px 0"><b>${esc(a.caracteristica.nome)}.</b> ${esc(a.caracteristica.resumo)}</p>` : ''}
-          ${a.equipamento && a.equipamento.length ? `<p style="margin:6px 0"><b>Equipamento.</b> ${esc(a.equipamento.join(', '))}</p>` : ''}
+          <div class="card-titulo"><h3>${esc(U().nomeBi(a))}</h3><span class="conta">${a.origem === 'original' ? 'conteúdo original' : 'SRD'}</span></div>
+          <p style="color:var(--ink-dim);margin:0 0 var(--sp-2)">${esc(a.descricao || '')}</p>
+          <div class="wz-traco"><b>Perícias.</b><p>${esc(nomesPer(a.pericias).join(', ') || '—')}</p></div>
+          ${a.ferramentas && a.ferramentas.length ? `<div class="wz-traco"><b>Ferramentas.</b><p>${esc(a.ferramentas.join(', '))}</p></div>` : ''}
+          ${a.idiomasEscolha ? `<div class="wz-traco"><b>Idiomas.</b><p>${a.idiomasEscolha} à escolha</p></div>` : ''}
+          ${a.caracteristica ? `<div class="wz-traco"><b>${esc(a.caracteristica.nome)}.</b><p>${esc(a.caracteristica.resumo)}</p></div>` : ''}
+          ${a.equipamento && a.equipamento.length ? `<div class="wz-traco"><b>Equipamento.</b><p>${esc(a.equipamento.join(', '))}</p></div>` : ''}
         </div>`,
       })}
       ${cl ? `
@@ -1279,29 +1279,36 @@
       const passoAtual = PASSOS[passo];
       const { esc } = U();
       const clTopo = classeDraft();
+      // Rótulo do próximo passo (pula Magias p/ não-conjuradores) para o botão Próximo.
+      let proxIdx = passo + 1;
+      if (PASSOS[proxIdx] && PASSOS[proxIdx].id === 'magias' && !ehConjurador()) proxIdx++;
+      const proxRotulo = PASSOS[proxIdx] ? PASSOS[proxIdx].rotulo : '';
       el.innerHTML = `
-        <div class="linha" style="justify-content:space-between;margin-bottom:var(--sp-2)">
-          <h1>${icon('wizard')} Criar personagem</h1>
-          <div class="papel-toggle" role="group" aria-label="Modo de criação">
-            <button aria-pressed="${modo === 'guiado'}" id="modo-guiado">Guiado</button>
-            <button aria-pressed="${modo === 'livre'}" id="modo-livre">Livre</button>
+        <div class="hero">
+          <div class="hero-tit"><div class="hero-eyebrow">Novo herói</div><h1>Criar Personagem</h1><p class="hero-sub">Passo a passo, com explicações — mesmo que você nunca tenha jogado.</p></div>
+          <div class="hero-acoes">
+            <div class="papel-toggle" role="group" aria-label="Modo de criação">
+              <button aria-pressed="${modo === 'guiado'}" id="modo-guiado">Guiado</button>
+              <button aria-pressed="${modo === 'livre'}" id="modo-livre">Livre</button>
+            </div>
           </div>
         </div>
         ${modo === 'guiado' ? `
           <div class="wz-topo">
-            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(draft.identidade.nome, 48, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(clTopo && clTopo.id, draft.racas[0] || null) })}</span>
+            <span class="wz-portrait" aria-hidden="true" style="overflow:hidden;padding:0">${g.DND.avatar.iniciais(draft.identidade.nome, 44, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(clTopo && clTopo.id, draft.racas[0] || null) })}</span>
             <input type="text" id="wz-nome" value="${esc(draft.identidade.nome)}" placeholder="Nome do personagem" aria-label="Nome do personagem">
             <button class="btn btn-sm" id="wz-gerar-nome" title="Gerar nome pela raça">${icon('d20', { label: 'Gerar nome pela raça' })}</button>
             <select id="wz-alin" aria-label="Alinhamento"><option value="">Alinhamento…</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>
             <button class="btn btn-sm" id="wz-aleatorio" title="Gerar um personagem completo e coerente">${icon('sparkle')} Aleatório completo</button>
           </div>
           <div class="wizard-passos" role="navigation" aria-label="Passos">
-            ${PASSOS.map((p, i) => `<button class="passo ${i < passo ? 'feito' : ''}" ${i === passo ? 'aria-current="step"' : ''} data-passo="${i}">${i < passo ? '✓ ' : ''}${p.rotulo}</button>`).join('')}
+            ${PASSOS.map((p, i) => `<button class="passo ${i < passo ? 'feito' : ''}" ${i === passo ? 'aria-current="step"' : ''} data-passo="${i}">${i < passo ? '✓ ' : (i + 1) + ' · '}${p.rotulo}</button>`).join('')}
           </div>
           <div id="wizard-corpo"></div>
-          <div class="linha" style="justify-content:space-between;margin-top:var(--sp-4)" id="wizard-nav">
+          <div class="wz-nav" id="wizard-nav">
+            <span class="espaco"></span>
             <button class="btn" id="wz-voltar" ${passo === 0 ? 'disabled' : ''}>← Voltar</button>
-            ${passo < PASSOS.length - 1 ? '<button class="btn btn-primary" id="wz-avancar">Avançar →</button>' : ''}
+            ${passo < PASSOS.length - 1 ? `<button class="btn btn-primary" id="wz-avancar">Próximo: ${esc(proxRotulo)} →</button>` : ''}
           </div>` : '<div id="livre-corpo"></div>'}`;
 
       el.querySelector('#modo-guiado').onclick = () => { modo = 'guiado'; rerender(App); };

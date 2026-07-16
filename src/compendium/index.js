@@ -253,7 +253,7 @@
     var xpTxt = m.xp != null ? m.xp : (g.DND.calc && g.DND.calc.XP_POR_CR && g.DND.calc.XP_POR_CR[m.cr]) || 0;
     return '<div class="statblock">' +
       '<div class="linha" style="gap:var(--sp-4);align-items:center;flex-wrap:wrap">' +
-      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 192) + '</span>' +
+      '<span class="mon-token" aria-hidden="true" style="width:72px;height:72px;font-size:1.6rem">' + esc(iniciaisMon(m.nome)) + '</span>' +
       '<div><h3>' + esc(g.DND.ui.nomeBi(m)) + '</h3>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?') + (m.alinhamento ? ', ' + m.alinhamento : '')) + '</div></div></div>' +
       '<hr>' +
@@ -594,6 +594,14 @@
   }
 
   // ---------------------------------------------------------------- lista de monstros
+  // Iniciais para o medalhão .mon-token (1 palavra → 2 letras; 2+ → iniciais, pulando conectivos).
+  var MON_STOP = { de: 1, da: 1, do: 1, e: 1, dos: 1, das: 1, o: 1, a: 1 };
+  function iniciaisMon(nome) {
+    var partes = String(nome == null ? '' : nome).split(/[\s\-_]+/).filter(function (p) { return p && !MON_STOP[p.toLowerCase()]; });
+    var ini = partes.length >= 2 ? (partes[0].charAt(0) + partes[1].charAt(0)) : (partes[0] || '?').slice(0, 2);
+    return ini.toUpperCase();
+  }
+
   function cardMonstro(App, m) {
     var esc = g.DND.ui.esc;
     var F = S.m;
@@ -603,7 +611,7 @@
     return '<div class="card opcao-cartao" data-abrir="' + esc(m.id) + '" role="button" tabindex="0" ' +
       'aria-label="' + esc('Abrir ficha de ' + m.nome) + '" style="cursor:pointer' + destaque + '">' +
       '<div class="linha" style="gap:var(--sp-3);align-items:center">' +
-      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 72) + '</span>' +
+      '<span class="mon-token" aria-hidden="true">' + esc(iniciaisMon(m.nome)) + '</span>' +
       '<div style="flex:1;min-width:0"><b>' + esc(g.DND.ui.nomeBi(m)) + '</b>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?')) + '</div></div>' +
       '<button class="btn btn-ghost btn-sm" data-fav="' + esc(m.id) + '" aria-label="' + (fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '" title="Favorito">' + (fav ? icon('star') : '☆') + '</button>' +
@@ -620,8 +628,8 @@
   function grupoFacetas(rotulo, grupo, opcoes, ativos, rotulos) {
     var esc = g.DND.ui.esc;
     if (!opcoes.length) return '';
-    return '<div class="linha" style="flex-wrap:wrap;gap:var(--sp-1);align-items:center;margin:4px 0">' +
-      '<span class="subtipo" style="min-width:86px">' + esc(rotulo) + '</span>' +
+    return '<div class="fac-linha">' +
+      '<span class="fac-rot">' + esc(rotulo) + '</span>' +
       opcoes.map(function (o) {
         var rot = rotulos ? (rotulos[o] || o) : o;
         return '<button class="btn btn-sm ' + (ativos.indexOf(o) >= 0 ? 'btn-primary' : '') + '" data-fg="' + esc(grupo) + '" data-fv="' + esc(o) + '">' + esc(rot) + '</button>';
@@ -679,7 +687,7 @@
       '<button class="btn btn-sm ' + (F.comparar ? 'btn-primary' : '') + '" id="comp-comparar">' + icon('scale') + ' Comparar</button>' +
       (App.state.papel === 'mestre' ? '<button class="btn btn-sm btn-primary" id="comp-criar">' + icon('plus') + ' Criar monstro</button>' : '') +
       '</div>' +
-      '<div class="nao-imprimir">' +
+      '<div class="comp-facetas nao-imprimir">' +
       grupoFacetas('ND', 'cr', FAIXAS_CR, F.cr, ROTULO_FAIXA) +
       grupoFacetas('Tipo', 'tipo', tipos, F.tipo, null) +
       grupoFacetas('Tamanho', 'tam', tams, F.tam, null) +
@@ -859,7 +867,7 @@
       '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-mg" placeholder="Buscar magia (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar magia" style="flex:1;min-width:220px">' +
       '</div>' +
-      '<div class="nao-imprimir">' +
+      '<div class="comp-facetas nao-imprimir">' +
       grupoFacetas('Círculo', 'circ', circulos, F.circ, rotCirc) +
       grupoFacetas('Escola', 'escola', escolas, F.escola, null) +
       grupoFacetas('Classe', 'classe', classes, F.classe, null) +
@@ -1101,7 +1109,7 @@
       '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-eq" placeholder="Buscar equipamento (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar equipamento" style="flex:1;min-width:220px">' +
       '</div>' +
-      '<div class="nao-imprimir">' +
+      '<div class="comp-facetas nao-imprimir">' +
       grupoFacetas('Categoria', 'grande', grandes, F.grande, null) +
       (subOpcoes.length ? grupoFacetas('Subtipo', 'sub', subOpcoes, F.sub, subRot) : '') +
       '</div>' +

@@ -180,6 +180,11 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .dado-montador { padding: var(--sp-4); }
 
 /* =====================================================================
+   MENU (drawer direito): rótulos de seção gravados em ouro (igual .cab-secao).
+   ===================================================================== */
+.drawer h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--orn-ouro-escuro); font-size: .82rem; margin: var(--sp-2) 0 0; }
+
+/* =====================================================================
    COMPÊNDIO
    ===================================================================== */
 .subtipo { font-style: italic; color: var(--ink-dim); font-size: .85rem; }

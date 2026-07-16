@@ -1234,6 +1234,11 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .dado-montador { padding: var(--sp-4); }
 
 /* =====================================================================
+   MENU (drawer direito): rótulos de seção gravados em ouro (igual .cab-secao).
+   ===================================================================== */
+.drawer h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--orn-ouro-escuro); font-size: .82rem; margin: var(--sp-2) 0 0; }
+
+/* =====================================================================
    COMPÊNDIO
    ===================================================================== */
 .subtipo { font-style: italic; color: var(--ink-dim); font-size: .85rem; }
@@ -9600,8 +9605,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
               </p>
             </div>
           </div>
-          <h3 style="font-size:1rem">Traços raciais</h3>
-          ${(r.tracos || []).map((t) => `<p style="margin:6px 0"><b>${esc(t.nome)}.</b> ${esc(t.resumo)}</p>`).join('') || '<p class="ajuda-inline">—</p>'}
+          <div class="rotulo-bloco">Traços raciais</div>
+          ${(r.tracos || []).map((t) => `<div class="wz-traco"><b>${esc(t.nome)}.</b><p>${esc(t.resumo)}</p></div>`).join('') || '<p class="ajuda-inline">—</p>'}
           ${draft.racas[0] === r.id && draft.asiRacialEscolha ? `<p class="ajuda-inline">Bônus à escolha aplicado em DES e CON (+1/+1) — ajuste depois no modo Livre, se quiser.</p>` : ''}
         </div>`,
       })}`;
@@ -9652,10 +9657,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
                 </p>
               </div>
             </div>
-            <p style="margin:6px 0"><b>Perícias.</b> Escolhe ${c.pericias ? c.pericias.escolhe : 0} entre: ${esc(nomesPer(c.pericias && c.pericias.de).join(', '))}.</p>
-            <p style="margin:6px 0"><b>Proficiências.</b> ${esc([(c.armaduras || []).join(', '), (c.armas || []).join(', ')].filter(Boolean).join(' · ') || '—')}</p>
-            ${feats.length ? `<h3 style="font-size:1rem;margin-top:var(--sp-3)">O que você ganha cedo (nv 1–3)</h3>
-              ${feats.map((f) => `<p style="margin:6px 0"><span class="badge">nv ${f.nivel}</span> <b>${esc(f.nome)}.</b> ${esc(f.resumo)}</p>`).join('')}` : ''}
+            <div class="wz-traco"><b>Perícias.</b><p>Escolhe ${c.pericias ? c.pericias.escolhe : 0} entre: ${esc(nomesPer(c.pericias && c.pericias.de).join(', '))}.</p></div>
+            <div class="wz-traco"><b>Proficiências.</b><p>${esc([(c.armaduras || []).join(', '), (c.armas || []).join(', ')].filter(Boolean).join(' · ') || '—')}</p></div>
+            ${feats.length ? `<div class="rotulo-bloco" style="margin-top:var(--sp-3)">O que você ganha cedo (nv 1–3)</div>
+              ${feats.map((f) => `<div class="wz-traco"><b>${esc(f.nome)}</b> <span class="f-nv">(nv ${f.nivel})</span><p>${esc(f.resumo)}</p></div>`).join('')}` : ''}
             ${eSel ? `
             <hr>
             <div class="linha">
@@ -9872,13 +9877,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         renderItem: (a) => `${esc(a.nome)}<span class="wz-item-sub">${esc(nomesPer(a.pericias).join(', '))}</span>`,
         vazio: U().estadoVazio('📜', 'Escolha um antecedente', 'Selecione na lista ao lado para ler a história completa, perícias e a característica especial.'),
         renderDetalhe: (a) => `<div class="card">
-          <h2 style="margin:0 0 4px">${esc(U().nomeBi(a))} ${a.origem === 'original' ? '<span class="badge">conteúdo original</span>' : '<span class="badge">SRD</span>'}</h2>
-          <p style="color:var(--ink-dim)">${esc(a.descricao || '')}</p>
-          <p style="margin:6px 0"><b>Perícias.</b> ${esc(nomesPer(a.pericias).join(', ') || '—')}</p>
-          ${a.ferramentas && a.ferramentas.length ? `<p style="margin:6px 0"><b>Ferramentas.</b> ${esc(a.ferramentas.join(', '))}</p>` : ''}
-          ${a.idiomasEscolha ? `<p style="margin:6px 0"><b>Idiomas.</b> ${a.idiomasEscolha} à escolha</p>` : ''}
-          ${a.caracteristica ? `<p style="margin:6px 0"><b>${esc(a.caracteristica.nome)}.</b> ${esc(a.caracteristica.resumo)}</p>` : ''}
-          ${a.equipamento && a.equipamento.length ? `<p style="margin:6px 0"><b>Equipamento.</b> ${esc(a.equipamento.join(', '))}</p>` : ''}
+          <div class="card-titulo"><h3>${esc(U().nomeBi(a))}</h3><span class="conta">${a.origem === 'original' ? 'conteúdo original' : 'SRD'}</span></div>
+          <p style="color:var(--ink-dim);margin:0 0 var(--sp-2)">${esc(a.descricao || '')}</p>
+          <div class="wz-traco"><b>Perícias.</b><p>${esc(nomesPer(a.pericias).join(', ') || '—')}</p></div>
+          ${a.ferramentas && a.ferramentas.length ? `<div class="wz-traco"><b>Ferramentas.</b><p>${esc(a.ferramentas.join(', '))}</p></div>` : ''}
+          ${a.idiomasEscolha ? `<div class="wz-traco"><b>Idiomas.</b><p>${a.idiomasEscolha} à escolha</p></div>` : ''}
+          ${a.caracteristica ? `<div class="wz-traco"><b>${esc(a.caracteristica.nome)}.</b><p>${esc(a.caracteristica.resumo)}</p></div>` : ''}
+          ${a.equipamento && a.equipamento.length ? `<div class="wz-traco"><b>Equipamento.</b><p>${esc(a.equipamento.join(', '))}</p></div>` : ''}
         </div>`,
       })}
       ${cl ? `
@@ -10766,29 +10771,36 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const passoAtual = PASSOS[passo];
       const { esc } = U();
       const clTopo = classeDraft();
+      // Rótulo do próximo passo (pula Magias p/ não-conjuradores) para o botão Próximo.
+      let proxIdx = passo + 1;
+      if (PASSOS[proxIdx] && PASSOS[proxIdx].id === 'magias' && !ehConjurador()) proxIdx++;
+      const proxRotulo = PASSOS[proxIdx] ? PASSOS[proxIdx].rotulo : '';
       el.innerHTML = `
-        <div class="linha" style="justify-content:space-between;margin-bottom:var(--sp-2)">
-          <h1>${icon('wizard')} Criar personagem</h1>
-          <div class="papel-toggle" role="group" aria-label="Modo de criação">
-            <button aria-pressed="${modo === 'guiado'}" id="modo-guiado">Guiado</button>
-            <button aria-pressed="${modo === 'livre'}" id="modo-livre">Livre</button>
+        <div class="hero">
+          <div class="hero-tit"><div class="hero-eyebrow">Novo herói</div><h1>Criar Personagem</h1><p class="hero-sub">Passo a passo, com explicações — mesmo que você nunca tenha jogado.</p></div>
+          <div class="hero-acoes">
+            <div class="papel-toggle" role="group" aria-label="Modo de criação">
+              <button aria-pressed="${modo === 'guiado'}" id="modo-guiado">Guiado</button>
+              <button aria-pressed="${modo === 'livre'}" id="modo-livre">Livre</button>
+            </div>
           </div>
         </div>
         ${modo === 'guiado' ? `
           <div class="wz-topo">
-            <span aria-hidden="true" style="flex-shrink:0">${g.DND.avatar.iniciais(draft.identidade.nome, 48, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(clTopo && clTopo.id, draft.racas[0] || null) })}</span>
+            <span class="wz-portrait" aria-hidden="true" style="overflow:hidden;padding:0">${g.DND.avatar.iniciais(draft.identidade.nome, 44, { spriteId: draft.spriteId || g.DND_DATA.spriteRetratoPC(clTopo && clTopo.id, draft.racas[0] || null) })}</span>
             <input type="text" id="wz-nome" value="${esc(draft.identidade.nome)}" placeholder="Nome do personagem" aria-label="Nome do personagem">
             <button class="btn btn-sm" id="wz-gerar-nome" title="Gerar nome pela raça">${icon('d20', { label: 'Gerar nome pela raça' })}</button>
             <select id="wz-alin" aria-label="Alinhamento"><option value="">Alinhamento…</option>${(D().alinhamentos || []).map((al) => `<option value="${al.id}" ${draft.identidade.alinhamento === al.id ? 'selected' : ''}>${esc(al.nome)}</option>`).join('')}</select>
             <button class="btn btn-sm" id="wz-aleatorio" title="Gerar um personagem completo e coerente">${icon('sparkle')} Aleatório completo</button>
           </div>
           <div class="wizard-passos" role="navigation" aria-label="Passos">
-            ${PASSOS.map((p, i) => `<button class="passo ${i < passo ? 'feito' : ''}" ${i === passo ? 'aria-current="step"' : ''} data-passo="${i}">${i < passo ? '✓ ' : ''}${p.rotulo}</button>`).join('')}
+            ${PASSOS.map((p, i) => `<button class="passo ${i < passo ? 'feito' : ''}" ${i === passo ? 'aria-current="step"' : ''} data-passo="${i}">${i < passo ? '✓ ' : (i + 1) + ' · '}${p.rotulo}</button>`).join('')}
           </div>
           <div id="wizard-corpo"></div>
-          <div class="linha" style="justify-content:space-between;margin-top:var(--sp-4)" id="wizard-nav">
+          <div class="wz-nav" id="wizard-nav">
+            <span class="espaco"></span>
             <button class="btn" id="wz-voltar" ${passo === 0 ? 'disabled' : ''}>← Voltar</button>
-            ${passo < PASSOS.length - 1 ? '<button class="btn btn-primary" id="wz-avancar">Avançar →</button>' : ''}
+            ${passo < PASSOS.length - 1 ? `<button class="btn btn-primary" id="wz-avancar">Próximo: ${esc(proxRotulo)} →</button>` : ''}
           </div>` : '<div id="livre-corpo"></div>'}`;
 
       el.querySelector('#modo-guiado').onclick = () => { modo = 'guiado'; rerender(App); };
@@ -12415,7 +12427,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     var xpTxt = m.xp != null ? m.xp : (g.DND.calc && g.DND.calc.XP_POR_CR && g.DND.calc.XP_POR_CR[m.cr]) || 0;
     return '<div class="statblock">' +
       '<div class="linha" style="gap:var(--sp-4);align-items:center;flex-wrap:wrap">' +
-      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 192) + '</span>' +
+      '<span class="mon-token" aria-hidden="true" style="width:72px;height:72px;font-size:1.6rem">' + esc(iniciaisMon(m.nome)) + '</span>' +
       '<div><h3>' + esc(g.DND.ui.nomeBi(m)) + '</h3>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?') + (m.alinhamento ? ', ' + m.alinhamento : '')) + '</div></div></div>' +
       '<hr>' +
@@ -12756,6 +12768,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   // ---------------------------------------------------------------- lista de monstros
+  // Iniciais para o medalhão .mon-token (1 palavra → 2 letras; 2+ → iniciais, pulando conectivos).
+  var MON_STOP = { de: 1, da: 1, do: 1, e: 1, dos: 1, das: 1, o: 1, a: 1 };
+  function iniciaisMon(nome) {
+    var partes = String(nome == null ? '' : nome).split(/[\s\-_]+/).filter(function (p) { return p && !MON_STOP[p.toLowerCase()]; });
+    var ini = partes.length >= 2 ? (partes[0].charAt(0) + partes[1].charAt(0)) : (partes[0] || '?').slice(0, 2);
+    return ini.toUpperCase();
+  }
+
   function cardMonstro(App, m) {
     var esc = g.DND.ui.esc;
     var F = S.m;
@@ -12765,7 +12785,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return '<div class="card opcao-cartao" data-abrir="' + esc(m.id) + '" role="button" tabindex="0" ' +
       'aria-label="' + esc('Abrir ficha de ' + m.nome) + '" style="cursor:pointer' + destaque + '">' +
       '<div class="linha" style="gap:var(--sp-3);align-items:center">' +
-      '<span aria-hidden="true" style="flex-shrink:0">' + g.DND.avatar.tokenMonstro(m.nome, 72) + '</span>' +
+      '<span class="mon-token" aria-hidden="true">' + esc(iniciaisMon(m.nome)) + '</span>' +
       '<div style="flex:1;min-width:0"><b>' + esc(g.DND.ui.nomeBi(m)) + '</b>' +
       '<div class="subtipo">' + esc((m.tamanho || '?') + ' ' + (m.tipo || '?')) + '</div></div>' +
       '<button class="btn btn-ghost btn-sm" data-fav="' + esc(m.id) + '" aria-label="' + (fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos') + '" title="Favorito">' + (fav ? icon('star') : '☆') + '</button>' +
@@ -12782,8 +12802,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   function grupoFacetas(rotulo, grupo, opcoes, ativos, rotulos) {
     var esc = g.DND.ui.esc;
     if (!opcoes.length) return '';
-    return '<div class="linha" style="flex-wrap:wrap;gap:var(--sp-1);align-items:center;margin:4px 0">' +
-      '<span class="subtipo" style="min-width:86px">' + esc(rotulo) + '</span>' +
+    return '<div class="fac-linha">' +
+      '<span class="fac-rot">' + esc(rotulo) + '</span>' +
       opcoes.map(function (o) {
         var rot = rotulos ? (rotulos[o] || o) : o;
         return '<button class="btn btn-sm ' + (ativos.indexOf(o) >= 0 ? 'btn-primary' : '') + '" data-fg="' + esc(grupo) + '" data-fv="' + esc(o) + '">' + esc(rot) + '</button>';
@@ -12841,7 +12861,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       '<button class="btn btn-sm ' + (F.comparar ? 'btn-primary' : '') + '" id="comp-comparar">' + icon('scale') + ' Comparar</button>' +
       (App.state.papel === 'mestre' ? '<button class="btn btn-sm btn-primary" id="comp-criar">' + icon('plus') + ' Criar monstro</button>' : '') +
       '</div>' +
-      '<div class="nao-imprimir">' +
+      '<div class="comp-facetas nao-imprimir">' +
       grupoFacetas('ND', 'cr', FAIXAS_CR, F.cr, ROTULO_FAIXA) +
       grupoFacetas('Tipo', 'tipo', tipos, F.tipo, null) +
       grupoFacetas('Tamanho', 'tam', tams, F.tam, null) +
@@ -13021,7 +13041,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-mg" placeholder="Buscar magia (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar magia" style="flex:1;min-width:220px">' +
       '</div>' +
-      '<div class="nao-imprimir">' +
+      '<div class="comp-facetas nao-imprimir">' +
       grupoFacetas('Círculo', 'circ', circulos, F.circ, rotCirc) +
       grupoFacetas('Escola', 'escola', escolas, F.escola, null) +
       grupoFacetas('Classe', 'classe', classes, F.classe, null) +
@@ -13263,7 +13283,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       '<div class="linha nao-imprimir" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--sp-2)">' +
       '<input type="search" id="comp-busca-eq" placeholder="Buscar equipamento (nome ou inglês)…" value="' + esc(F.q) + '" aria-label="Buscar equipamento" style="flex:1;min-width:220px">' +
       '</div>' +
-      '<div class="nao-imprimir">' +
+      '<div class="comp-facetas nao-imprimir">' +
       grupoFacetas('Categoria', 'grande', grandes, F.grande, null) +
       (subOpcoes.length ? grupoFacetas('Subtipo', 'sub', subOpcoes, F.sub, subRot) : '') +
       '</div>' +
@@ -13864,28 +13884,27 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         encontro: { rotulo: 'Preparar um encontro', dica: 'Monte o combate no Modo Sessão.', nav: 'sessao', btn: `${icon('sword')} Preparar` },
       };
       const feitos = chaves.filter((k) => st[k]).length;
+      const ROT_CURTO = { pcs: 'Personagens', npcs: 'NPCs-chave', local: 'Local + mapa', missao: 'Primeira missão', encontro: 'Encontro' };
       const checklistHtml = `
-        <div class="card" id="vg-checklist">
-          <div class="card-titulo"><h3>📋 Checklist de prep ${tip('Os 5 passos para a sua primeira sessão. Cada ✓ acende sozinho quando o conteúdo existe de verdade na campanha.')}</h3>
-            <span class="badge badge-acento">${feitos}/${chaves.length}</span></div>
-          ${chaves.map((k) => {
-            const p = passos[k];
-            if (!p) return '';
-            return `<div class="linha" style="justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--borda,rgba(128,128,128,.15))">
-              <span>${st[k] ? icon('check') : '⬜'} <b>${esc(p.rotulo)}</b><br><span style="font-size:.8rem;color:var(--ink-faint)">${esc(p.dica)}</span></span>
-              ${st[k] ? '<span class="badge">feito</span>' : `<button class="btn btn-sm" data-passo="${esc(k)}">${p.btn}</button>`}
-            </div>`;
-          }).join('')}
-          ${feitos === chaves.length ? `
-            <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3);padding:10px;border-radius:8px;background:rgba(80,160,90,.14)">
-              <b>${icon('party')} Pronto para a primeira sessão!</b>
-              <button class="btn btn-primary" data-nav="sessao">→ Modo Sessão</button>
-            </div>` : ''}
+        <div class="prep-band" id="vg-checklist" title="Os 5 passos para a primeira sessão — cada ✓ acende sozinho quando o conteúdo existe.">
+          <span class="pb-tit">Preparo da próxima sessão</span>
+          <span class="prep-progresso"><span style="width:${Math.round((feitos / Math.max(1, chaves.length)) * 100)}%"></span></span>
+          <div class="prep-passos">
+            ${chaves.map((k) => {
+              const p = passos[k];
+              if (!p) return '';
+              const rot = ROT_CURTO[k] || p.rotulo;
+              return st[k]
+                ? `<span class="prep-passo feito" title="${esc(p.rotulo)}"><span class="marca">✓</span> ${esc(rot)}</span>`
+                : `<button class="prep-passo" data-passo="${esc(k)}" title="${esc(p.dica)}" style="background:none;border:none;cursor:pointer;font:inherit"><span class="marca">○</span> ${esc(rot)}</button>`;
+            }).join('')}
+            ${feitos === chaves.length ? `<button class="btn btn-sm btn-primary" data-nav="sessao">${icon('party')} Modo Sessão</button>` : ''}
+          </div>
         </div>`;
 
       // ---- Cards compactos de resumo (grade 5-col) ----
-      const previewLinhas = (arr, nomeFn, vazioTxt) => arr.length
-        ? arr.slice(0, 3).map((x) => `<div class="vg-linha">• ${esc(nomeFn(x))}</div>`).join('') + (arr.length > 3 ? `<div class="vg-linha vg-mais">+${arr.length - 3} mais…</div>` : '')
+      const previewLinhas = (arr, nomeFn, vazioTxt, seloFn) => arr.length
+        ? arr.slice(0, 3).map((x) => `<div class="vg-linha"><span class="marcador">◆</span> ${esc(nomeFn(x))}${seloFn ? `<span class="selo">${esc(seloFn(x))}</span>` : ''}</div>`).join('') + (arr.length > 3 ? `<div class="vg-linha vg-mais">+${arr.length - 3} mais…</div>` : '')
         : `<div class="vg-linha vg-vazio">${esc(vazioTxt)}</div>`;
       const pcsHtml = `
         <div class="card vg-mini">
@@ -13893,7 +13912,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           <div class="vg-mini-corpo">${c.personagens.length ? c.personagens.slice(0, 3).map((pc) => {
             let pvTxt = '—';
             try { const d = g.DND.calc.derivar(pc); const atual = pc.pv.atual == null ? d.pvMax : pc.pv.atual; pvTxt = atual + '/' + d.pvMax; } catch (e) {}
-            return `<button class="btn btn-ghost vg-linha" data-pc="${esc(pc.id)}" style="width:100%;justify-content:space-between;display:flex;text-align:left"><span>${esc(pc.identidade.nome || 'Sem nome')}</span><span class="badge">${esc(pvTxt)}</span></button>`;
+            return `<button class="btn btn-ghost vg-linha" data-pc="${esc(pc.id)}" style="width:100%;text-align:left"><span class="marcador">◆</span> <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(pc.identidade.nome || 'Sem nome')}</span><span class="selo">${esc(pvTxt)}</span></button>`;
           }).join('') + (c.personagens.length > 3 ? `<div class="vg-linha vg-mais">+${c.personagens.length - 3} mais…</div>` : '') : '<div class="vg-linha vg-vazio">Nenhum herói ainda.</div>'}</div>
           <div class="vg-mini-acoes"><button class="btn btn-sm" data-nav="criar">${icon('plus')} Novo personagem</button></div>
         </div>`;
@@ -13911,7 +13930,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         <div class="card vg-mini">
           <div class="card-titulo"><h3>${icon('diary')} Diário <span class="badge">${(c.diario || []).length}</span></h3></div>
           <div class="vg-mini-corpo">${diarioRec.length ? diarioRec.map((e) =>
-            `<div class="vg-linha">• <b>${esc(e.titulo || '(sem título)')}</b> <span style="color:var(--ink-faint);font-size:.78rem">S${e.sessao != null ? e.sessao : '—'}</span></div>`
+            `<div class="vg-linha"><span class="marcador">◆</span> <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.titulo || '(sem título)')}</b> <span class="selo">S${e.sessao != null ? e.sessao : '—'}</span></div>`
           ).join('') : '<div class="vg-linha vg-vazio">Diário vazio.</div>'}</div>
           <div class="vg-mini-acoes"><button class="btn btn-sm" data-nav="diario">${icon('diary')} Abrir diário</button></div>
         </div>`;
@@ -14001,53 +14020,56 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         const mo = p.moedas || {};
         return s + (mo.po || 0) + (mo.pl || 0) * 10 + (mo.pp || 0) / 10 + (mo.pe || 0) / 2 + (mo.pc || 0) / 100;
       }, 0));
-      const medalhao = (v, r) => `<div class="medalhao"><div class="num">${v}</div><div class="rot">${r}</div></div>`;
+      const medalhao = (ico, v, r) => `<div class="medalhao"><span class="ico-kpi">${ico}</span><div class="num">${v}</div><div class="rot">${r}</div></div>`;
 
       el.innerHTML = `
         <div class="card proclamacao">
-          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
+          <div class="procl-selos">
             <span class="badge badge-selo">Campanha ativa</span>
             <span class="badge badge-acento">Sessão ${parseInt(c.meta.sessaoAtual, 10) || 0}</span>
           </div>
           <input type="text" id="vg-nome" class="procl-nome" value="${esc(c.meta.nome || '')}" placeholder="A Maldição de Vharzum" aria-label="Nome da campanha" title="Nome da campanha — clique para editar">
           <hr class="procl-regua">
-          <label class="campo" style="margin-bottom:var(--sp-2)"><span class="rotulo">Premissa</span>
-            <input type="text" id="vg-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" style="font-style:italic"></label>
-          <div class="linha" style="align-items:flex-end;flex-wrap:wrap">
-            <label class="campo" style="max-width:120px"><span class="rotulo">Sessão atual ${tip('Número da sessão em andamento — usado nos recaps e save points.')}</span>
-              <input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}"></label>
-            <label class="campo" style="max-width:90px"><span class="rotulo">Dia</span><input type="number" id="vg-dia" min="1" value="${parseInt(cal.dia, 10) || 1}"></label>
-            <label class="campo" style="max-width:90px"><span class="rotulo">Mês</span><input type="number" id="vg-mes" min="1" max="12" value="${parseInt(cal.mes, 10) || 1}"></label>
-            <label class="campo" style="max-width:110px"><span class="rotulo">Ano</span><input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}"></label>
-            <span class="badge" title="Calendário da campanha">${icon('calendar')} Dia ${parseInt(cal.dia, 10) || 1} do mês ${parseInt(cal.mes, 10) || 1}, ${parseInt(cal.ano, 10) || 1490}</span>
-            <span class="linha" style="gap:var(--sp-1)">
-              <button class="btn btn-sm" id="vg-avancar-1" title="Avança o calendário e verifica prazos de missões ativas">+1 dia</button>
-              <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
-            </span>
-            <span class="espaco" style="flex:1"></span>
+          <input type="text" id="vg-premissa" class="procl-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" aria-label="Premissa" style="width:100%;border:none;background:transparent;padding:0;font-family:inherit">
+          <div class="vg-meta-strip">
+            <span class="meta-cal">${icon('calendar')} Dia ${parseInt(cal.dia, 10) || 1} · Mês ${parseInt(cal.mes, 10) || 1}, ${parseInt(cal.ano, 10) || 1490}</span>
+            <label class="linha" style="gap:2px;margin:0" title="Número da sessão em andamento"><span class="rotulo" style="margin:0">Sessão</span><input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}" style="width:56px;min-height:34px;text-align:center"></label>
+            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Dia</span><input type="number" id="vg-dia" min="1" value="${parseInt(cal.dia, 10) || 1}" style="width:52px;min-height:34px;text-align:center"></label>
+            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Mês</span><input type="number" id="vg-mes" min="1" max="12" value="${parseInt(cal.mes, 10) || 1}" style="width:52px;min-height:34px;text-align:center"></label>
+            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Ano</span><input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}" style="width:68px;min-height:34px;text-align:center"></label>
+            <button class="btn btn-sm" id="vg-avancar-1" title="Avança o calendário e verifica prazos de missões ativas">+1 dia</button>
+            <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
+            <span class="espaco"></span>
             <button class="btn btn-sm btn-primary" id="vg-gerar-aventura" title="Gera uma aventura inicial (premissa, locais, NPCs, missões) e insere na campanha">${icon('sparkle')} Gerar aventura</button>
             <button class="btn btn-sm" id="vg-exportar-mundo" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
           </div>
         </div>
         <div class="medalhoes medalhoes-5" id="vg-medalhoes">
-          ${medalhao(pcsTodos.length, 'Personagens')}
-          ${medalhao(parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão')}
-          ${medalhao(nivelMedio || '—', 'Nível médio')}
-          ${medalhao(parseInt(cal.dia, 10) || 1, 'Dia in-game')}
-          ${medalhao(ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo')}
+          ${medalhao(icon('wizard'), pcsTodos.length, 'Personagens')}
+          ${medalhao(icon('scroll'), parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão')}
+          ${medalhao(icon('sword'), nivelMedio || '—', 'Nível médio')}
+          ${medalhao(icon('moon'), parseInt(cal.dia, 10) || 1, 'Dia in-game')}
+          ${medalhao(icon('coin'), ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo')}
         </div>
         ${checklistHtml}
-        <div class="grid-5 vg-dashboard">
+        <div class="cab-secao">O Grupo</div>
+        <div class="grid-3 vg-dashboard">
           ${pcsHtml}
           ${missoesHtml}
           ${prepHtml}
+        </div>
+        <div class="cab-secao" style="margin-top:var(--sp-4)">Registro</div>
+        <div class="grid-3 vg-dashboard">
           ${diarioHtml}
-          ${miniDetalhe('faccoes', '🏳️', 'Facções', c.faccoes || [], (f) => f.nome, 'Nenhuma facção.', 'data-vg-novo="faccoes"')}
+          ${miniDetalhe('tesouro', icon('coin'), 'Tesouro', c.tesouro || [], (t) => t.nome, 'Cofre vazio.', 'data-vg-novo="tesouro"')}
+          ${miniDetalhe('eventos', icon('calendar'), 'Eventos', eventos, (ev) => ev.titulo, 'Nenhum evento.', 'data-vg-novo="eventos"')}
+        </div>
+        <div class="cab-secao" style="margin-top:var(--sp-4)">O Mundo</div>
+        <div class="grid-4 vg-dashboard">
+          ${miniDetalhe('faccoes', icon('banner'), 'Facções', c.faccoes || [], (f) => f.nome, 'Nenhuma facção.', 'data-vg-novo="faccoes"')}
           ${miniDetalhe('locais', icon('pin'), 'Locais', c.locais || [], (l) => l.nome, 'Nenhum local.', 'data-vg-novo="locais"')}
           ${miniDetalhe('panteao', icon('deity'), 'Panteão', c.deidades || [], (d2) => d2.nome, 'Nenhuma divindade.', 'data-vg-novo="panteao"')}
           ${miniDetalhe('assentamentos', icon('village'), 'Assentamentos', c.assentamentos || [], (a) => a.nome, 'Nenhum assentamento.', 'data-vg-novo="assentamentos"')}
-          ${miniDetalhe('tesouro', icon('coin'), 'Tesouro', c.tesouro || [], (t) => t.nome, 'Cofre vazio.', 'data-vg-novo="tesouro"')}
-          ${miniDetalhe('eventos', icon('calendar'), 'Eventos', eventos, (ev) => ev.titulo, 'Nenhum evento.', 'data-vg-novo="eventos"')}
         </div>
         ${secaoExpandida && secoesFull[secaoExpandida] ? `<div class="vg-secao-full" id="vg-secao-full">${secoesFull[secaoExpandida]}</div>` : ''}`;
 
@@ -21297,27 +21319,44 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   function renderFirstRun(root, anim) {
     const temAutosave = !!g.DND.storage.carregarAutosave();
     const temCampanha = !!App.state.campanha;
+    const retomar = temCampanha
+      ? `<div class="retomar-band"><span class="rb-txt">${icon('scroll')} Campanha em andamento — <b>${esc(App.state.campanha.meta.nome)}</b>${App.state.campanha.meta.sessaoAtual ? ' · Sessão ' + (parseInt(App.state.campanha.meta.sessaoAtual, 10) || 0) : ''}</span>
+          <button class="btn btn-primary" onclick="App.continuarCampanha()">${icon('restore')} Continuar</button>
+          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button></div>`
+      : (temAutosave
+        ? `<div class="retomar-band"><span class="rb-txt">${icon('scroll')} Há uma sessão salva automaticamente.</span>
+          <button class="btn btn-primary" onclick="App.retomarAutosave()">${icon('restore')} Retomar última sessão</button>
+          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button></div>`
+        : `<div class="retomar-band"><span class="rb-txt">Comece criando um herói, mestrando uma campanha ou explorando o bestiário.</span>
+          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button></div>`);
+    const porta = (papel, eyebrow, ico, titulo, desc, cta) =>
+      `<button class="porta" onclick="App.iniciarComo('${papel}')">
+        <div class="porta-topo"><span class="porta-medalhao" aria-hidden="true">${ico}</span><span class="porta-eyebrow">${eyebrow}</span></div>
+        <h3>${titulo}</h3><p>${desc}</p><span class="porta-entrar">${cta} →</span>
+      </button>`;
     root.innerHTML = `
       <main class="conteudo firstrun${anim ? ' tela-fade' : ''}">
-        <h1 style="font-size:2.2rem">⟡ Grimório</h1>
-        <p style="color:var(--ink-dim)">Sua mesa virtual de D&D 5e — crie heróis, mestre campanhas, explore monstros. Tudo offline, tudo seu.</p>
+        <div class="grim-mark">
+          <span class="rune" aria-hidden="true">⛡</span>
+          <h1>Grimório</h1>
+          <hr class="regua-dupla">
+          <p>Sua mesa virtual de D&D 5e — crie heróis, mestre campanhas, explore monstros. Tudo offline, tudo seu.</p>
+        </div>
+        ${retomar}
         <div class="portas">
-          <button class="porta" onclick="App.iniciarComo('jogador')"><span class="icone" aria-hidden="true">${icon('wizard')}</span><h3>Criar Personagem</h3><p>Do zero à ficha jogável, passo a passo — mesmo que você nunca tenha jogado.</p></button>
-          <button class="porta" onclick="App.iniciarComo('mestre')"><span class="icone" aria-hidden="true">${icon('dragon')}</span><h3>Mestrar uma Campanha</h3><p>NPCs, mapas, missões, combate e save points — com um checklist que te guia.</p></button>
-          <button class="porta" onclick="App.iniciarComo('compendio')"><span class="icone" aria-hidden="true">${icon('book')}</span><h3>Explorar o Compêndio</h3><p>Monstros ilustrados com lore, táticas e busca — seu bestiário de bolso.</p></button>
+          ${porta('jogador', 'Jogador', icon('wizard'), 'Criar Personagem', 'Do zero à ficha jogável, passo a passo — mesmo que você nunca tenha jogado.', 'Começar assistente')}
+          ${porta('mestre', 'Mestre', icon('dragon'), 'Mestrar uma Campanha', 'NPCs, mapas, missões, combate e save points — com um checklist que te guia.', 'Abrir mesa do mestre')}
+          ${porta('compendio', 'Referência', icon('book'), 'Explorar o Compêndio', 'Monstros ilustrados com lore, táticas e busca — seu bestiário de bolso.', 'Abrir bestiário')}
         </div>
-        <div class="linha" style="justify-content:center">
-          ${temCampanha ? `<button class="btn btn-primary" onclick="App.continuarCampanha()">${icon('restore')} Continuar "${esc(App.state.campanha.meta.nome)}"</button>` : ''}
-          ${!temCampanha && temAutosave ? `<button class="btn btn-primary" onclick="App.retomarAutosave()">${icon('restore')} Retomar última sessão</button>` : ''}
-          <button class="btn" onclick="App.importarArquivo()">${icon('folder')} Abrir / Importar JSON</button>
-          <button class="btn btn-ghost" onclick="App.garantirCampanha();App.navegar('diagnostico')">${icon('stethoscope')} Diagnóstico</button>
+        <div class="card" style="max-width:560px;margin:var(--sp-5) auto 0;text-align:left">
+          <div class="rotulo-bloco">${icon('seedling')} Primeira vez? Comece aqui</div>
+          <p style="color:var(--ink-dim);font-size:.9rem">Nunca jogou D&D? O manual explica o básico em linguagem simples — o que é uma ficha, como rolar dados e como funciona uma sessão.</p>
+          <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
+            <button class="btn" onclick="App.garantirCampanha(); App.navegar('ajuda')">Abrir o manual</button>
+            <button class="btn btn-ghost" onclick="App.garantirCampanha();App.navegar('diagnostico')">${icon('stethoscope')} Diagnóstico</button>
+          </div>
         </div>
-        <div class="card" style="max-width:560px;margin:32px auto;text-align:left">
-          <h3>${icon('seedling')} Primeira vez? Comece aqui</h3>
-          <p>Nunca jogou D&D? O manual explica o básico em linguagem simples — o que é uma ficha, como rolar dados e como funciona uma sessão.</p>
-          <button class="btn" onclick="App.garantirCampanha(); App.navegar('ajuda')">Abrir o manual</button>
-        </div>
-        <p class="print-rodape" style="font-size:.72rem;color:var(--ink-faint)">Conteúdo de regras: SRD 5.1 da Wizards of the Coast, licenciado sob CC-BY-4.0. Este projeto não é afiliado à Wizards of the Coast.</p>
+        <p class="print-rodape" style="text-align:center;font-size:.72rem;color:var(--ink-faint);margin-top:var(--sp-5)">Conteúdo de regras: SRD 5.1 da Wizards of the Coast, licenciado sob CC-BY-4.0. Este projeto não é afiliado à Wizards of the Coast.</p>
       </main>`;
   }
 

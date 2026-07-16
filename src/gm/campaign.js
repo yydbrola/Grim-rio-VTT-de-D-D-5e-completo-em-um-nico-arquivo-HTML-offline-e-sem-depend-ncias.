@@ -213,28 +213,27 @@
         encontro: { rotulo: 'Preparar um encontro', dica: 'Monte o combate no Modo Sessão.', nav: 'sessao', btn: `${icon('sword')} Preparar` },
       };
       const feitos = chaves.filter((k) => st[k]).length;
+      const ROT_CURTO = { pcs: 'Personagens', npcs: 'NPCs-chave', local: 'Local + mapa', missao: 'Primeira missão', encontro: 'Encontro' };
       const checklistHtml = `
-        <div class="card" id="vg-checklist">
-          <div class="card-titulo"><h3>📋 Checklist de prep ${tip('Os 5 passos para a sua primeira sessão. Cada ✓ acende sozinho quando o conteúdo existe de verdade na campanha.')}</h3>
-            <span class="badge badge-acento">${feitos}/${chaves.length}</span></div>
-          ${chaves.map((k) => {
-            const p = passos[k];
-            if (!p) return '';
-            return `<div class="linha" style="justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--borda,rgba(128,128,128,.15))">
-              <span>${st[k] ? icon('check') : '⬜'} <b>${esc(p.rotulo)}</b><br><span style="font-size:.8rem;color:var(--ink-faint)">${esc(p.dica)}</span></span>
-              ${st[k] ? '<span class="badge">feito</span>' : `<button class="btn btn-sm" data-passo="${esc(k)}">${p.btn}</button>`}
-            </div>`;
-          }).join('')}
-          ${feitos === chaves.length ? `
-            <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3);padding:10px;border-radius:8px;background:rgba(80,160,90,.14)">
-              <b>${icon('party')} Pronto para a primeira sessão!</b>
-              <button class="btn btn-primary" data-nav="sessao">→ Modo Sessão</button>
-            </div>` : ''}
+        <div class="prep-band" id="vg-checklist" title="Os 5 passos para a primeira sessão — cada ✓ acende sozinho quando o conteúdo existe.">
+          <span class="pb-tit">Preparo da próxima sessão</span>
+          <span class="prep-progresso"><span style="width:${Math.round((feitos / Math.max(1, chaves.length)) * 100)}%"></span></span>
+          <div class="prep-passos">
+            ${chaves.map((k) => {
+              const p = passos[k];
+              if (!p) return '';
+              const rot = ROT_CURTO[k] || p.rotulo;
+              return st[k]
+                ? `<span class="prep-passo feito" title="${esc(p.rotulo)}"><span class="marca">✓</span> ${esc(rot)}</span>`
+                : `<button class="prep-passo" data-passo="${esc(k)}" title="${esc(p.dica)}" style="background:none;border:none;cursor:pointer;font:inherit"><span class="marca">○</span> ${esc(rot)}</button>`;
+            }).join('')}
+            ${feitos === chaves.length ? `<button class="btn btn-sm btn-primary" data-nav="sessao">${icon('party')} Modo Sessão</button>` : ''}
+          </div>
         </div>`;
 
       // ---- Cards compactos de resumo (grade 5-col) ----
-      const previewLinhas = (arr, nomeFn, vazioTxt) => arr.length
-        ? arr.slice(0, 3).map((x) => `<div class="vg-linha">• ${esc(nomeFn(x))}</div>`).join('') + (arr.length > 3 ? `<div class="vg-linha vg-mais">+${arr.length - 3} mais…</div>` : '')
+      const previewLinhas = (arr, nomeFn, vazioTxt, seloFn) => arr.length
+        ? arr.slice(0, 3).map((x) => `<div class="vg-linha"><span class="marcador">◆</span> ${esc(nomeFn(x))}${seloFn ? `<span class="selo">${esc(seloFn(x))}</span>` : ''}</div>`).join('') + (arr.length > 3 ? `<div class="vg-linha vg-mais">+${arr.length - 3} mais…</div>` : '')
         : `<div class="vg-linha vg-vazio">${esc(vazioTxt)}</div>`;
       const pcsHtml = `
         <div class="card vg-mini">
@@ -242,7 +241,7 @@
           <div class="vg-mini-corpo">${c.personagens.length ? c.personagens.slice(0, 3).map((pc) => {
             let pvTxt = '—';
             try { const d = g.DND.calc.derivar(pc); const atual = pc.pv.atual == null ? d.pvMax : pc.pv.atual; pvTxt = atual + '/' + d.pvMax; } catch (e) {}
-            return `<button class="btn btn-ghost vg-linha" data-pc="${esc(pc.id)}" style="width:100%;justify-content:space-between;display:flex;text-align:left"><span>${esc(pc.identidade.nome || 'Sem nome')}</span><span class="badge">${esc(pvTxt)}</span></button>`;
+            return `<button class="btn btn-ghost vg-linha" data-pc="${esc(pc.id)}" style="width:100%;text-align:left"><span class="marcador">◆</span> <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(pc.identidade.nome || 'Sem nome')}</span><span class="selo">${esc(pvTxt)}</span></button>`;
           }).join('') + (c.personagens.length > 3 ? `<div class="vg-linha vg-mais">+${c.personagens.length - 3} mais…</div>` : '') : '<div class="vg-linha vg-vazio">Nenhum herói ainda.</div>'}</div>
           <div class="vg-mini-acoes"><button class="btn btn-sm" data-nav="criar">${icon('plus')} Novo personagem</button></div>
         </div>`;
@@ -260,7 +259,7 @@
         <div class="card vg-mini">
           <div class="card-titulo"><h3>${icon('diary')} Diário <span class="badge">${(c.diario || []).length}</span></h3></div>
           <div class="vg-mini-corpo">${diarioRec.length ? diarioRec.map((e) =>
-            `<div class="vg-linha">• <b>${esc(e.titulo || '(sem título)')}</b> <span style="color:var(--ink-faint);font-size:.78rem">S${e.sessao != null ? e.sessao : '—'}</span></div>`
+            `<div class="vg-linha"><span class="marcador">◆</span> <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.titulo || '(sem título)')}</b> <span class="selo">S${e.sessao != null ? e.sessao : '—'}</span></div>`
           ).join('') : '<div class="vg-linha vg-vazio">Diário vazio.</div>'}</div>
           <div class="vg-mini-acoes"><button class="btn btn-sm" data-nav="diario">${icon('diary')} Abrir diário</button></div>
         </div>`;
@@ -350,53 +349,56 @@
         const mo = p.moedas || {};
         return s + (mo.po || 0) + (mo.pl || 0) * 10 + (mo.pp || 0) / 10 + (mo.pe || 0) / 2 + (mo.pc || 0) / 100;
       }, 0));
-      const medalhao = (v, r) => `<div class="medalhao"><div class="num">${v}</div><div class="rot">${r}</div></div>`;
+      const medalhao = (ico, v, r) => `<div class="medalhao"><span class="ico-kpi">${ico}</span><div class="num">${v}</div><div class="rot">${r}</div></div>`;
 
       el.innerHTML = `
         <div class="card proclamacao">
-          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2)">
+          <div class="procl-selos">
             <span class="badge badge-selo">Campanha ativa</span>
             <span class="badge badge-acento">Sessão ${parseInt(c.meta.sessaoAtual, 10) || 0}</span>
           </div>
           <input type="text" id="vg-nome" class="procl-nome" value="${esc(c.meta.nome || '')}" placeholder="A Maldição de Vharzum" aria-label="Nome da campanha" title="Nome da campanha — clique para editar">
           <hr class="procl-regua">
-          <label class="campo" style="margin-bottom:var(--sp-2)"><span class="rotulo">Premissa</span>
-            <input type="text" id="vg-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" style="font-style:italic"></label>
-          <div class="linha" style="align-items:flex-end;flex-wrap:wrap">
-            <label class="campo" style="max-width:120px"><span class="rotulo">Sessão atual ${tip('Número da sessão em andamento — usado nos recaps e save points.')}</span>
-              <input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}"></label>
-            <label class="campo" style="max-width:90px"><span class="rotulo">Dia</span><input type="number" id="vg-dia" min="1" value="${parseInt(cal.dia, 10) || 1}"></label>
-            <label class="campo" style="max-width:90px"><span class="rotulo">Mês</span><input type="number" id="vg-mes" min="1" max="12" value="${parseInt(cal.mes, 10) || 1}"></label>
-            <label class="campo" style="max-width:110px"><span class="rotulo">Ano</span><input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}"></label>
-            <span class="badge" title="Calendário da campanha">${icon('calendar')} Dia ${parseInt(cal.dia, 10) || 1} do mês ${parseInt(cal.mes, 10) || 1}, ${parseInt(cal.ano, 10) || 1490}</span>
-            <span class="linha" style="gap:var(--sp-1)">
-              <button class="btn btn-sm" id="vg-avancar-1" title="Avança o calendário e verifica prazos de missões ativas">+1 dia</button>
-              <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
-            </span>
-            <span class="espaco" style="flex:1"></span>
+          <input type="text" id="vg-premissa" class="procl-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" aria-label="Premissa" style="width:100%;border:none;background:transparent;padding:0;font-family:inherit">
+          <div class="vg-meta-strip">
+            <span class="meta-cal">${icon('calendar')} Dia ${parseInt(cal.dia, 10) || 1} · Mês ${parseInt(cal.mes, 10) || 1}, ${parseInt(cal.ano, 10) || 1490}</span>
+            <label class="linha" style="gap:2px;margin:0" title="Número da sessão em andamento"><span class="rotulo" style="margin:0">Sessão</span><input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}" style="width:56px;min-height:34px;text-align:center"></label>
+            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Dia</span><input type="number" id="vg-dia" min="1" value="${parseInt(cal.dia, 10) || 1}" style="width:52px;min-height:34px;text-align:center"></label>
+            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Mês</span><input type="number" id="vg-mes" min="1" max="12" value="${parseInt(cal.mes, 10) || 1}" style="width:52px;min-height:34px;text-align:center"></label>
+            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Ano</span><input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}" style="width:68px;min-height:34px;text-align:center"></label>
+            <button class="btn btn-sm" id="vg-avancar-1" title="Avança o calendário e verifica prazos de missões ativas">+1 dia</button>
+            <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
+            <span class="espaco"></span>
             <button class="btn btn-sm btn-primary" id="vg-gerar-aventura" title="Gera uma aventura inicial (premissa, locais, NPCs, missões) e insere na campanha">${icon('sparkle')} Gerar aventura</button>
             <button class="btn btn-sm" id="vg-exportar-mundo" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
           </div>
         </div>
         <div class="medalhoes medalhoes-5" id="vg-medalhoes">
-          ${medalhao(pcsTodos.length, 'Personagens')}
-          ${medalhao(parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão')}
-          ${medalhao(nivelMedio || '—', 'Nível médio')}
-          ${medalhao(parseInt(cal.dia, 10) || 1, 'Dia in-game')}
-          ${medalhao(ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo')}
+          ${medalhao(icon('wizard'), pcsTodos.length, 'Personagens')}
+          ${medalhao(icon('scroll'), parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão')}
+          ${medalhao(icon('sword'), nivelMedio || '—', 'Nível médio')}
+          ${medalhao(icon('moon'), parseInt(cal.dia, 10) || 1, 'Dia in-game')}
+          ${medalhao(icon('coin'), ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo')}
         </div>
         ${checklistHtml}
-        <div class="grid-5 vg-dashboard">
+        <div class="cab-secao">O Grupo</div>
+        <div class="grid-3 vg-dashboard">
           ${pcsHtml}
           ${missoesHtml}
           ${prepHtml}
+        </div>
+        <div class="cab-secao" style="margin-top:var(--sp-4)">Registro</div>
+        <div class="grid-3 vg-dashboard">
           ${diarioHtml}
-          ${miniDetalhe('faccoes', '🏳️', 'Facções', c.faccoes || [], (f) => f.nome, 'Nenhuma facção.', 'data-vg-novo="faccoes"')}
+          ${miniDetalhe('tesouro', icon('coin'), 'Tesouro', c.tesouro || [], (t) => t.nome, 'Cofre vazio.', 'data-vg-novo="tesouro"')}
+          ${miniDetalhe('eventos', icon('calendar'), 'Eventos', eventos, (ev) => ev.titulo, 'Nenhum evento.', 'data-vg-novo="eventos"')}
+        </div>
+        <div class="cab-secao" style="margin-top:var(--sp-4)">O Mundo</div>
+        <div class="grid-4 vg-dashboard">
+          ${miniDetalhe('faccoes', icon('banner'), 'Facções', c.faccoes || [], (f) => f.nome, 'Nenhuma facção.', 'data-vg-novo="faccoes"')}
           ${miniDetalhe('locais', icon('pin'), 'Locais', c.locais || [], (l) => l.nome, 'Nenhum local.', 'data-vg-novo="locais"')}
           ${miniDetalhe('panteao', icon('deity'), 'Panteão', c.deidades || [], (d2) => d2.nome, 'Nenhuma divindade.', 'data-vg-novo="panteao"')}
           ${miniDetalhe('assentamentos', icon('village'), 'Assentamentos', c.assentamentos || [], (a) => a.nome, 'Nenhum assentamento.', 'data-vg-novo="assentamentos"')}
-          ${miniDetalhe('tesouro', icon('coin'), 'Tesouro', c.tesouro || [], (t) => t.nome, 'Cofre vazio.', 'data-vg-novo="tesouro"')}
-          ${miniDetalhe('eventos', icon('calendar'), 'Eventos', eventos, (ev) => ev.titulo, 'Nenhum evento.', 'data-vg-novo="eventos"')}
         </div>
         ${secaoExpandida && secoesFull[secaoExpandida] ? `<div class="vg-secao-full" id="vg-secao-full">${secoesFull[secaoExpandida]}</div>` : ''}`;
 
