@@ -254,34 +254,21 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   pointer-events: none;
 }
 [data-tema="claro"] .card::after { background: linear-gradient(90deg, transparent, rgba(201,162,39,.5) 20%, rgba(201,162,39,.5) 80%, transparent); }
-.card-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
-/* Cabeçalho de painel emoldurado (faixa dourada com título centralizado). */
-.card-titulo{
-  margin: calc(var(--sp-4) * -1) calc(var(--sp-4) * -1) var(--sp-4);
-  padding: var(--sp-2) var(--sp-3);
-  background: linear-gradient(180deg, var(--bg-3), var(--bg-2));
-  border-bottom: 2px solid var(--orn-ouro-escuro);
-  box-shadow: inset 0 -1px 0 rgba(0,0,0,.4), 0 1px 0 rgba(201,162,39,.15);
-  position: relative;
+/* Cabecalho de painel EMBUTIDO (dentro do padding do card): titulo Cinzel a esquerda,
+   acoes a direita, fio dourado embaixo. Sem margem negativa nem faixa full-bleed: o
+   cabecalho nao depende do padding do card, entao NUNCA vaza/sobrepoe o bloco de cima
+   (era a margem negativa que transformava qualquer hiccup de layout em sobreposicao). */
+.card-titulo {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-3); margin: 0 0 var(--sp-3); padding: 0 0 var(--sp-2);
+  border-bottom: 2px solid var(--orn-ouro);
 }
-.card-titulo h1, .card-titulo h2, .card-titulo h3{
+.card-titulo h1, .card-titulo h2, .card-titulo h3 {
   font-family: var(--font-display); letter-spacing: .08em; text-transform: uppercase;
   color: var(--accent); margin: 0; flex: 1; min-width: 0;
   text-shadow: 1px 1px 0 var(--shadow-color); font-size: 1rem;
 }
-/* Título centralizado apenas quando está sozinho na faixa; com valor/botões ao lado, alinha à esquerda. */
-.card-titulo h1:only-child, .card-titulo h2:only-child, .card-titulo h3:only-child{ text-align: center; }
-/* Com elementos extras, o losango direito sai do caminho. */
-.card-titulo:has(> :not(h1):not(h2):not(h3):not(h4))::after{ display: none; }
-/* Losangos decorativos nas pontas do cabeçalho. */
-.card-titulo::before, .card-titulo::after{
-  content: "\25C7"; position: absolute; top: 50%; transform: translateY(-50%);
-  color: var(--orn-ouro); font-size: .7rem; opacity: .8;
-}
-.card-titulo::before{ left: 8px; }
-.card-titulo::after{ right: 8px; }
-/* Quando o card-titulo tem botões (ações), mantém espaço mas centraliza o texto. */
-.card-titulo .titulo-acoes{ position: absolute; right: 28px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; }
+.card-titulo .titulo-acoes { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 
 /* ---------- HERO de tela (padrão de cabeçalho das telas do mestre) ----------
    Toda tela abre com este cabeçalho: título Cinzel + contagem à esquerda,
