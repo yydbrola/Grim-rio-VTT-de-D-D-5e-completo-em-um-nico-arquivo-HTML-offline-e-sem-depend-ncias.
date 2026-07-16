@@ -53,12 +53,12 @@ App.commit('seed de teste', (c) => {
 });
 
 let fails = 0;
-// Guarda C1: HTML de desenvolvedor (ex.: icon() → <span class="ico ...">) NUNCA deve
+// Guarda C1: HTML de desenvolvedor (ex.: icon() → <svg class="ico ...">) NUNCA deve
 // aparecer como texto visível. Se aparecer, foi escapado por engano (esc()/textContent).
 function vazamentoHtml(rotulo) {
   const cont = w.document.getElementById('conteudo');
   const txt = cont ? cont.textContent : '';
-  if (txt.indexOf('<span class="ico') >= 0 || txt.indexOf('<span class=\'ico') >= 0) {
+  if (/<(span|svg|img) class=["']ico/.test(txt)) {
     console.log(`FAIL ${rotulo}: HTML de ícone vazou como texto (esc() sobre markup?)`);
     return true;
   }
@@ -85,7 +85,8 @@ for (const papel of ['mestre', 'jogador']) {
 }
 // Subtabs da ficha e do compêndio.
 App.state.papel = 'jogador';
-for (const sub of ['combate', 'magias', 'inventario', 'historia']) {
+// 'magias' foi dobrada em Combate (§3.3) — não é mais sub-aba própria da ficha.
+for (const sub of ['combate', 'inventario', 'historia']) {
   try {
     App.state.tela = 'ficha';
     App.state.params = { sub };

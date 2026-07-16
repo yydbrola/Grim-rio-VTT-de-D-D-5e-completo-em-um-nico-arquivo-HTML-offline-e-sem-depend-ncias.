@@ -93,108 +93,226 @@
     if (rz) rz.onclick = () => setMorte(App, pc.id, (p) => { p.testesMorte = { sucessos: 0, falhas: 0 }; });
   }
 
+  // Botão de salvaguarda: ● + btn-primary quando proficiente; rolável via bindRolagens.
+  function btnSave(a, d) {
+    const { esc } = U();
+    const prof = d.savesProf.includes(a);
+    const val = d.saves[a];
+    const rot = (prof ? '● ' : '') + 'Save ' + C().fmtMod(val);
+    return `<button class="btn btn-sm${prof ? ' btn-primary' : ''}" data-rolar="1d20${val >= 0 ? '+' : ''}${val}" data-rotulo="Salvaguarda de ${esc(C().NOME_ATRIBUTO[a])}" title="Clique: normal · Shift: vantagem · Alt: desvantagem">${esc(rot)}</button>`;
+  }
+  // Dados de magia derivados (compartilhados pelos cartões dobrados em Combate).
+  function dadosMagias(pc, d) {
+    const cj = d.conjuracao;
+    const magias = (D().magias || []);
+    const conhecidas = pc.magias.conhecidas.map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
+    const bonus = (d.magiasBonus || []).map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
+    const gastos = pc.magias.slotsGastos || {};
+    const modoPrep = !!cj.preparada && cj.conhecidasMax == null;
+    const clIdFicha = pc.classes[0] && pc.classes[0].classe;
+    const maxCircFicha = cj.slots ? cj.slots.reduce((mx, sl, i) => (sl > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
+    const daClasse = modoPrep ? magias.filter((m) => (m.classes || []).includes(clIdFicha) && m.circulo > 0 && m.circulo <= maxCircFicha) : [];
+    const listaDoCirc = (circ) => {
+      if (circ === 0 || !modoPrep) return conhecidas.filter((m) => m.circulo === circ);
+      const prep = pc.magias.preparadas || [];
+      return daClasse.filter((m) => m.circulo === circ)
+        .sort((a, b) => Number(prep.includes(b.id)) - Number(prep.includes(a.id)) || a.nome.localeCompare(b.nome, 'pt'));
+    };
+    return { cj, bonus, gastos, modoPrep, listaDoCirc };
+  }
+  // Uma linha de magia (com ou sem checkbox de preparada), rolável/abre no drawer.
+  function magiaLinha(m, cj, pc, comPrep) {
+    const { esc } = U();
+    const cb = comPrep && cj.preparada && m.circulo > 0
+      ? `<input type="checkbox" data-prep="${m.id}" ${pc.magias.preparadas.includes(m.id) ? 'checked' : ''} aria-label="preparada">` : '';
+    const selos = `${m.concentracao ? '<span class="badge">C</span>' : ''}${m.ritual ? '<span class="badge">R</span>' : ''}`;
+    return `<div class="magia-linha">${cb}<button class="btn btn-ghost btn-sm m-nome" data-ver-magia="${m.id}" style="text-align:left">${esc(m.nome)}</button>${selos}<span class="m-meta">${esc(m.alcance || m.tempo || '')}</span></div>`;
+  }
+  // Cartões de magia (col1: conjuração+truques; col3: espaços+magias) dobrados na aba Combate.
+  function cartoesMagia(pc, d) {
+    const { esc, tip } = U();
+    const { cj, bonus, gastos, modoPrep, listaDoCirc } = dadosMagias(pc, d);
+    const truques = listaDoCirc(0);
+    const conjuracaoCard = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Conjuração ${tip('CD e bônus de ataque das suas magias, derivados da sua habilidade de conjuração.')}</h3><span class="conta">${esc((cj.atributo || '').toUpperCase())}</span></div>
+        <div class="combate-strip" style="grid-template-columns:1fr 1fr;gap:var(--sp-2)">
+          <div class="cbx"><span class="cbx-rot">CD</span><span class="cbx-val">${cj.cd}</span></div>
+          <div class="cbx"><span class="cbx-rot">Ataque</span><span class="cbx-val">${C().fmtMod(cj.ataque)}</span></div>
+        </div>
+        <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-2);gap:var(--sp-2)">
+          ${cj.preparada ? `<span class="badge">Preparadas ${pc.magias.preparadas.length}/${cj.preparadasMax}</span>` : '<span></span>'}
+          <span class="linha" style="gap:var(--sp-1)">
+            <button class="btn btn-sm" data-rolar="1d20+${cj.ataque}" data-rotulo="Ataque mágico" title="Clique: normal · Shift: vantagem · Alt: desvantagem">${icon('d20')} Atacar</button>
+            <button class="btn btn-sm btn-primary" id="btn-gerenciar-magias">${icon('sparkle')} Gerenciar</button>
+          </span>
+        </div>
+      </div>`;
+    const truquesCard = truques.length ? `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Truques</h3><span class="conta">à vontade</span></div>
+        ${truques.map((m) => magiaLinha(m, cj, pc, false)).join('')}
+      </div>` : '';
+    // ---- Coluna 3: espaços de magia + lista por círculo ----
+    const espacosCard = (cj.slots || cj.slotsPacto) ? `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Espaços de magia</h3><span class="conta">desc. longo</span></div>
+        <div class="slots-linha">
+          ${cj.slots ? cj.slots.map((s, i) => {
+            if (s <= 0) return '';
+            const usados = gastos[i + 1] || 0;
+            return `<span class="badge">${i + 1}º ${'●'.repeat(Math.max(0, s - usados))}${'○'.repeat(usados)}
+              <button class="btn btn-sm btn-ghost" data-slot-usa="${i + 1}" ${usados >= s ? 'disabled' : ''} title="gastar espaço">−</button>
+              <button class="btn btn-sm btn-ghost" data-slot-volta="${i + 1}" ${usados <= 0 ? 'disabled' : ''} title="recuperar espaço">+</button></span>`;
+          }).join('') : ''}
+          ${cj.slotsPacto ? `<span class="badge">Pacto ${cj.slotsPacto.slots}× de ${cj.slotsPacto.circulo}º
+            <button class="btn btn-sm btn-ghost" data-slot-usa="pacto" ${(gastos.pacto || 0) >= cj.slotsPacto.slots ? 'disabled' : ''}>−</button>
+            <span>${(cj.slotsPacto.slots - (gastos.pacto || 0))} livres</span></span>` : ''}
+        </div>
+      </div>` : '';
+    const circulos = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((circ) => {
+      const doCirc = listaDoCirc(circ);
+      if (!doCirc.length) return '';
+      return `<div class="rotulo-bloco" style="margin-top:var(--sp-2)">${circ}º círculo</div>${doCirc.map((m) => magiaLinha(m, cj, pc, true)).join('')}`;
+    }).join('');
+    const magiasCard = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Magias</h3>${cj.preparada ? `<span class="conta">${pc.magias.preparadas.length}/${cj.preparadasMax}</span>` : ''}</div>
+        ${bonus.length ? `<div class="rotulo-bloco">${d.subclassePrimaria ? esc(d.subclassePrimaria.nome) : 'Subclasse'} — sempre preparadas ${tip('Concedidas pela subclasse; não contam no limite e não podem ser removidas.')}</div>
+          <div style="margin-bottom:var(--sp-2)">${bonus.map((mg) => `<span class="badge" title="${esc(mg.resumo || '')}">${esc(mg.nome)} (${mg.circulo === 0 ? 'truque' : mg.circulo + 'º'})</span>`).join(' ')}</div>` : ''}
+        ${modoPrep ? `<p class="ajuda-inline">Marque as <b>preparadas do dia</b> (${pc.magias.preparadas.length}/${cj.preparadasMax}); aparecem no topo de cada círculo.</p>` : ''}
+        ${circulos || '<p class="ajuda-inline">Nenhuma magia de círculo — use Gerenciar para escolher.</p>'}
+      </div>`;
+    return { col1: conjuracaoCard + truquesCard, col3: espacosCard + magiasCard };
+  }
+
   function subCombate(pc, d, App) {
     const { esc, tip } = U();
     const pvAtual = pc.pv.atual == null ? d.pvMax : pc.pv.atual;
     const pct = Math.max(0, Math.min(100, (pvAtual / d.pvMax) * 100));
-    return `
-      <div class="grid-2">
-        <div class="coluna">
-          <div class="card card-pv">
-            <div class="card-titulo"><h3>Pontos de Vida ${tip('A 0 PV você cai inconsciente. PV temporário absorve dano primeiro e não acumula.')}</h3>
-              <b style="font-size:1.3rem">${pvAtual}${pc.pv.temp ? ' <span style="color:var(--info)">+' + pc.pv.temp + '</span>' : ''} / ${d.pvMax}</b></div>
-            <div class="pv-barra" role="progressbar" aria-valuenow="${pvAtual}" aria-valuemax="${d.pvMax}"><div style="width:${pct}%"></div></div>
-            <div class="linha" style="margin-top:var(--sp-3)">
-              <input type="number" id="pv-delta" value="1" min="1" style="width:80px" aria-label="Quantidade">
-              <button class="btn btn-sm btn-danger" id="pv-dano">− Dano</button>
-              <button class="btn btn-sm" id="pv-cura">+ Cura</button>
-              <button class="btn btn-sm" id="pv-temp">+ Temp</button>
-            </div>
-            <div class="coluna" style="gap:var(--sp-2);margin-top:var(--sp-3)">
-              <div class="linha" style="gap:var(--sp-2);align-items:center">
-                <button class="btn btn-sm" id="desc-curto">${icon('moon')} Descanso curto</button>
-                <button class="btn btn-sm" id="desc-longo">${icon('bed')} Descanso longo</button>
-                <span class="badge" style="white-space:nowrap">Dados de Vida: ${d.nivelTotal - (pc.pv.dadosVidaGastos || 0)}/${d.nivelTotal} ${d.dadosVida.map((x) => x.dado).join('+')}</span>
-              </div>
-              <div class="grid-2" style="gap:var(--sp-2)">
-                <span class="ajuda-inline">Curto (1h): gaste Dados de Vida para curar (1 dado + mod. CON cada).</span>
-                <span class="ajuda-inline">Longo (8h): PV cheios, espaços de magia e recursos de volta.</span>
-              </div>
-            </div>
-            ${pvAtual <= 0 ? blocoTestesMorte(pc) : ''}
-          </div>
-          <div class="grid-3" style="gap:var(--sp-2)">
-            <div class="atributo-caixa"><div class="nome">CA ${tip('Classe de Armadura: ' + d.caFonte)}</div><div class="modif">${d.ca}</div></div>
-            <div class="atributo-caixa"><div class="nome">Iniciativa</div><div class="modif">${C().fmtMod(d.iniciativa)}</div></div>
-            <div class="atributo-caixa"><div class="nome">Desloc.</div><div class="modif" style="font-size:1.1rem">${d.deslocamento} m</div></div>
-          </div>
-          <div class="card">
-            <h3>Atributos & Salvaguardas ${tip('Clique para rolar. Shift = vantagem, Alt = desvantagem. ● = proficiente.')}</h3>
-            <div class="grid-3" style="gap:var(--sp-2)">
-              ${C().ATRIBUTOS.map((a) => `
-                <div class="atributo-caixa">
-                  <div class="nome">${C().NOME_ATRIBUTO[a]}</div>
-                  <div class="modif">${C().fmtMod(d.mods[a])}</div>
-                  <div class="valor">${d.atributos[a]}</div>
-                  ${btnRolar('Teste', '1d20' + (d.mods[a] >= 0 ? '+' : '') + d.mods[a], `data-rotulo="Teste de ${C().NOME_ATRIBUTO[a]}"`)}
-                  ${btnRolar((d.savesProf.includes(a) ? '● ' : '') + 'Save ' + C().fmtMod(d.saves[a]), '1d20' + (d.saves[a] >= 0 ? '+' : '') + d.saves[a], `data-rotulo="Salvaguarda de ${C().NOME_ATRIBUTO[a]}"`)}
-                </div>`).join('')}
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-titulo"><h3>Condições</h3>
-              <label class="linha" style="gap:var(--sp-2);font-size:.85rem"><input type="checkbox" id="pc-insp" ${pc.inspiracao ? 'checked' : ''}> Inspiração ${tip('Gaste para ter vantagem em uma rolagem — recompensa do mestre por bom roleplay.')}</label></div>
-            <div class="linha">
-              ${CONDICOES.map((cd) => `<button class="badge ${pc.condicoes.includes(cd) ? 'badge-cond' : ''}" data-cond="${cd}" style="cursor:pointer">${cd}</button>`).join('')}
-            </div>
+    const fmtMod = C().fmtMod;
+    const cl0 = pc.classes[0] || {};
+
+    // ---- Tira de combate: números mais usados num relance ----
+    const strip = `
+      <div class="combate-strip">
+        <div class="cbx cbx--pv card-pv">
+          <div class="pv-top"><span class="cbx-rot">Pontos de Vida ${tip('A 0 PV você cai inconsciente. PV temporário absorve dano primeiro e não acumula.')}</span>
+            <span class="pv-num">${pvAtual}${pc.pv.temp ? ' <span class="temp">+' + pc.pv.temp + '</span>' : ''}<span class="max"> / ${d.pvMax}</span></span></div>
+          <div class="pv-barra" role="progressbar" aria-valuenow="${pvAtual}" aria-valuemax="${d.pvMax}"><div style="width:${pct}%"></div></div>
+          <div class="pv-quick">
+            <input type="number" id="pv-delta" value="1" min="1" aria-label="Quantidade">
+            <button class="btn btn-sm btn-danger" id="pv-dano">− Dano</button>
+            <button class="btn btn-sm" id="pv-cura">+ Cura</button>
+            <button class="btn btn-sm" id="pv-temp">+ Temp</button>
           </div>
         </div>
-        <div class="coluna">
-          <div class="card">
-            <h3>Perícias ${tip('1d20 + modificador do atributo + proficiência (●) se treinado.')}</h3>
-            <table class="tabela"><tbody>
-              ${(D().pericias || []).map((p) => `
-                <tr><td>${d.proficientes.includes(p.id) ? '●' : '○'} ${esc(p.nome)} <span style="color:var(--ink-faint)">(${p.atributo.toUpperCase()})</span></td>
-                <td style="text-align:right">${btnRolar(C().fmtMod(d.pericias[p.id]), '1d20' + (d.pericias[p.id] >= 0 ? '+' : '') + d.pericias[p.id], `data-rotulo="${esc(p.nome)}"`)}</td></tr>`).join('')}
-            </tbody></table>
-            <p class="ajuda-inline">Percepção passiva: <b>${d.percepcaoPassiva}</b></p>
-          </div>
-          ${(() => {
-            const sc2 = d.subclassePrimaria;
-            const oi = sc2 && sc2.opcoesInternas;
-            if (!oi) return '';
-            const nv2 = pc.classes[0].nivel || 1;
-            const qtd = (function (o, n) { if (!Array.isArray(o.escolheQtd)) return o.escolheQtd || 0; let q = 0; for (let i = 0; i < n && i < o.escolheQtd.length; i++) if (o.escolheQtd[i] != null) q = o.escolheQtd[i]; return q; })(oi, nv2);
-            if (qtd < 1) return '';
-            const escolhidas = ((pc.escolhasSubclasse || {})[oi.categoria] || []);
-            const ops = escolhidas.map((id2) => (oi.opcoes || []).find((o) => o.id === id2)).filter(Boolean);
-            return `<div class="card"><h3>${esc(sc2.nome)} — ${esc(oi.rotulo)} <span class="badge">${escolhidas.length}/${qtd}</span>
-              <button class="btn btn-sm" id="btn-escolhas-sub" style="float:right">${escolhidas.length < qtd ? 'Escolher' : 'Trocar'}</button></h3>
-              ${ops.length ? ops.map((op) => `<p style="margin:4px 0"><b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<br><span class="ajuda-inline">${esc(op.resumo || '')}</span></p>`).join('') : '<p class="estado-erro">Pendente: escolha para completar a ficha.</p>'}
-            </div>`;
-          })()}
-          ${d.recursos.length ? `<div class="card"><h3>Recursos</h3>
-            ${d.recursos.map((r) => `
-              <div class="linha" style="justify-content:space-between;padding:4px 0">
-                <span>${esc(r.nome)} <span class="badge">${r.recupera === 'curto' ? 'desc. curto' : 'desc. longo'}</span></span>
-                <span class="linha" style="gap:var(--sp-1)">
-                  <button class="btn btn-sm" data-rec-usa="${esc(r.nome)}" ${r.gastos >= r.max ? 'disabled' : ''}>usar</button>
-                  <b>${r.max === Infinity ? '∞' : (r.max - r.gastos) + '/' + r.max}</b>
-                </span>
-              </div>`).join('')}
-          </div>` : ''}
-          <div class="card">
-            <div class="card-titulo"><h3>Nível ${d.nivelTotal}</h3>
-              <button class="btn btn-sm" id="btn-levelup" ${d.nivelTotal >= 20 ? 'disabled' : ''}>${icon('arrowup')} Subir de nível</button></div>
-            <p class="ajuda-inline">${esc(d.classePrimaria ? d.classePrimaria.nome : '')} ${pc.classes[0] && pc.classes[0].subclasse && d.classePrimaria ? (function () { const sc = C().getSubclasse(d.classePrimaria, pc.classes[0].subclasse); return sc ? '· ' + esc(sc.nome) : ''; })() : ''}
-              ${(d.resistencias || []).length ? `<br><span class="ajuda-inline">Resistências: ${d.resistencias.map((r) => esc(r)).join(', ')}</span>` : ''}${(d.sentidos || []).length ? `<span class="ajuda-inline"> · Sentidos: ${d.sentidos.map((x) => esc(x)).join(', ')}</span>` : ''}${d.profExtras && (d.profExtras.armaduras.length || d.profExtras.armas.length || d.profExtras.ferramentas.length) ? `<span class="ajuda-inline"> · Prof. da subclasse: ${[...d.profExtras.armaduras, ...d.profExtras.armas, ...d.profExtras.ferramentas].map((x) => esc(x)).join(', ')}</span>` : ''} · Proficiência +${d.prof}</p>
-            ${(d.classePrimaria && d.classePrimaria.features || []).filter((f) => f.nivel <= (pc.classes[0] ? pc.classes[0].nivel : 1)).slice(-4).map((f) => `<p style="font-size:.88rem"><b>${esc(f.nome)}</b> <span style="color:var(--ink-faint)">(nv ${f.nivel})</span><br>${esc(f.resumo || '')}</p>`).join('')}
-          </div>
-          <div class="card">
-            <h3>Log de rolagens</h3>
-            ${(pc.logRolagens || []).slice(0, 8).map((l) => `<p style="font-size:.82rem;font-family:var(--font-mono);margin:2px 0"><span style="color:var(--ink-faint)">${esc(l.rotulo)}:</span> ${esc(l.resultado)}</p>`).join('') || '<p class="ajuda-inline">Nenhuma rolagem ainda — clique numa perícia ou salvaguarda.</p>'}
-          </div>
+        <div class="cbx"><span class="cbx-rot">Classe de Armadura ${tip('Classe de Armadura: ' + esc(d.caFonte))}</span><span class="cbx-val">${d.ca}</span></div>
+        <div class="cbx"><span class="cbx-rot">Iniciativa</span><span class="cbx-val">${fmtMod(d.iniciativa)}</span></div>
+        <div class="cbx"><span class="cbx-rot">Deslocamento</span><span class="cbx-val">${d.deslocamento}<span class="cbx-un"> m</span></span></div>
+        <div class="cbx"><span class="cbx-rot">Proficiência</span><span class="cbx-val">+${d.prof}</span></div>
+        <div class="cbx"><span class="cbx-rot">Percepção passiva</span><span class="cbx-val">${d.percepcaoPassiva}</span></div>
+      </div>`;
+
+    // ---- Barra de estado: inspiração + condições sempre visíveis ----
+    const estado = `
+      <div class="estado-band">
+        <span class="eb-rot">Estado</span>
+        <label class="linha" style="gap:var(--sp-1);font-size:.85rem"><input type="checkbox" id="pc-insp" ${pc.inspiracao ? 'checked' : ''}> Inspiração ${tip('Gaste para ter vantagem em uma rolagem — recompensa do mestre por bom roleplay.')}</label>
+        <span style="width:1px;align-self:stretch;background:var(--border)"></span>
+        <span class="eb-rot">Condições</span>
+        <div class="cond-chips">
+          ${CONDICOES.map((cd) => `<button class="badge ${pc.condicoes.includes(cd) ? 'badge-cond' : ''}" data-cond="${cd}">${cd}</button>`).join('')}
         </div>
+      </div>`;
+
+    const morte = pvAtual <= 0 ? `<div class="card">${blocoTestesMorte(pc)}</div>` : '';
+
+    // ---- Nível / features ----
+    const subclasseNome = (d.classePrimaria && cl0.subclasse) ? (function () { const sc = C().getSubclasse(d.classePrimaria, cl0.subclasse); return sc ? sc.nome : ''; })() : '';
+    const nivelCard = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Nível ${d.nivelTotal}${subclasseNome ? ' — ' + esc(subclasseNome) : ''}</h3>
+          <button class="btn btn-sm" id="btn-levelup" ${d.nivelTotal >= 20 ? 'disabled' : ''}>${icon('arrowup')} Subir</button></div>
+        <p class="ajuda-inline">${esc(d.classePrimaria ? d.classePrimaria.nome : '')} · Proficiência +${d.prof}${(d.resistencias || []).length ? ` · Resist.: ${d.resistencias.map((r) => esc(r)).join(', ')}` : ''}${(d.sentidos || []).length ? ` · Sentidos: ${d.sentidos.map((x) => esc(x)).join(', ')}` : ''}${d.profExtras && (d.profExtras.armaduras.length || d.profExtras.armas.length || d.profExtras.ferramentas.length) ? ` · Prof. subclasse: ${[...d.profExtras.armaduras, ...d.profExtras.armas, ...d.profExtras.ferramentas].map((x) => esc(x)).join(', ')}` : ''}</p>
+        ${(d.classePrimaria && d.classePrimaria.features || []).filter((f) => f.nivel <= (cl0.nivel || 1)).slice(-4).map((f) => `<div class="feature-linha"><b>${esc(f.nome)}</b> <span class="f-nv">(nv ${f.nivel})</span><p>${esc(f.resumo || '')}</p></div>`).join('')}
+      </div>`;
+
+    // ---- Escolhas internas de subclasse (Mestre de Batalha etc.) ----
+    const escolhasCard = (() => {
+      const sc2 = d.subclassePrimaria;
+      const oi = sc2 && sc2.opcoesInternas;
+      if (!oi) return '';
+      const nv2 = cl0.nivel || 1;
+      const qtd = (function (o, n) { if (!Array.isArray(o.escolheQtd)) return o.escolheQtd || 0; let q = 0; for (let i = 0; i < n && i < o.escolheQtd.length; i++) if (o.escolheQtd[i] != null) q = o.escolheQtd[i]; return q; })(oi, nv2);
+      if (qtd < 1) return '';
+      const escolhidas = ((pc.escolhasSubclasse || {})[oi.categoria] || []);
+      const ops = escolhidas.map((id2) => (oi.opcoes || []).find((o) => o.id === id2)).filter(Boolean);
+      return `<div class="card card--compacto">
+        <div class="card-titulo"><h3>${esc(sc2.nome)} — ${esc(oi.rotulo)} <span class="badge">${escolhidas.length}/${qtd}</span></h3>
+          <button class="btn btn-sm" id="btn-escolhas-sub">${escolhidas.length < qtd ? 'Escolher' : 'Trocar'}</button></div>
+        ${ops.length ? ops.map((op) => `<div class="feature-linha"><b>${esc(op.nome)}</b>${op.dado ? ' <span class="badge">' + op.dado + '</span>' : ''}<p>${esc(op.resumo || '')}</p></div>`).join('') : '<p class="estado-erro">Pendente: escolha para completar a ficha.</p>'}
+      </div>`;
+    })();
+
+    // ---- Atributos (linhas compactas) ----
+    const atributosCard = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Atributos ${tip('Clique para rolar. Shift = vantagem, Alt = desvantagem. ● = proficiente.')}</h3></div>
+        ${C().ATRIBUTOS.map((a) => `
+          <div class="attr-linha">
+            <span class="a-mod">${fmtMod(d.mods[a])}</span>
+            <span class="a-id"><span class="a-nome">${C().NOME_ATRIBUTO[a]}</span><br><span class="a-val">${d.atributos[a]} · valor</span></span>
+            <span class="a-rolagens">${btnRolar('Teste', '1d20' + (d.mods[a] >= 0 ? '+' : '') + d.mods[a], `data-rotulo="Teste de ${esc(C().NOME_ATRIBUTO[a])}"`)}${btnSave(a, d)}</span>
+          </div>`).join('')}
+      </div>`;
+
+    // ---- Perícias (lista compacta em 2 colunas) ----
+    const periciasCard = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Perícias ${tip('1d20 + modificador do atributo + proficiência (●) se treinado.')}</h3><span class="conta">passiva ${d.percepcaoPassiva}</span></div>
+        <div class="pericia-lista">
+          ${(D().pericias || []).map((p) => `<div class="pericia-linha"><span class="prof ${d.proficientes.includes(p.id) ? 'on' : ''}">${d.proficientes.includes(p.id) ? '●' : '○'}</span><span class="p-nome">${esc(p.nome)} <span class="p-atr">${esc(p.atributo.toUpperCase())}</span></span>${btnRolar(C().fmtMod(d.pericias[p.id]), '1d20' + (d.pericias[p.id] >= 0 ? '+' : '') + d.pericias[p.id], `data-rotulo="${esc(p.nome)}"`)}</div>`).join('')}
+        </div>
+      </div>`;
+
+    // ---- Ações rápidas (descanso) ----
+    const acoesCard = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Ações rápidas</h3></div>
+        <div class="acao-rapida">
+          <button class="btn btn-sm" id="desc-curto">${icon('moon')} Descanso curto</button>
+          <button class="btn btn-sm" id="desc-longo">${icon('bed')} Descanso longo</button>
+          <span class="badge" style="white-space:nowrap">Dados de Vida ${d.nivelTotal - (pc.pv.dadosVidaGastos || 0)}/${d.nivelTotal} ${d.dadosVida.map((x) => x.dado).join('+')}</span>
+        </div>
+      </div>`;
+
+    // ---- Recursos ----
+    const recursosCard = d.recursos.length ? `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Recursos</h3></div>
+        ${d.recursos.map((r) => `<div class="recurso-linha"><span>${esc(r.nome)} <span class="badge">${r.recupera === 'curto' ? 'desc. curto' : 'desc. longo'}</span></span><span class="linha" style="gap:var(--sp-1)"><button class="btn btn-sm" data-rec-usa="${esc(r.nome)}" ${r.gastos >= r.max ? 'disabled' : ''}>usar</button><b class="r-pips">${r.max === Infinity ? '∞' : (r.max - r.gastos) + '/' + r.max}</b></span></div>`).join('')}
+      </div>` : '';
+
+    // ---- Log de rolagens ----
+    const logCard = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Log de rolagens</h3></div>
+        ${(pc.logRolagens || []).slice(0, 8).map((l) => `<div class="log-linha"><span class="l-rot">${esc(l.rotulo)}:</span> <span class="l-res">${esc(l.resultado)}</span></div>`).join('') || '<p class="ajuda-inline">Nenhuma rolagem ainda — clique numa perícia ou salvaguarda.</p>'}
+      </div>`;
+
+    // ---- Magias dobradas em Combate (só conjuradores) ----
+    const mag = d.conjuracao ? cartoesMagia(pc, d) : { col1: '', col3: '' };
+
+    const col1 = nivelCard + escolhasCard + mag.col1;
+    const col2 = atributosCard + periciasCard + (d.conjuracao ? logCard : '');
+    const col3 = acoesCard + recursosCard + (d.conjuracao ? mag.col3 : logCard);
+
+    return `${strip}${estado}${morte}
+      <div class="ficha-grade">
+        <div class="coluna">${col1}</div>
+        <div class="coluna">${col2}</div>
+        <div class="coluna">${col3}</div>
       </div>`;
   }
   function bindCombate(el, pc, d, App) {
@@ -270,6 +388,7 @@
     const lu = el.querySelector('#btn-levelup');
     if (lu) lu.onclick = () => dialogoLevelUp(pc, d, App);
     bindTestesMorte(el, pc, App); // tracker de morte (só existe no DOM quando PV ≤ 0)
+    if (d.conjuracao) bindMagias(el, pc, d, App); // controles de magia dobrados em Combate
   }
 
   // Level-up assistido (§9): PV, ASI nos níveis certos, features novas.
@@ -722,63 +841,8 @@
   }
 
   // ===== Subtab: Magias =====
-  function subMagias(pc, d, App) {
-    const { esc, tip } = U();
-    const cj = d.conjuracao;
-    if (!cj) return U().estadoVazio('🗡️', 'Sem conjuração', 'Sua classe não conjura magias neste nível.', `<button class="btn" onclick="App.navegar('ficha',{sub:'combate'})">Voltar ao combate</button>`);
-    const magias = (D().magias || []);
-    const conhecidas = pc.magias.conhecidas.map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
-    const bonus = (d.magiasBonus || []).map((id) => magias.find((m) => m.id === id)).filter(Boolean).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
-    const gastos = pc.magias.slotsGastos || {};
-    // Preparado puro (clérigo/druida/paladino): a ficha lista a CLASSE inteira por círculo
-    // (preparadas primeiro); truques continuam vindo de `conhecidas`.
-    const modoPrep = !!cj.preparada && cj.conhecidasMax == null;
-    const clIdFicha = pc.classes[0] && pc.classes[0].classe;
-    const maxCircFicha = cj.slots ? cj.slots.reduce((mx, sl, i) => (sl > 0 ? i + 1 : mx), 0) : (cj.slotsPacto ? cj.slotsPacto.circulo : 1);
-    const daClasse = modoPrep ? magias.filter((m) => (m.classes || []).includes(clIdFicha) && m.circulo > 0 && m.circulo <= maxCircFicha) : [];
-    const listaDoCirc = (circ) => {
-      if (circ === 0 || !modoPrep) return conhecidas.filter((m) => m.circulo === circ);
-      const prep = pc.magias.preparadas || [];
-      return daClasse.filter((m) => m.circulo === circ)
-        .sort((a, b) => Number(prep.includes(b.id)) - Number(prep.includes(a.id)) || a.nome.localeCompare(b.nome, 'pt'));
-    };
-    return `
-      <div class="card" style="margin-bottom:var(--sp-3)">
-        <div class="linha" style="justify-content:space-between">
-          <span>CD <b>${cj.cd}</b> · Ataque mágico <b>${C().fmtMod(cj.ataque)}</b> ${btnRolar('🎲 Ataque mágico', '1d20+' + cj.ataque, `data-rotulo="Ataque mágico"`)}</span>
-          ${cj.preparada ? `<span>Preparadas: <b>${pc.magias.preparadas.length}/${cj.preparadasMax}</b> ${tip('Após cada descanso longo você pode trocar quais magias estão preparadas.')}</span>` : ''}
-          <button class="btn btn-sm" id="btn-gerenciar-magias">${icon('sparkle')} Gerenciar magias</button>
-        </div>
-        ${bonus.length ? `<div style="margin-top:var(--sp-2);border-top:1px solid var(--border);padding-top:8px">
-          <b>${d.subclassePrimaria ? esc(d.subclassePrimaria.nome) : 'Subclasse'} — sempre preparadas</b> ${tip('Concedidas pela subclasse; não contam no seu limite de magias conhecidas e não podem ser removidas.')}<br>
-          ${bonus.map((mg) => `<span class="badge" title="${esc(mg.resumo || '')}">${esc(mg.nome)} (${mg.circulo === 0 ? 'truque' : mg.circulo + 'º'})</span>`).join(' ')}
-        </div>` : ''}
-        ${cj.slots ? `<div class="linha" style="margin-top:var(--sp-2)">${cj.slots.map((s, i) => {
-          if (s <= 0) return '';
-          const usados = gastos[i + 1] || 0;
-          return `<span class="badge" style="font-size:.85rem">${i + 1}º: ${'●'.repeat(Math.max(0, s - usados))}${'○'.repeat(usados)}
-            <button class="btn btn-sm btn-ghost" data-slot-usa="${i + 1}" ${usados >= s ? 'disabled' : ''} title="gastar espaço">−</button>
-            <button class="btn btn-sm btn-ghost" data-slot-volta="${i + 1}" ${usados <= 0 ? 'disabled' : ''} title="recuperar espaço">+</button></span>`;
-        }).join('')}</div>` : ''}
-        ${cj.slotsPacto ? `<div class="linha" style="margin-top:var(--sp-2)"><span class="badge">Pacto: ${cj.slotsPacto.slots}× espaços de ${cj.slotsPacto.circulo}º círculo
-          <button class="btn btn-sm btn-ghost" data-slot-usa="pacto" ${(gastos.pacto || 0) >= cj.slotsPacto.slots ? 'disabled' : ''}>−</button>
-          <span>${(cj.slotsPacto.slots - (gastos.pacto || 0))} livres</span></span></div>` : ''}
-      </div>
-      ${!conhecidas.length && !modoPrep ? U().estadoVazio(icon('sparkle'), 'Nenhuma magia escolhida', 'Use o botão “Gerenciar magias” acima para escolher truques e magias da sua classe.', '') : ''}
-      ${modoPrep ? `<p class="ajuda-inline">Sua classe acessa toda a lista abaixo — marque as <b>preparadas do dia</b> (${pc.magias.preparadas.length}/${cj.preparadasMax}); elas aparecem no topo de cada círculo.</p>` : ''}
-      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((circ) => {
-        const doCirc = listaDoCirc(circ);
-        if (!doCirc.length) return '';
-        return `<h3 style="margin-top:var(--sp-3)">${circ === 0 ? 'Truques' : circ + 'º círculo'}</h3>
-          ${doCirc.map((m) => `
-            <div class="linha" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0">
-              <span>${cj.preparada && circ > 0 ? `<input type="checkbox" data-prep="${m.id}" ${pc.magias.preparadas.includes(m.id) ? 'checked' : ''} aria-label="preparada"> ` : ''}
-                <button class="btn btn-ghost btn-sm" data-ver-magia="${m.id}" style="font-weight:700">${esc(m.nome)}</button>
-                ${m.concentracao ? '<span class="badge">C</span>' : ''}${m.ritual ? '<span class="badge">R</span>' : ''}</span>
-              <span style="color:var(--ink-faint);font-size:.82rem">${esc(m.tempo || '')} · ${esc(m.alcance || '')}</span>
-            </div>`).join('')}`;
-      }).join('')}`;
-  }
+  // As magias foram DOBRADAS na aba Combate (§3.3): subCombate monta os cartões via
+  // cartoesMagia()/dadosMagias() e bindCombate chama bindMagias() abaixo p/ os controles.
   function bindMagias(el, pc, d, App) {
     const bg = el.querySelector('#btn-gerenciar-magias');
     if (bg) bg.onclick = () => dialogoGerenciarMagias(pc, App, null);
@@ -840,20 +904,22 @@
   function subInventario(pc, d, App) {
     const { esc, tip } = U();
     const eq = D().equipamento || {};
+    const m = pc.moedas || {};
+    const totalPo = Math.round(((m.pc || 0) * 0.01 + (m.pp || 0) * 0.1 + (m.pe || 0) * 0.5 + (m.po || 0) + (m.pl || 0) * 10) * 10) / 10;
     return `
       <div class="grid-2">
         <div class="coluna">
-          <div class="card">
+          <div class="card card--compacto">
             <div class="card-titulo"><h3>Equipamento</h3>
               <button class="btn btn-sm" id="inv-add">${icon('plus')} Adicionar</button></div>
             ${pc.equipamento.length ? `<table class="tabela"><tbody>
-              ${pc.equipamento.map((it, i) => `<tr><td>${esc(it.nome)}</td><td style="width:70px">${ehLinhaPacote(it) ? '<span class="ajuda-inline" title="pacote inicial (não contável)">pacote</span>' : `<input type="number" data-inv-qtd="${i}" value="${it.qtd || 1}" min="0" style="min-height:36px;padding:4px 8px;text-align:center">`}</td><td style="width:44px"><button class="btn btn-sm btn-ghost" data-inv-del="${i}" aria-label="remover">${icon('trash')}</button></td></tr>`).join('')}
+              ${pc.equipamento.map((it, i) => `<tr><td>${esc(it.nome)}</td><td style="width:70px">${ehLinhaPacote(it) ? '<span class="ajuda-inline" title="pacote inicial (não contável)">pacote</span>' : `<input type="number" data-inv-qtd="${i}" value="${it.qtd || 1}" min="0" style="min-height:34px;padding:4px 8px;text-align:center">`}</td><td style="width:44px"><button class="btn btn-sm btn-ghost" data-inv-del="${i}" aria-label="remover">${icon('trash')}</button></td></tr>`).join('')}
             </tbody></table>` : U().estadoVazio(icon('backpack'), 'Mochila vazia', 'Adicione itens ou reabra a criação para pegar o pacote da classe.')}
           </div>
-          <div class="card">
-            <h3>Armadura equipada ${tip('Muda sua CA automaticamente. Armadura pesada ignora DES; média soma até +2.')}</h3>
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>Armadura equipada ${tip('Muda sua CA automaticamente. Armadura pesada ignora DES; média soma até +2.')}</h3></div>
             <div class="linha">
-              <select id="inv-arm" aria-label="Armadura">
+              <select id="inv-arm" aria-label="Armadura" style="flex:1">
                 <option value="">Sem armadura</option>
                 ${(eq.armaduras || []).filter((a) => a.tipo !== 'escudo').map((a) => `<option value="${a.id}" ${pc.armadura.armaduraId === a.id ? 'selected' : ''}>${esc(a.nome)} (CA ${a.caBase}${a.somaDes ? '+DES' + (a.maxDes ? ' máx' + a.maxDes : '') : ''})</option>`).join('')}
               </select>
@@ -863,21 +929,21 @@
           </div>
         </div>
         <div class="coluna">
-          <div class="card">
-            <h3>Moedas ${tip('10 PC = 1 PP · 10 PP = 1 PO · 10 PO = 1 PL. Eletro (PE) vale 5 PP.')}</h3>
-            <div class="linha">
-              ${['pc', 'pp', 'pe', 'po', 'pl'].map((mo) => `<label class="campo" style="width:80px"><span class="rotulo">${mo.toUpperCase()}</span><input type="number" data-moeda="${mo}" value="${pc.moedas[mo] || 0}" min="0"></label>`).join('')}
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>Moedas ${tip('10 PC = 1 PP · 10 PP = 1 PO · 10 PO = 1 PL. Eletro (PE) vale 5 PP.')}</h3><span class="conta">≈ ${totalPo} po</span></div>
+            <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
+              ${['pc', 'pp', 'pe', 'po', 'pl'].map((mo) => `<label class="linha" style="gap:var(--sp-1);margin:0"><span class="rotulo" style="margin:0${mo === 'po' ? ';color:var(--accent)' : ''}">${mo.toUpperCase()}</span><input type="number" data-moeda="${mo}" value="${m[mo] || 0}" min="0" style="width:64px;min-height:34px;text-align:center"></label>`).join('')}
             </div>
           </div>
-          <div class="card">
-            <h3>Armas de referência ${tip('Tabela SRD — o dano soma FOR (corpo a corpo) ou DES (distância/acuidade).')}</h3>
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>Armas de referência ${tip('Tabela SRD — o dano soma FOR (corpo a corpo) ou DES (distância/acuidade).')}</h3></div>
             <table class="tabela"><thead><tr><th>Arma</th><th>Dano</th><th></th></tr></thead><tbody>
               ${(eq.armas || []).slice(0, 12).map((a) => {
                 const usaDes = (a.propriedades || []).some((p) => /acuidade/i.test(p)) || a.tipo === 'distancia' || a.tipo === 'à distância';
                 const modAtq = usaDes ? Math.max(d.mods.des, d.mods.for) : d.mods.for;
                 const dmgBase = (a.dano.match(/\d+d\d+/) || ['1d6'])[0];
                 return `<tr><td>${esc(a.nome)}</td><td>${esc(a.dano)} ${esc(a.tipoDano || '')}</td>
-                  <td>${btnRolar('atq ' + C().fmtMod(modAtq + d.prof), '1d20+' + (modAtq + d.prof), `data-rotulo="Ataque: ${esc(a.nome)}"`)}
+                  <td class="linha" style="gap:4px">${btnRolar('atq ' + C().fmtMod(modAtq + d.prof), '1d20+' + (modAtq + d.prof), `data-rotulo="Ataque: ${esc(a.nome)}"`)}
                   ${btnRolar('dano', dmgBase + (modAtq >= 0 ? '+' + modAtq : String(modAtq)), `data-rotulo="Dano: ${esc(a.nome)}"`)}</td></tr>`;
               }).join('')}
             </tbody></table>
@@ -939,23 +1005,23 @@
     return `
       <div class="grid-2">
         <div class="coluna">
-          <div class="card">
-            <h3>${ant ? esc(U().nomeBi(ant)) : 'Sem antecedente'}</h3>
-            ${ant ? `<p>${esc(ant.descricao || '')}</p><p><b>${esc(ant.caracteristica ? ant.caracteristica.nome : '')}</b>: ${esc(ant.caracteristica ? ant.caracteristica.resumo : '')}</p>` : ''}
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>${ant ? esc(U().nomeBi(ant)) : 'Sem antecedente'}</h3></div>
+            ${ant ? `<p style="margin:0 0 var(--sp-2);font-size:.9rem;color:var(--ink-dim)">${esc(ant.descricao || '')}</p><p style="margin:0;font-size:.9rem"><b>${esc(ant.caracteristica ? ant.caracteristica.nome : '')}:</b> ${esc(ant.caracteristica ? ant.caracteristica.resumo : '')}</p>` : ''}
           </div>
-          <div class="card">
-            <h3>Personalidade</h3>
-            ${[['tracos', 'Traço'], ['ideais', 'Ideal'], ['vinculos', 'Vínculo'], ['defeitos', 'Defeito']].map(([k, r]) => `<p><b>${r}:</b> ${esc((h[k] || [])[0] || '—')}</p>`).join('')}
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>Personalidade</h3></div>
+            ${[['tracos', 'Traço'], ['ideais', 'Ideal'], ['vinculos', 'Vínculo'], ['defeitos', 'Defeito']].map(([k, r]) => `<p style="margin:2px 0;font-size:.9rem"><b>${r}:</b> ${esc((h[k] || [])[0] || '—')}</p>`).join('')}
           </div>
           ${reputacaoCard(pc, App, esc)}
         </div>
         <div class="coluna">
-          <div class="card">
-            <h3>História</h3>
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>História</h3></div>
             <textarea data-hist-back rows="8">${esc(h.backstory || '')}</textarea>
           </div>
-          <div class="card">
-            <h3>Anotações</h3>
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>Anotações</h3></div>
             <textarea data-hist-notas rows="6" placeholder="NPCs que conheci, dívidas, pistas...">${esc(pc.anotacoes || '')}</textarea>
           </div>
         </div>
@@ -975,7 +1041,7 @@
       if (v < 60) return ['Amigável', 'badge-acento'];
       return ['Aliado', 'badge-acento'];
     };
-    return `<div class="card"><h3>Reputação com facções</h3>
+    return `<div class="card card--compacto"><div class="card-titulo"><h3>Reputação com facções</h3></div>
       ${faccoes.map((f) => {
         const v = parseInt(f.reputacao[pc.id], 10) || 0;
         const [txt, cls] = rotulo(v);
@@ -1200,17 +1266,16 @@
       // Sub-abas (Combate/Magias/Inventário/História) vivem na rail lateral e na tabbar mobile —
       // a tira duplicada sob o nome foi removida (toda navegação é pela barra lateral).
       el.innerHTML = `
-        <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:var(--sp-3);flex-wrap:wrap">
-          <div class="linha">
+        <div class="card ficha-cab linha nao-imprimir" style="justify-content:space-between;margin-bottom:var(--sp-3);flex-wrap:wrap;gap:var(--sp-3)">
+          <div class="linha" style="gap:var(--sp-3)">
             <span class="avatar-aro">${g.DND.avatar.iniciais(pc.identidade.nome, 56, { spriteId: pc.spriteId || g.DND_DATA.spriteRetratoPC(d.classePrimaria && d.classePrimaria.id, d.raca && d.raca.id) })}</span>
             <div>
-              <h1 style="margin:0">${esc(pc.identidade.nome || 'Sem nome')}</h1>
-              <span style="color:var(--ink-dim);font-size:.88rem">${d.raca ? g.DND.icons.raca(d.raca.id) + ' ' + esc(d.raca.nome) : ''} ${d.classePrimaria ? g.DND.icons.classe(d.classePrimaria.id) + ' ' + esc(d.classePrimaria.nome) : ''} nv ${d.nivelTotal}</span>
+              <p class="hc-nome">${esc(pc.identidade.nome || 'Sem nome')}</p>
+              <div class="hc-sub">${d.raca ? `<span>${g.DND.icons.raca(d.raca.id)} ${esc(d.raca.nome)}</span>` : ''}${d.classePrimaria ? `<span>${g.DND.icons.classe(d.classePrimaria.id)} ${esc(d.classePrimaria.nome)}</span>` : ''}<span>nível ${d.nivelTotal}</span><span class="badge badge-acento" title="Bônus de proficiência">prof. +${d.prof}</span></div>
             </div>
-            <span class="badge badge-acento" title="Bônus de proficiência">prof. +${d.prof}</span>
-            ${c.personagens.length > 1 ? `<select id="troca-pc" aria-label="Trocar personagem">${c.personagens.map((p) => `<option value="${p.id}" ${p.id === pc.id ? 'selected' : ''}>${esc(p.identidade.nome || '(sem nome)')}</option>`).join('')}</select>` : ''}
           </div>
-          <div class="linha">
+          <div class="linha" style="gap:var(--sp-2)">
+            ${c.personagens.length > 1 ? `<select id="troca-pc" aria-label="Trocar personagem" style="width:auto">${c.personagens.map((p) => `<option value="${p.id}" ${p.id === pc.id ? 'selected' : ''}>${esc(p.identidade.nome || '(sem nome)')}</option>`).join('')}</select>` : ''}
             <button class="btn btn-sm" onclick="window.print()">${icon('print')} Ficha em PDF</button>
             <button class="btn btn-sm" onclick="App.abrirSaveHub()">${icon('save')} Salvar / Carregar</button>
             <button class="btn btn-sm btn-danger" id="pc-apagar">${icon('trash',{label:'Apagar'})}</button>
@@ -1220,9 +1285,10 @@
         ${fichaImpressao(pc, d)}`;
       const corpo = el.querySelector('#ficha-corpo');
       const mapa = {
-        combate: [subCombate, bindCombate], magias: [subMagias, bindMagias],
+        combate: [subCombate, bindCombate],
         inventario: [subInventario, bindInventario], historia: [subHistoria, bindHistoria],
       };
+      // 'magias' foi dobrada em Combate (conjuradores) — redireciona saves/atalhos antigos.
       const [renderFn, bindFn] = mapa[sub] || mapa.combate;
       corpo.innerHTML = renderFn(pc, d, App);
       bindFn(corpo, pc, d, App);

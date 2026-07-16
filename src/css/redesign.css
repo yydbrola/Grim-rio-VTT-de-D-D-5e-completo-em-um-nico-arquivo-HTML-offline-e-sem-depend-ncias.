@@ -1,0 +1,201 @@
+/* ==========================================================================
+   REDESIGN — Grimório Brutalista v2  (camada ADITIVA sobre main.css)
+   Portado da galeria de referência do agente de design (parte do JOGADOR).
+   Tudo usa os tokens --sp-*, --accent, --orn-ouro*, --border, Cinzel.
+   Nenhuma cor nova. Classes só-da-galeria (.gal-*, .drawer-demo/-static,
+   .icone-prop/-card/-depara/-glyph/-contexto) NÃO são portadas.
+   ========================================================================== */
+
+/* ---------- Ícones SVG monolinha ----------
+   icon() emite <svg class="ico ico-svg" ...>. currentColor deixa o glifo
+   herdar a cor do texto (tema-aware). O tamanho vem de .ico (--ico-sz). */
+svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; stroke-linejoin: miter; overflow: visible; }
+
+/* ---------- MASTHEAD de tela (eyebrow + título + subtítulo) ----------
+   Substitui/complementa .tela-hero quando a tela precisa de um título forte
+   com linha-guia acima. Fio dourado duplo embaixo (identidade). */
+.hero { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-5); padding-bottom: var(--sp-3); border-bottom: 2px solid var(--orn-ouro); }
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px; background: linear-gradient(90deg, var(--orn-ouro), transparent 65%); }
+.hero-tit { min-width: 0; }
+.hero-eyebrow { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-display); font-size: .7rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--orn-ouro-escuro); margin-bottom: var(--sp-1); }
+.hero-eyebrow::before { content: "\25C6"; color: var(--orn-ouro); font-size: .8em; }
+.hero h1 { margin: 0; font-size: 1.9rem; letter-spacing: .045em; color: var(--accent); text-shadow: 1px 1px 0 var(--shadow-color); line-height: 1.05; }
+.hero-sub { color: var(--ink-dim); font-size: .92rem; margin-top: var(--sp-2); max-width: 62ch; text-wrap: pretty; }
+.hero-acoes { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+
+/* ---------- CARD compacto + cabeçalho de card com contagem ----------
+   Reduz o respiro interno onde a densidade importa (ficha/sessão). */
+.card--compacto { padding: var(--sp-3); }
+.card-titulo .conta { font: 700 .72rem var(--font-mono); color: var(--ink-faint); letter-spacing: .04em; }
+
+/* ---------- SUBTÍTULO de bloco (rótulo pequeno gravado) ---------- */
+.rotulo-bloco { font-family: var(--font-display); font-size: .64rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--orn-ouro-escuro); margin: 0 0 var(--sp-2); display: flex; align-items: center; gap: var(--sp-2); }
+
+/* =====================================================================
+   TELA INICIAL — portas com hierarquia interna (eyebrow/ícone/título/desc/ação)
+   ===================================================================== */
+.grim-mark { text-align: center; margin: 0 auto var(--sp-2); }
+.grim-mark .rune { font-size: 2.6rem; color: var(--accent); display: block; line-height: 1; }
+.grim-mark h1 { font-size: 2.6rem; letter-spacing: .12em; margin: var(--sp-2) 0 var(--sp-3); color: var(--accent); text-shadow: 2px 2px 0 var(--shadow-color); }
+.grim-mark .regua-dupla { width: 220px; max-width: 60%; height: 0; margin: var(--sp-3) auto; border: none; border-top: 2px solid var(--orn-ouro); position: relative; }
+.grim-mark .regua-dupla::after { content: "\25C6"; position: absolute; top: -.62em; left: 50%; transform: translateX(-50%); background: var(--bg); padding: 0 10px; color: var(--orn-ouro); font-size: .8rem; }
+.grim-mark p { color: var(--ink-dim); max-width: 60ch; margin: 0 auto; }
+
+/* .porta agora é um cartão editorial (texto à esquerda, ação no rodapé). */
+.firstrun .porta { text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-5) var(--sp-4) var(--sp-4); }
+.porta-topo { display: flex; align-items: center; gap: var(--sp-3); width: 100%; }
+.porta-medalhao { flex: none; width: 52px; height: 52px; display: grid; place-items: center; font-size: 1.7rem; border: 2px solid var(--orn-ouro); background: var(--surface-2); box-shadow: inset 0 0 12px rgba(0,0,0,.25); }
+.porta-eyebrow { font-family: var(--font-display); font-size: .62rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--orn-ouro-escuro); }
+.firstrun .porta h3 { margin: var(--sp-1) 0 0; color: var(--accent); font-size: 1.15rem; letter-spacing: .03em; }
+.firstrun .porta p { color: var(--ink-dim); font-size: .9rem; margin: 0; text-wrap: pretty; }
+.porta-entrar { margin-top: auto; padding-top: var(--sp-3); font-family: var(--font-display); font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-2); display: inline-flex; align-items: center; gap: var(--sp-2); }
+.firstrun .porta:hover .porta-entrar { gap: var(--sp-3); }
+/* Barra "retomar" destacada (agrupa continuar/importar longe das portas). */
+.retomar-band { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); margin: var(--sp-2) 0 var(--sp-5); background: var(--surface); border: 2px solid var(--border); border-left: 4px solid var(--accent); box-shadow: var(--shadow); }
+.retomar-band .rb-txt { font-size: .88rem; color: var(--ink-dim); margin-right: auto; }
+
+/* =====================================================================
+   FICHA → COMBATE — reestruturada para ser escaneável durante o jogo
+   ===================================================================== */
+/* Cabeçalho do herói: linha compacta, identidade forte à esquerda. */
+.ficha-cab .hc-nome { font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; color: var(--ink); line-height: 1; margin: 0; }
+.ficha-cab .hc-sub { color: var(--ink-dim); font-size: .86rem; margin-top: 3px; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+
+/* TIRA DE COMBATE: os números mais usados, sempre no topo, num relance. */
+.combate-strip { display: grid; grid-template-columns: 2fr repeat(4, 1fr) 1.2fr; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.cbx { background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow); padding: var(--sp-2) var(--sp-3); display: flex; flex-direction: column; justify-content: center; text-align: center; min-height: 78px; }
+.cbx .cbx-rot { font: 700 .58rem/1.1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+.cbx .cbx-val { font-family: var(--font-display); font-weight: 800; font-size: 1.85rem; color: var(--accent); line-height: 1; margin-top: 2px; }
+.cbx .cbx-un { font-size: .8rem; color: var(--ink-faint); }
+/* Bloco de PV dentro da tira: lacre vermelho, barra + ± rápidos. */
+.cbx--pv { grid-column: span 1; align-items: stretch; text-align: left; border-color: var(--accent-2); box-shadow: 4px 4px 0 rgba(158,42,43,.5); padding: var(--sp-3); gap: var(--sp-2); justify-content: flex-start; }
+.cbx--pv .pv-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+.cbx--pv .pv-top .cbx-rot { color: var(--accent-2); }
+.cbx--pv .pv-num { font-family: var(--font-display); font-weight: 800; font-size: 1.7rem; color: var(--ink); line-height: 1; }
+.cbx--pv .pv-num .temp { color: var(--info); font-size: 1rem; }
+.cbx--pv .pv-num .max { color: var(--ink-faint); font-size: 1rem; }
+.cbx--pv .pv-quick { display: flex; gap: var(--sp-1); align-items: center; }
+.cbx--pv .pv-quick input { width: 54px; min-height: 34px; text-align: center; }
+.cbx--pv .pv-quick .btn { min-height: 34px; padding: 0 var(--sp-2); flex: 1; }
+
+/* Barra secundária: inspiração + condições sempre visíveis. */
+.estado-band { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-4); background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow); }
+.estado-band .eb-rot { font: 700 .62rem var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+.estado-band .cond-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+
+/* Grade principal de 3 colunas (atributos | perícias | recursos). */
+.ficha-grade { display: grid; grid-template-columns: 0.9fr 1.1fr 1fr; gap: var(--sp-4); align-items: start; }
+
+/* Atributos como linhas compactas: mod grande + Teste/Save inline. */
+.attr-linha { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.attr-linha:last-child { border-bottom: none; }
+.attr-linha .a-mod { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--accent); text-align: center; line-height: 1; text-shadow: 1px 1px 0 var(--shadow-color); }
+.attr-linha .a-id { min-width: 0; }
+.attr-linha .a-nome { font: 700 .72rem var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.attr-linha .a-val { font-size: .74rem; color: var(--ink-faint); }
+.attr-linha .a-rolagens { display: flex; gap: var(--sp-1); }
+.attr-linha .a-rolagens .btn { min-height: 30px; padding: 0 var(--sp-2); font-size: .74rem; }
+
+/* Perícias compactas: ponto de proficiência + nome + valor rolável. */
+.pericia-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--sp-4); }
+.pericia-linha { display: flex; align-items: center; gap: var(--sp-2); padding: 5px 0; border-bottom: 1px solid var(--border); font-size: .84rem; }
+.pericia-linha .prof { color: var(--orn-ouro-escuro); font-size: .7rem; }
+.pericia-linha .prof.on { color: var(--accent-2); }
+.pericia-linha .p-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pericia-linha .p-atr { color: var(--ink-faint); font-size: .72rem; }
+.pericia-linha .btn { min-height: 28px; padding: 0 var(--sp-2); font-size: .76rem; }
+
+/* Ações rápidas (descanso / dados de vida) e recursos. */
+.acao-rapida { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+.recurso-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: 5px 0; border-bottom: 1px solid var(--border); font-size: .86rem; }
+.recurso-linha:last-child { border-bottom: none; }
+.recurso-linha .r-pips { font-family: var(--font-mono); color: var(--accent); font-weight: 700; }
+.feature-linha { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.feature-linha:last-child { border-bottom: none; }
+.feature-linha b { color: var(--ink); }
+.feature-linha .f-nv { color: var(--ink-faint); font-size: .76rem; }
+.feature-linha p { margin: 2px 0 0; font-size: .84rem; color: var(--ink-dim); }
+.log-linha { font: .8rem/1.4 var(--font-mono); padding: 3px 0; border-bottom: 1px dotted var(--border); }
+.log-linha .l-rot { color: var(--ink-faint); }
+.log-linha .l-res { color: var(--ink); font-weight: 700; }
+
+/* =====================================================================
+   VISÃO GERAL — proclamação forte + KPIs + clusters de mundo
+   ===================================================================== */
+.proclamacao { padding: var(--sp-5); }
+.proclamacao .procl-selos { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
+.proclamacao .procl-nome { font-size: 2.1rem; letter-spacing: .02em; }
+.proclamacao .procl-premissa { font-style: italic; color: var(--ink-dim); font-size: 1rem; margin: var(--sp-2) 0 0; max-width: 70ch; text-wrap: pretty; }
+.vg-meta-strip { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--border); }
+.vg-meta-strip .espaco { flex: 1; }
+.vg-meta-strip .meta-cal { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: .86rem; color: var(--ink-dim); }
+
+/* Faixa de checklist de preparação. */
+.prep-band { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); background: var(--surface); border: 2px solid var(--border); border-left: 4px solid var(--accent); box-shadow: var(--shadow); }
+.prep-band .pb-tit { font: 700 .68rem var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--orn-ouro-escuro); }
+.prep-progresso { flex: 1; min-width: 140px; height: 8px; background: var(--bg-3); border: 1px solid var(--border); }
+.prep-progresso > span { display: block; height: 100%; background: var(--accent); }
+.prep-passos { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.prep-passo { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; color: var(--ink-dim); }
+.prep-passo.feito { color: var(--ok); }
+.prep-passo .marca { font-weight: 700; }
+
+/* Medalhões KPI com ícone. */
+.medalhao .ico-kpi { font-size: 1.1rem; display: block; margin-bottom: 2px; opacity: .8; }
+
+/* Mini-cards do dashboard com preview em lista de bullets. */
+.vg-mini .vg-mini-corpo .vg-linha { display: flex; align-items: center; gap: var(--sp-2); border-bottom: 1px dotted var(--border); padding: 4px 0; }
+.vg-mini .vg-mini-corpo .vg-linha:last-child { border-bottom: none; }
+.vg-mini .vg-linha .marcador { color: var(--orn-ouro); font-size: .7rem; }
+.vg-mini .vg-linha .selo { margin-left: auto; font-size: .72rem; color: var(--ink-faint); font-family: var(--font-mono); }
+
+@media (max-width: 1080px) {
+  .combate-strip { grid-template-columns: repeat(3, 1fr); }
+  .cbx--pv { grid-column: 1 / -1; }
+  .ficha-grade { grid-template-columns: 1fr; }
+  .pericia-lista { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .combate-strip { grid-template-columns: repeat(2, 1fr); }
+  .hero h1 { font-size: 1.5rem; }
+}
+
+/* =====================================================================
+   CRIAÇÃO DE FICHA (Guiada + Livre) · MONTADOR DE DADOS
+   ===================================================================== */
+/* Rodapé de navegação do wizard */
+.wz-nav { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 2px solid var(--orn-ouro); flex-wrap: wrap; }
+.wz-nav .espaco { flex: 1; }
+/* Retrato/monograma do herói em criação */
+.wz-portrait { width: 44px; height: 44px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; color: var(--accent-2); background: var(--surface); border: 2px solid var(--accent-2); border-radius: 50%; flex: none; }
+.wz-portrait.grande { width: 64px; height: 64px; font-size: 1.5rem; }
+/* Linha de traço racial/feature no detalhe */
+.wz-traco { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.wz-traco:last-child { border-bottom: none; }
+.wz-traco b { color: var(--ink); }
+.wz-traco p { margin: 3px 0 0; font-size: .86rem; color: var(--ink-dim); text-wrap: pretty; }
+.wz-item-badges { display: flex; gap: var(--sp-1); margin-top: 4px; flex-wrap: wrap; }
+
+/* Montador de dados standalone (reusa .qr-*) num card */
+.dado-montador { padding: var(--sp-4); }
+
+/* =====================================================================
+   COMPÊNDIO
+   ===================================================================== */
+.subtipo { font-style: italic; color: var(--ink-dim); font-size: .85rem; }
+.mon-token { width: 56px; height: 56px; flex: none; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; color: var(--accent-2); background: var(--surface-2); border: 2px solid var(--border-strong); }
+.comp-facetas { display: flex; flex-direction: column; gap: 4px; margin: var(--sp-2) 0; }
+.comp-facetas .fac-linha { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; }
+.comp-facetas .fac-rot { min-width: 88px; font-style: italic; color: var(--ink-dim); font-size: .82rem; }
+
+/* =====================================================================
+   ABAS DA FICHA: Magias (dobradas em Combate) / Inventário / História
+   ===================================================================== */
+.sub-abas .btn { min-height: 34px; }
+.magia-linha { display: flex; align-items: center; gap: var(--sp-2); padding: 6px 0; border-bottom: 1px solid var(--border); }
+.magia-linha:last-child { border-bottom: none; }
+.magia-linha .m-nome { flex: 1; min-width: 0; font-weight: 600; }
+.magia-linha .m-meta { color: var(--ink-faint); font-size: .8rem; white-space: nowrap; }
+.magia-linha input[type="checkbox"] { flex: none; }
+.slots-linha { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+.slots-linha .badge { font-size: .82rem; letter-spacing: .06em; }

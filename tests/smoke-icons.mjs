@@ -1,5 +1,5 @@
-// Verifica o helper de ícones (emoji): toda chamada icon('X') no código resolve
-// a uma chave conhecida; icon() traz o emoji; classe()/raca() trazem monograma.
+// Verifica o helper de ícones (SVG monolinha): toda chamada icon('X') no código resolve
+// a uma chave conhecida; icon() traz o glifo SVG; classe()/raca() trazem monograma.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -17,8 +17,10 @@ const t = (n, c, d) => { if (c) console.log('PASS', n); else { console.log('FAIL
 
 const chaves = new Set(Object.keys(I.UI));
 t('registro UI não-vazio', chaves.size >= 40, chaves.size);
-t("icon('sword') traz emoji", I.icon('sword').indexOf('⚔️') >= 0);
+t("mapa ICONES_SVG não-vazio", I.ICONES_SVG && Object.keys(I.ICONES_SVG).length >= 40, I.ICONES_SVG && Object.keys(I.ICONES_SVG).length);
+t("icon('sword') traz glifo SVG monolinha", /<svg[^>]*class="ico ico-svg"[^>]*viewBox="0 0 24 24"/.test(I.icon('sword')) && I.icon('sword').indexOf('<line') >= 0);
 t("icon('close',{label}) é acessível", /role="img"/.test(I.icon('close', { label: 'Fechar' })) && /aria-label="Fechar"/.test(I.icon('close', { label: 'Fechar' })));
+t("icon() de chave sem SVG cai no emoji <span>", /<span class="ico"/.test(I.icon('__inexistente__')));
 t('classe() traz monograma', /ico-mono/.test(I.classe('mago')) && />M</.test(I.classe('mago')));
 t('sem sistema de sprite (SHEETS ausente)', I.SHEETS === undefined);
 

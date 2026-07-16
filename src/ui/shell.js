@@ -24,8 +24,8 @@
   // ===== Navegação por papel, agrupada na trilha lateral (§6) =====
   const GRUPOS_JOGADOR = [
     { rotulo: 'Ficha', itens: [
+      // Magias foram dobradas na aba Combate (conjuradores) — sem item separado.
       { id: 'ficha', sub: 'combate', rotulo: 'Combate', icone: icon('sword') },
-      { id: 'ficha', sub: 'magias', rotulo: 'Magias', icone: icon('sparkle') },
       { id: 'ficha', sub: 'inventario', rotulo: 'Inventário', icone: icon('backpack') },
       { id: 'ficha', sub: 'historia', rotulo: 'História', icone: icon('scroll') },
     ] },

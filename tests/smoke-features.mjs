@@ -243,7 +243,8 @@ const grBtn = w.document.querySelector('#npc-grafo');
 if (grBtn) {
   grBtn.click();
   const ov = w.document.getElementById('modal-overlay');
-  const svg = ov && ov.querySelector('svg');
+  // O SVG do grafo (não os ícones <svg class="ico"> do título do modal).
+  const svg = ov && (ov.querySelector('svg[aria-label="Grafo de relações entre NPCs"]') || ov.querySelector('svg:not(.ico-svg)'));
   const dashed = svg ? svg.querySelectorAll('line[stroke-dasharray]').length : 0;
   t('grafo desenha aresta de missão (tracejada)', dashed >= 1, `dashed=${dashed}`);
   const no = ov && ov.querySelector('[data-npc]');
@@ -392,9 +393,9 @@ w.DND.wizard._reset();
   pcB.identidade.nome = 'Bardo Teste';
   App.commit('seed bardo', (c) => { c.personagens.push(pcB); });
   App.state.pcAtualId = pcB.id;
-  App.navegar('ficha', { sub: 'magias' });
+  App.navegar('ficha', { sub: 'combate' }); // magias dobradas em Combate (§3.3)
   const btnG = w.document.getElementById('btn-gerenciar-magias');
-  t('ficha tem botão Gerenciar magias', !!btnG);
+  t('ficha tem botão Gerenciar magias (na aba Combate)', !!btnG);
   if (btnG) {
     btnG.click();
     const lista = w.document.getElementById('gm-lista');
@@ -431,7 +432,7 @@ w.DND.wizard._reset();
   pcC.identidade.nome = 'Clériga Teste';
   App.commit('seed clerigo', (c) => { c.personagens.push(pcC); });
   App.state.pcAtualId = pcC.id;
-  App.navegar('ficha', { sub: 'magias' });
+  App.navegar('ficha', { sub: 'combate' }); // magias dobradas em Combate (§3.3)
   const fichaTxt = w.document.getElementById('conteudo').textContent;
   t('ficha do preparado lista a classe toda (Curar Ferimentos visível sem escolher)', fichaTxt.includes('Curar Ferimentos'));
   const btnG2 = w.document.getElementById('btn-gerenciar-magias');

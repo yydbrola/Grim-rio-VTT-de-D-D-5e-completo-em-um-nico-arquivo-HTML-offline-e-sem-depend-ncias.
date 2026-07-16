@@ -74,7 +74,7 @@ function abrirEValidar(rotulo, telaConteudo) {
       aberturas++;
       const txt = abriu.textContent || '';
       const rot2 = (b.textContent || '').trim().slice(0, 24);
-      if (txt.indexOf('<span class="ico') >= 0) { console.log(`FAIL ${rotulo} [${rot2}]: HTML de ícone vazou como texto`); fails++; }
+      if (/<(span|svg|img) class="ico/.test(txt)) { console.log(`FAIL ${rotulo} [${rot2}]: HTML de ícone vazou como texto`); fails++; }
       else if (txt.replace(/\s/g, '').length < 3) { console.log(`FAIL ${rotulo} [${rot2}]: editor vazio`); fails++; }
       App.fecharModal(); App.fecharDrawer();
     } else if (App.state.tela !== telaAntes) {
