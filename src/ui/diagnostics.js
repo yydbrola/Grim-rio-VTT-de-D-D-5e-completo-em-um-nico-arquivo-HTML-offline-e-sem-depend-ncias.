@@ -389,10 +389,10 @@
       return SE.passouConcentracao(12, 10) === true && SE.passouConcentracao(9, 10) === false && SE.passouConcentracao(10, 10) === true
         ? true : 'regra do teste de concentração incorreta';
     });
-    add('Tour: tourVisto é config local, nunca entra no save da campanha', () => {
-      g.DND.storage.salvarConfig(Object.assign(g.DND.storage.lerConfig(), { tourVisto: true })); // não deve lançar
+    add('Config local nunca entra no save da campanha', () => {
+      g.DND.storage.salvarConfig(Object.assign(g.DND.storage.lerConfig(), { _testeConfigLocal: true })); // não deve lançar
       const env = g.DND.storage.montarSave(S.novaCampanha('T')); // envelope de save da campanha
-      return JSON.stringify(env).indexOf('tourVisto') < 0 ? true : 'tourVisto vazou para o save da campanha';
+      return JSON.stringify(env).indexOf('_testeConfigLocal') < 0 ? true : 'config local vazou para o save da campanha';
     });
     add('Ficha: gerador aleatório produz personagem válido e completo', () => {
       const W = g.DND.wizard;

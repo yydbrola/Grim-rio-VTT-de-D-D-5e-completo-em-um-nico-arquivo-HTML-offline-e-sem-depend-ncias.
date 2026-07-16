@@ -1097,7 +1097,7 @@
     rolagens4d6 = null;
     magiaFoco = null; magiaBusca = ''; magiaCirc = null;
     lojaCat = 'armas'; lojaBusca = ''; // próximo personagem abre a loja sem o filtro do anterior
-    App.navegar('ficha', { tour: true });
+    App.navegar('ficha');
     App.toast(icon('party') + ' ' + (novoPc.identidade.nome || 'Personagem') + ' está pronto para a aventura!', 'ok');
   }
 

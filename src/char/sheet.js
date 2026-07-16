@@ -1181,17 +1181,6 @@
       </div>`;
   }
 
-  // ===== Tour de 20s (§5) =====
-  function tour(App) {
-    App.modal(`
-      <div class="modal-titulo"><h2>${icon('party')} Sua ficha está pronta!</h2></div>
-      <p>Um tour de 20 segundos:</p>
-      <p>${icon('d20')} <b>Rolar dados:</b> clique em qualquer perícia, salvaguarda ou ataque — Shift = vantagem, Alt = desvantagem. Tecla <kbd>R</kbd> rola qualquer expressão.</p>
-      <p>${icon('sparkle')} <b>Magias:</b> aba Magias — contadores de espaços, CD e detalhes de cada magia.</p>
-      <p>${icon('moon')} <b>Descansar:</b> na aba Combate, botões de descanso curto (cura com Dados de Vida) e longo (restaura tudo).</p>
-      <p>${icon('save')} <b>Guardar:</b> menu ${icon('gear')} → Exportar (JSON para backup) ou imprimir a ficha em PDF.</p>
-      <div class="linha" style="justify-content:flex-end"><button class="btn btn-primary" onclick="App.fecharModal()">Entendi, vamos jogar!</button></div>`);
-  }
 
   // ===== Tela =====
   g.DND.telas = g.DND.telas || {};
@@ -1246,10 +1235,6 @@
           });
           App.state.pcAtualId = null;
         }, 'Apagar');
-      if (App.state.params.tour) {
-        App.state.params.tour = false;
-        setTimeout(() => tour(App), 300);
-      }
     },
   };
   g.DND.sheetUI = { dialogoDetalheSubclasse };

@@ -724,10 +724,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .mapa-toolbar--strip .paleta-tiles button { width: 40px; min-height: 40px; }
 }
 
-/* ---------- Tour de primeiro acesso ---------- */
-#tour-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .45); }
-.tour-balao { position: fixed; max-width: 300px; background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow-lg, 6px 6px 0 var(--shadow-color, rgba(0,0,0,.4))); }
-.tour-alvo { position: relative; z-index: 91; outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- Sub-abas (navegação unificada: cascas cronica/mundoHub) ---------- */
 .sub-abas { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
@@ -10297,7 +10293,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     rolagens4d6 = null;
     magiaFoco = null; magiaBusca = ''; magiaCirc = null;
     lojaCat = 'armas'; lojaBusca = ''; // próximo personagem abre a loja sem o filtro do anterior
-    App.navegar('ficha', { tour: true });
+    App.navegar('ficha');
     App.toast(icon('party') + ' ' + (novoPc.identidade.nome || 'Personagem') + ' está pronto para a aventura!', 'ok');
   }
 
@@ -11746,17 +11742,6 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       </div>`;
   }
 
-  // ===== Tour de 20s (§5) =====
-  function tour(App) {
-    App.modal(`
-      <div class="modal-titulo"><h2>${icon('party')} Sua ficha está pronta!</h2></div>
-      <p>Um tour de 20 segundos:</p>
-      <p>${icon('d20')} <b>Rolar dados:</b> clique em qualquer perícia, salvaguarda ou ataque — Shift = vantagem, Alt = desvantagem. Tecla <kbd>R</kbd> rola qualquer expressão.</p>
-      <p>${icon('sparkle')} <b>Magias:</b> aba Magias — contadores de espaços, CD e detalhes de cada magia.</p>
-      <p>${icon('moon')} <b>Descansar:</b> na aba Combate, botões de descanso curto (cura com Dados de Vida) e longo (restaura tudo).</p>
-      <p>${icon('save')} <b>Guardar:</b> menu ${icon('gear')} → Exportar (JSON para backup) ou imprimir a ficha em PDF.</p>
-      <div class="linha" style="justify-content:flex-end"><button class="btn btn-primary" onclick="App.fecharModal()">Entendi, vamos jogar!</button></div>`);
-  }
 
   // ===== Tela =====
   g.DND.telas = g.DND.telas || {};
@@ -11811,10 +11796,6 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           });
           App.state.pcAtualId = null;
         }, 'Apagar');
-      if (App.state.params.tour) {
-        App.state.params.tour = false;
-        setTimeout(() => tour(App), 300);
-      }
     },
   };
   g.DND.sheetUI = { dialogoDetalheSubclasse };
@@ -19601,10 +19582,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       return SE.passouConcentracao(12, 10) === true && SE.passouConcentracao(9, 10) === false && SE.passouConcentracao(10, 10) === true
         ? true : 'regra do teste de concentração incorreta';
     });
-    add('Tour: tourVisto é config local, nunca entra no save da campanha', () => {
-      g.DND.storage.salvarConfig(Object.assign(g.DND.storage.lerConfig(), { tourVisto: true })); // não deve lançar
+    add('Config local nunca entra no save da campanha', () => {
+      g.DND.storage.salvarConfig(Object.assign(g.DND.storage.lerConfig(), { _testeConfigLocal: true })); // não deve lançar
       const env = g.DND.storage.montarSave(S.novaCampanha('T')); // envelope de save da campanha
-      return JSON.stringify(env).indexOf('tourVisto') < 0 ? true : 'tourVisto vazou para o save da campanha';
+      return JSON.stringify(env).indexOf('_testeConfigLocal') < 0 ? true : 'config local vazou para o save da campanha';
     });
     add('Ficha: gerador aleatório produz personagem válido e completo', () => {
       const W = g.DND.wizard;
@@ -20953,62 +20934,6 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       </div>`;
 
     App.renderConteudo();
-    App.talvezIniciarTour();
-  };
-
-  // ===== Tour de primeiro acesso (aditivo, 1 vez; flag na CONFIG, fora do save da campanha) =====
-  App.talvezIniciarTour = function () {
-    if (typeof document === 'undefined' || App._tourAtivo) return;
-    if (/jsdom/i.test((g.navigator && g.navigator.userAgent) || '')) return; // não no harness/smokes
-    const cfg = g.DND.storage.lerConfig();
-    if (cfg.tourVisto) return;
-    setTimeout(() => App.iniciarTour(), 350);
-  };
-  App.encerrarTour = function () {
-    App._tourAtivo = false;
-    try { const cfg = g.DND.storage.lerConfig(); cfg.tourVisto = true; g.DND.storage.salvarConfig(cfg); } catch (e) { /* config indisponível */ }
-    document.querySelectorAll('.tour-alvo').forEach((e) => e.classList.remove('tour-alvo'));
-    const ov = document.getElementById('tour-overlay'); if (ov) ov.remove();
-    if (App._tourEsc) { document.removeEventListener('keydown', App._tourEsc); App._tourEsc = null; }
-  };
-  App.iniciarTour = function () {
-    if (App._tourAtivo || (g.DND.storage.lerConfig() || {}).tourVisto) return;
-    App._tourAtivo = true;
-    const passos = [
-      App.state.papel === 'jogador'
-        ? { sel: '.conteudo', titulo: 'Sua ficha', texto: 'Combate, magias, inventário e história do seu herói ficam aqui.' }
-        : { sel: '.conteudo', titulo: 'Visão geral', texto: 'O painel do mestre: checklist de prep, PCs, missões e o calendário.' },
-      { sel: '.topbar [onclick*="abrirPalette"]', titulo: 'Busca rápida (Ctrl+K)', texto: 'Vá a qualquer tela, monstro, magia ou entidade num átimo.' },
-      { sel: '.topbar [onclick*="abrirMenu"]', titulo: 'Menu', texto: 'Salvar/Carregar a campanha e trocar entre Jogador e Mestre.' },
-    ];
-    let i = 0;
-    App._tourEsc = (e) => { if (e.key === 'Escape') App.encerrarTour(); };
-    document.addEventListener('keydown', App._tourEsc);
-    const mostrar = () => {
-      document.querySelectorAll('.tour-alvo').forEach((e) => e.classList.remove('tour-alvo'));
-      let ov = document.getElementById('tour-overlay');
-      if (!ov) { ov = document.createElement('div'); ov.id = 'tour-overlay'; document.body.appendChild(ov); }
-      const p = passos[i], alvo = document.querySelector(p.sel);
-      if (alvo) alvo.classList.add('tour-alvo');
-      const r = alvo && alvo.getBoundingClientRect ? alvo.getBoundingClientRect() : null;
-      const ult = i === passos.length - 1;
-      ov.innerHTML = `<div class="tour-balao" role="dialog" aria-label="${esc(p.titulo)}">
-        <h3 style="margin:0 0 4px">${esc(p.titulo)}</h3><p style="margin:0">${esc(p.texto)}</p>
-        <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3)">
-          <button class="btn btn-ghost btn-sm" id="tour-pular">Pular</button>
-          <span class="ajuda-inline">${i + 1}/${passos.length}</span>
-          <button class="btn btn-primary btn-sm" id="tour-prox">${ult ? 'Entendi' : 'Próximo →'}</button>
-        </div></div>`;
-      const balao = ov.querySelector('.tour-balao');
-      if (balao) {
-        const top = r ? Math.max(10, Math.min(window.innerHeight - 170, r.bottom + 10)) : Math.round(window.innerHeight / 2 - 80);
-        const left = r ? Math.max(10, Math.min(window.innerWidth - 310, r.left)) : Math.round(window.innerWidth / 2 - 150);
-        balao.style.top = top + 'px'; balao.style.left = left + 'px';
-      }
-      ov.querySelector('#tour-pular').onclick = () => App.encerrarTour();
-      ov.querySelector('#tour-prox').onclick = () => { i++; if (i >= passos.length) App.encerrarTour(); else mostrar(); };
-    };
-    mostrar();
   };
 
   // ===== First-run (§5): três portas =====

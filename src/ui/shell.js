@@ -415,62 +415,6 @@
       </div>`;
 
     App.renderConteudo();
-    App.talvezIniciarTour();
-  };
-
-  // ===== Tour de primeiro acesso (aditivo, 1 vez; flag na CONFIG, fora do save da campanha) =====
-  App.talvezIniciarTour = function () {
-    if (typeof document === 'undefined' || App._tourAtivo) return;
-    if (/jsdom/i.test((g.navigator && g.navigator.userAgent) || '')) return; // não no harness/smokes
-    const cfg = g.DND.storage.lerConfig();
-    if (cfg.tourVisto) return;
-    setTimeout(() => App.iniciarTour(), 350);
-  };
-  App.encerrarTour = function () {
-    App._tourAtivo = false;
-    try { const cfg = g.DND.storage.lerConfig(); cfg.tourVisto = true; g.DND.storage.salvarConfig(cfg); } catch (e) { /* config indisponível */ }
-    document.querySelectorAll('.tour-alvo').forEach((e) => e.classList.remove('tour-alvo'));
-    const ov = document.getElementById('tour-overlay'); if (ov) ov.remove();
-    if (App._tourEsc) { document.removeEventListener('keydown', App._tourEsc); App._tourEsc = null; }
-  };
-  App.iniciarTour = function () {
-    if (App._tourAtivo || (g.DND.storage.lerConfig() || {}).tourVisto) return;
-    App._tourAtivo = true;
-    const passos = [
-      App.state.papel === 'jogador'
-        ? { sel: '.conteudo', titulo: 'Sua ficha', texto: 'Combate, magias, inventário e história do seu herói ficam aqui.' }
-        : { sel: '.conteudo', titulo: 'Visão geral', texto: 'O painel do mestre: checklist de prep, PCs, missões e o calendário.' },
-      { sel: '.topbar [onclick*="abrirPalette"]', titulo: 'Busca rápida (Ctrl+K)', texto: 'Vá a qualquer tela, monstro, magia ou entidade num átimo.' },
-      { sel: '.topbar [onclick*="abrirMenu"]', titulo: 'Menu', texto: 'Salvar/Carregar a campanha e trocar entre Jogador e Mestre.' },
-    ];
-    let i = 0;
-    App._tourEsc = (e) => { if (e.key === 'Escape') App.encerrarTour(); };
-    document.addEventListener('keydown', App._tourEsc);
-    const mostrar = () => {
-      document.querySelectorAll('.tour-alvo').forEach((e) => e.classList.remove('tour-alvo'));
-      let ov = document.getElementById('tour-overlay');
-      if (!ov) { ov = document.createElement('div'); ov.id = 'tour-overlay'; document.body.appendChild(ov); }
-      const p = passos[i], alvo = document.querySelector(p.sel);
-      if (alvo) alvo.classList.add('tour-alvo');
-      const r = alvo && alvo.getBoundingClientRect ? alvo.getBoundingClientRect() : null;
-      const ult = i === passos.length - 1;
-      ov.innerHTML = `<div class="tour-balao" role="dialog" aria-label="${esc(p.titulo)}">
-        <h3 style="margin:0 0 4px">${esc(p.titulo)}</h3><p style="margin:0">${esc(p.texto)}</p>
-        <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-3)">
-          <button class="btn btn-ghost btn-sm" id="tour-pular">Pular</button>
-          <span class="ajuda-inline">${i + 1}/${passos.length}</span>
-          <button class="btn btn-primary btn-sm" id="tour-prox">${ult ? 'Entendi' : 'Próximo →'}</button>
-        </div></div>`;
-      const balao = ov.querySelector('.tour-balao');
-      if (balao) {
-        const top = r ? Math.max(10, Math.min(window.innerHeight - 170, r.bottom + 10)) : Math.round(window.innerHeight / 2 - 80);
-        const left = r ? Math.max(10, Math.min(window.innerWidth - 310, r.left)) : Math.round(window.innerWidth / 2 - 150);
-        balao.style.top = top + 'px'; balao.style.left = left + 'px';
-      }
-      ov.querySelector('#tour-pular').onclick = () => App.encerrarTour();
-      ov.querySelector('#tour-prox').onclick = () => { i++; if (i >= passos.length) App.encerrarTour(); else mostrar(); };
-    };
-    mostrar();
   };
 
   // ===== First-run (§5): três portas =====
