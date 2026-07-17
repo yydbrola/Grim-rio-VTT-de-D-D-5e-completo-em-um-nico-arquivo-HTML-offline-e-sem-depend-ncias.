@@ -376,7 +376,7 @@
       p.push('</g>');
     }
 
-    if (!mini || jogador) {
+    if ((!mini || jogador) && !opts.semFog) { // semFog: visualizador do mestre (visão total, névoa desligada)
       p.push(`<g class="camada-fog" fill="#000" fill-opacity="${jogador ? '1' : '0.85'}">`);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x;
@@ -602,35 +602,66 @@
     const cs = Math.max(2, Math.floor(160 / Math.max(wm, hm)));
     const prev = renderSvg(m, { celula: cs, mini: true, papel: mestre ? 'mestre' : 'jogador' });
     return `
-      <div class="card">
-        <div style="max-width:170px;margin:0 auto;border:1px solid var(--border);border-radius:4px;overflow:hidden;line-height:0">${prev}</div>
+      <div class="card opcao-cartao">
+        <div style="max-width:170px;margin:0 auto;border:1px solid var(--border);overflow:hidden;line-height:0">${prev}</div>
         <h3 style="margin-top:var(--sp-2)">${esc(m.nome)}</h3>
         <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap;margin:4px 0">
           <span class="badge">${esc((BIOMAS[m.bioma] || {}).nome || m.bioma)}</span><span class="badge">${wm}×${hm}</span>
-          ${m.reveladoParaJogador ? '<span class="badge badge-acento">revelado</span>' : ''}
+          ${m.reveladoParaJogador ? '<span class="badge badge-acento">revelado</span>' : '<span class="badge">oculto</span>'}
         </div>
-        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
-          <button class="btn btn-sm btn-primary" data-abrir="${esc(m.id)}">${mestre ? 'Abrir editor' : 'Ver mapa'}</button>
-          ${mestre ? `<button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')}</button>` : ''}
+        <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap">
+          ${mestre ? `<button class="btn btn-sm btn-primary" data-ver="${esc(m.id)}" style="flex:1">${icon('eye')} Visualizar</button>
+          <button class="btn btn-sm" data-abrir="${esc(m.id)}">${icon('pencil', { label: 'Abrir editor' })} Editor</button>
+          <button class="btn btn-sm btn-ghost" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')}</button>`
+          : `<button class="btn btn-sm btn-primary" data-abrir="${esc(m.id)}" style="flex:1">${icon('eye')} Ver mapa</button>`}
         </div>
         ${mestre ? `<label class="linha" style="gap:var(--sp-2);font-size:.82rem;margin-top:var(--sp-2)"><input type="checkbox" data-rev="${esc(m.id)}" ${m.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>` : ''}
       </div>`;
   }
 
+  let verMapaId = null; // view-state: mapa aberto no VISUALIZADOR read-only (oculto até 👁 Visualizar)
+
   function renderLista(el, App) {
     const { esc, estadoVazio } = g.DND.ui;
     const c = App.state.campanha;
     const mapas = c.mapas || [];
+    // Visualizador read-only sob demanda: mapa INTEIRO, sem névoa (visão total do mestre), sem edição.
+    const alvoVer = verMapaId ? mapas.find((x) => x.id === verMapaId && x.tipoMapa !== 'politico') : null;
+    let visualizador = '';
+    if (alvoVer) {
+      const gw = alvoVer.grid.largura, gh = alvoVer.grid.altura;
+      const csV = Math.max(6, Math.min(26, Math.floor(1100 / Math.max(gw, gh))));
+      visualizador = `
+        <div class="cab-secao" style="margin-top:var(--sp-5)">Visualizador — ${esc(alvoVer.nome)} <span class="badge">read-only · sem névoa</span></div>
+        <div class="mapa-toolbar mapa-toolbar--strip" style="margin-bottom:var(--sp-2)">
+          <div class="grupo"><span class="paleta-rotulo">visão total do mestre · sem edição — névoa e revelação vivem no editor e na Sessão</span></div>
+          <div class="grupo" style="margin-left:auto">
+            <button class="btn btn-sm" id="mp-ver-editor">${icon('pencil', { label: 'Abrir no editor' })} Abrir no editor</button>
+            <button class="btn btn-sm btn-ghost" id="mp-ver-fechar">${icon('close')} Fechar</button>
+          </div>
+        </div>
+        <div class="mapa-canvas-wrap" data-scroll-keep="mapa-visualizador" style="max-height:70vh;overflow:auto;display:flex">
+          <div style="margin:auto;line-height:0">${renderSvg(alvoVer, { celula: csV, papel: 'mestre', semFog: true })}</div>
+        </div>`;
+    }
     el.innerHTML = `
       <div class="tela-hero"><h2>${icon('compass')} Mapas <span class="badge">${mapas.length}</span></h2>
         <span class="tela-hero-acoes"><button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></span></div>
       ${mapas.length
         ? `<div class="grid-3">${mapas.map((m) => cardMapa(m, true)).join('')}</div>`
-        : estadoVazio(icon('compass'), 'Nenhum mapa ainda', 'Gere um mapa procedural em segundos: escolha um bioma, um tamanho e uma seed.', `<button class="btn btn-primary" id="mp-novo-vazio">${icon('plus')} Criar o primeiro mapa</button>`)}`;
+        : estadoVazio(icon('compass'), 'Nenhum mapa ainda', 'Gere um mapa procedural em segundos: escolha um bioma, um tamanho e uma seed.', `<button class="btn btn-primary" id="mp-novo-vazio">${icon('plus')} Criar o primeiro mapa</button>`)}
+      ${visualizador}`;
     const novo = () => modalNovoMapa(App);
     el.querySelector('#mp-novo').onclick = novo;
     const nv = el.querySelector('#mp-novo-vazio');
     if (nv) nv.onclick = novo;
+    el.querySelectorAll('[data-ver]').forEach((b) => {
+      b.onclick = () => { verMapaId = b.dataset.ver; App.renderConteudo(); const cab = document.querySelector('[data-scroll-keep="mapa-visualizador"]'); if (cab) cab.scrollIntoView({ block: 'nearest' }); };
+    });
+    const verEd = el.querySelector('#mp-ver-editor');
+    if (verEd) verEd.onclick = () => App.navegar('mapas', { abrir: verMapaId });
+    const verX = el.querySelector('#mp-ver-fechar');
+    if (verX) verX.onclick = () => { verMapaId = null; App.renderConteudo(); };
     el.querySelectorAll('[data-abrir]').forEach((b) => {
       b.onclick = () => App.navegar('mapas', { abrir: b.dataset.abrir });
     });

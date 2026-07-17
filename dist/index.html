@@ -14075,7 +14075,6 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <label class="cal-campo" title="Número da sessão em andamento">Sessão <input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}" style="width:52px"></label>
             <span class="espaco"></span>
             <button class="btn btn-sm btn-primary" id="vg-gerar-aventura" title="Gera uma aventura (escolha o nível N1–N5) e insere na campanha">${icon('sparkle')} Gerar aventura</button>
-            <button class="btn btn-sm" id="vg-exportar-mundo" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
           </div>
         </div>
         <div class="medalhoes medalhoes-5" id="vg-medalhoes">
@@ -14161,8 +14160,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     el.querySelectorAll('[data-ed-deidade]').forEach((b) => { b.onclick = () => editorDeidade(App, b.dataset.edDeidade); });
     el.querySelectorAll('[data-ed-assentamento]').forEach((b) => { b.onclick = () => editorAssentamento(App, b.dataset.edAssentamento); });
     el.querySelectorAll('[data-ed-evento]').forEach((b) => { b.onclick = () => editorEvento(App, b.dataset.edEvento); });
-    bindBtn('#vg-exportar-mundo', () => exportarMundo(App));
-    bindBtn('#vg-gerar-aventura', () => abrirNivelAventura(App));
+    bindBtn('#vg-gerar-aventura', () => abrirNivelAventura(App)); // Exportar mundo migrou p/ o hero do Mundo
   }
 
   // Recuar o calendário em n dias (o avançar/avancarDias só vai p/ frente).
@@ -14743,48 +14741,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   // 2) NPCs — galeria com portraits, drawer de edição e grafo de relações
   // =====================================================================
 
+  // NPCs foi FUNDIDO no hub Mundo (sub-aba). A tela segue registrada para render
+  // direto (testes/estado antigo) — delega ao hub com sub='npcs'.
   g.DND.telas.npcs = {
     titulo: 'NPCs',
     render(el, App) {
-      if (ehJogador(App)) { bloqueioMestre(el); return; }
-      const c = App.state.campanha;
-      const { esc, estadoVazio } = U();
-
-      // Deep-links: ?criar=1 abre criação; ?abrir=id abre o NPC. Limpar o
-      // param para o drawer não reabrir a cada commit/re-render.
-      if (App.state.params.criar) { delete App.state.params.criar; setTimeout(() => editorNpc(App, null), 0); }
-      else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
-
-      el.innerHTML = `
-        <div class="tela-hero">
-          <h2>${icon('mask')} NPCs <span class="badge">${(c.npcs || []).length}</span></h2>
-          <span class="tela-hero-acoes">
-            <button class="btn" id="npc-grafo" ${(c.npcs || []).length ? '' : 'disabled'}>${icon('web')} Grafo</button>
-            <button class="btn btn-primary" id="npc-novo">${icon('plus')} Novo NPC</button>
-          </span>
-        </div>
-        ${(c.npcs || []).length ? `<div class="grid-3">
-          ${c.npcs.map((n) => `
-            <button class="card" data-abrir="${esc(n.id)}" style="cursor:pointer;text-align:center">
-              <div aria-hidden="true">${portraitNpc(n, 72)}</div>
-              <h3 style="margin:6px 0 2px">${esc(n.nome || '(sem nome)')} ${n.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}</h3>
-              <p style="margin:0;color:var(--ink-dim);font-size:.88rem">${esc(n.papel || 'sem papel definido')}</p>
-              <p style="margin:4px 0 0;font-size:.8rem;color:var(--ink-faint)">
-                ${n.faccaoId ? '🏳️ ' + esc(nomePorId(c.faccoes, n.faccaoId) || '?') : ''}
-                ${n.deidadeId ? ' ' + icon('deity') + ' ' + esc(nomePorId(c.deidades, n.deidadeId) || '?') : ''}
-                ${n.localId ? ' ' + icon('pin') + ' ' + esc(nomePorId(c.locais, n.localId) || '?') : ''}
-                ${!n.faccaoId && !n.deidadeId && !n.localId ? '&nbsp;' : ''}</p>
-            </button>`).join('')}
-        </div>` : estadoVazio(icon('mask'), 'Nenhum NPC ainda', 'Crie o elenco do seu mundo: aliados, vilões e figurantes memoráveis.',
-          `<button class="btn btn-primary" id="npc-cta">${icon('plus')} Criar o primeiro NPC</button>`)}`;
-
-      const novo = el.querySelector('#npc-novo');
-      if (novo) novo.onclick = () => editorNpc(App, null);
-      const cta = el.querySelector('#npc-cta');
-      if (cta) cta.onclick = () => editorNpc(App, null);
-      const grafo = el.querySelector('#npc-grafo');
-      if (grafo) grafo.onclick = () => abrirGrafo(App);
-      el.querySelectorAll('[data-abrir]').forEach((b) => { b.onclick = () => editorNpc(App, b.dataset.abrir); });
+      App.state.params = Object.assign({}, App.state.params, { sub: 'npcs' });
+      g.DND.telas.mundo.render(el, App);
     },
   };
 
@@ -14986,32 +14949,55 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorMissao(App, id), 0); }
 
       const missoes = c.missoes || [];
+      const E = g.DND.entidades;
+      const chip = (tipo, id) => (E ? E.refChip(tipo, id, c) : '');
+      // Prazo como badge: lacre (badge-cond) quando vencendo/vencido; ouro quando confortável.
+      const cal = c.meta.calendario || { dia: 1, mes: 1, ano: 1490 };
+      const hoje = diaAbsoluto(cal);
+      const badgePrazo = (m) => {
+        if (m.prazoDias == null) return '';
+        if (m.estado === 'ativa' && m.dataInicio) {
+          const rest = m.prazoDias - (hoje - diaAbsoluto(m.dataInicio));
+          if (rest < 0) return '<span class="badge badge-cond">prazo vencido</span>';
+          return `<span class="badge ${rest <= 7 ? 'badge-cond' : 'badge-acento'}">${rest} dia${rest === 1 ? '' : 's'}</span>`;
+        }
+        return `<span class="badge">${m.prazoDias} dias</span>`;
+      };
+      const FECHADAS = { concluida: 1, falha: 1, expirada: 1 };
       el.innerHTML = `
-        <div class="tela-hero">
-          <h2>${icon('pin')} Missões <span class="badge">${missoes.length}</span></h2>
-          <span class="tela-hero-acoes"><button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button></span>
+        <div class="hero">
+          <div class="hero-tit"><div class="hero-eyebrow">Crônica</div><h1>Missões</h1></div>
+          <div class="hero-acoes">
+            <div class="sub-abas" style="margin:0">
+              <button class="btn btn-sm btn-primary">${icon('pin')} Missões</button>
+              <button class="btn btn-sm" onclick="App.navegar('cronica',{sub:'diario'})">${icon('diary')} Diário</button>
+            </div>
+            <button class="btn btn-primary" id="ms-nova">${icon('plus')} Nova missão</button>
+          </div>
         </div>
-        ${missoes.length ? `<div class="grid-4">
+        ${missoes.length ? `<div class="grid-5">
           ${ESTADOS_MISSAO.map((est, idx) => {
             const nesta = missoes.filter((m) => m.estado === est.id);
-            return `<div class="coluna">
-              <h3 style="margin:0 0 8px">${est.icone} ${est.rotulo} <span class="badge">${nesta.length}</span></h3>
+            return `<div class="coluna" style="gap:var(--sp-2)">
+              <div class="cab-secao" style="margin:0">${est.rotulo} · ${nesta.length}</div>
               ${nesta.map((m) => {
                 const objs = m.objetivos || [];
                 const feitos = objs.filter((o) => o.feito).length;
-                return `<div class="card" style="margin-bottom:var(--sp-2)">
-                  <b>${esc(m.titulo || '(sem título)')}</b> ${m.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}
-                  ${m.descricao ? `<p style="font-size:.82rem;color:var(--ink-dim);margin:4px 0">${esc(m.descricao.slice(0, 90))}${m.descricao.length > 90 ? '…' : ''}</p>` : ''}
-                  <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-2)">
+                const chips = (m.localId ? [chip('local', m.localId)] : []).concat((m.npcIds || []).map((nid) => chip('npc', nid))).join('');
+                return `<div class="card card--compacto" style="margin-bottom:0">
+                  <b ${FECHADAS[m.estado] ? 'style="text-decoration:line-through;color:var(--ink-dim)"' : ''}>${esc(m.titulo || '(sem título)')}</b> ${m.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}
+                  ${m.descricao ? `<p style="font-size:.82rem;color:var(--ink-dim);margin:4px 0 0">${esc(m.descricao.slice(0, 90))}${m.descricao.length > 90 ? '…' : ''}</p>` : ''}
+                  <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap;margin-top:6px">
+                    ${badgePrazo(m)}
                     ${objs.length ? `<span class="badge">${icon('target')} ${feitos}/${objs.length}</span>` : ''}
-                    ${m.localId ? `<span class="badge">${icon('pin')} ${esc(nomePorId(c.locais, m.localId) || '?')}</span>` : ''}
+                    ${chips}
                   </div>
                   <div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);justify-content:space-between">
                     <span class="linha" style="gap:var(--sp-1)">
                       ${idx > 0 ? `<button class="btn btn-sm btn-ghost" data-mover="${esc(m.id)}" data-para="${ESTADOS_MISSAO[idx - 1].id}" title="Mover para ${ESTADOS_MISSAO[idx - 1].rotulo}">◀</button>` : ''}
                       ${idx < ESTADOS_MISSAO.length - 1 ? `<button class="btn btn-sm btn-ghost" data-mover="${esc(m.id)}" data-para="${ESTADOS_MISSAO[idx + 1].id}" title="Mover para ${ESTADOS_MISSAO[idx + 1].rotulo}">▶</button>` : ''}
                     </span>
-                    <button class="btn btn-sm" data-editar="${esc(m.id)}">${icon('pencil')} Editar</button>
+                    <button class="btn btn-sm" data-editar="${esc(m.id)}">${icon('pencil', { label: 'Editar' })}</button>
                   </div>
                 </div>`;
               }).join('') || '<p class="ajuda-inline">Nenhuma missão aqui.</p>'}
@@ -15181,27 +15167,33 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         .sort((a, b) => String(b.quando || '').localeCompare(String(a.quando || '')));
 
       el.innerHTML = `
-        <div class="tela-hero">
-          <h2>${icon('diary')} Diário da campanha <span class="badge">${entradas.length}</span></h2>
-          <span class="tela-hero-acoes">
+        <div class="hero">
+          <div class="hero-tit"><div class="hero-eyebrow">Crônica</div><h1>Diário da campanha</h1></div>
+          <div class="hero-acoes">
+            ${mestre ? `<div class="sub-abas" style="margin:0">
+              <button class="btn btn-sm" onclick="App.navegar('cronica',{sub:'missoes'})">${icon('pin')} Missões</button>
+              <button class="btn btn-sm btn-primary">${icon('diary')} Diário</button>
+            </div>` : ''}
             ${mestre ? `<button class="btn" id="di-recap">${icon('note')} Recap da sessão</button>` : ''}
             ${(mestre && g.DND.aiProvider && g.DND.aiProvider.configurada()) ? `<button class="btn" id="di-ia-recap" onclick="App.iaRecap(3)">${icon('sparkle')} Recapitular últimas 3</button>` : ''}
             <button class="btn btn-primary" id="di-nova">${icon('plus')} Nova entrada</button>
-          </span>
+          </div>
         </div>
-        ${entradas.length ? entradas.map((e) => `
-          <div class="card" style="margin-bottom:var(--sp-3)">
+        ${entradas.length ? `<div class="grid-2">${entradas.map((e) => `
+          <div class="card card--compacto">
             <div class="card-titulo">
               <h3>${esc(e.titulo || '(sem título)')} ${e.mestreOnly ? `<span class="badge">${icon('lock')} mestre</span>` : ''}</h3>
-              <span class="linha" style="gap:var(--sp-2)">
-                <span class="badge">Sessão ${e.sessao != null ? e.sessao : '—'}</span>
-                ${mestre ? `<button class="btn btn-sm" data-di-ed="${esc(e.id)}">${icon('pencil', { label: 'Editar' })}</button>
-                  <button class="btn btn-sm btn-ghost" data-di-rm="${esc(e.id)}" aria-label="Apagar entrada">${icon('trash')}</button>` : ''}
+              <span class="linha" style="gap:var(--sp-1)">
+                <span class="badge badge-acento">S${e.sessao != null ? e.sessao : '—'}</span>
+                <span class="conta">${esc(fmtData(e.quando))}</span>
               </span>
             </div>
-            <p style="font-size:.78rem;color:var(--ink-faint);margin:0 0 6px">${esc(fmtData(e.quando))}</p>
-            <p style="margin:0">${esc(e.texto || '').replace(/\n/g, '<br>')}</p>
-          </div>`).join('')
+            <p style="margin:0;font-size:.9rem;color:var(--ink-dim)">${esc(e.texto || '').replace(/\n/g, '<br>')}</p>
+            ${mestre ? `<div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);justify-content:flex-end">
+              <button class="btn btn-sm" data-di-ed="${esc(e.id)}">${icon('pencil', { label: 'Editar' })}</button>
+              <button class="btn btn-sm btn-ghost" data-di-rm="${esc(e.id)}" aria-label="Apagar entrada">${icon('trash')}</button>
+            </div>` : ''}
+          </div>`).join('')}</div>`
         : estadoVazio(icon('diary'), 'Diário em branco', mestre
             ? 'Registre cada sessão: um recap curto hoje economiza uma dor de cabeça na sessão 12.'
             : 'Ainda não há entradas visíveis para os jogadores.',
@@ -15446,59 +15438,207 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   // ---- Tela do hub ----
+  // ---- Hub Mundo (redesign do mestre): sub-abas por coleção, mesmo shell do Compêndio.
+  // Locais · Facções · Panteão · Assentamentos (com Reinos) · NPCs (+ atalho Mapas).
+  const SUBS_MUNDO = [
+    ['locais', 'Locais'], ['faccoes', 'Facções'], ['panteao', 'Panteão'],
+    ['assentamentos', 'Assentamentos'], ['npcs', 'NPCs'],
+  ];
+  const filtroNpc = { q: '', papel: '' }; // view-state da busca (fora do save)
+
   g.DND.telas.mundo = {
-    titulo: 'Criação de Mundo',
+    titulo: 'Mundo',
     render(el, App) {
       if (ehJogador(App)) { bloqueioMestre(el); return; }
       const c = App.state.campanha;
       const { esc, estadoVazio } = U();
+      const E = g.DND.entidades;
+
+      // Sub ativa: aceita o legado sub='mundo' (redirect antigo) e deep-link {tipo} → coleção certa.
+      let sub = App.state.params.sub;
+      if (!SUBS_MUNDO.some((s) => s[0] === sub)) {
+        const porTipo = { faccao: 'faccoes', reino: 'assentamentos', deidade: 'panteao', assentamento: 'assentamentos', local: 'locais' };
+        sub = porTipo[App.state.params.tipo] || 'locais';
+      }
+
+      // Deep-links: {abrir,tipo} (registro de entidades) e {abrir}/{criar} de NPC.
       consumirAbrir(App);
-      const bloco = (titulo, itens, novoId, fichaAttr, extra) => `
-        <div class="card">
-          <div class="card-titulo"><h3>${titulo}</h3><button class="btn btn-sm" id="${novoId}">${icon('plus')} Novo</button></div>
-          ${itens.length ? itens.map((x) => `
-            <div class="linha" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:5px 0">
-              <button class="btn btn-ghost btn-sm" ${fichaAttr}="${x.id}" style="font-weight:700;text-align:left">${esc(x.nome || '(sem nome)')}</button>
-              <span style="color:var(--ink-faint);font-size:.82rem">${esc(x._sub || '')}</span>
-            </div>`).join('') : '<p class="ajuda-inline">Nada aqui ainda.</p>'}
-          ${extra || ''}
+      if (sub === 'npcs') {
+        if (App.state.params.criar) { delete App.state.params.criar; setTimeout(() => editorNpc(App, null), 0); }
+        else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
+      }
+
+      const chip = (tipo, id) => (E ? E.refChip(tipo, id, c) : '');
+      const chipsLinha = (chips) => (chips ? `<div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);flex-wrap:wrap">${chips}</div>` : '');
+      const truncar = (t, n) => { t = String(t || ''); return t.length > n ? esc(t.slice(0, n)) + '…' : esc(t); };
+
+      // ---- Cards por coleção (interconexão via refChip do registro central) ----
+      const cardLocal = (l) => {
+        const chips = (c.npcs || []).filter((n) => n.localId === l.id).map((n) => chip('npc', n.id))
+          .concat((c.missoes || []).filter((m) => m.localId === l.id).map((m) => chip('missao', m.id)))
+          .concat((c.assentamentos || []).filter((a) => a.localId === l.id).map((a) => chip('assentamento', a.id))).join('');
+        return `<div class="card opcao-cartao" data-mn-local="${esc(l.id)}" role="button" tabindex="0" style="cursor:pointer">
+          <div class="card-titulo"><h3>${esc(l.nome || '(sem nome)')}</h3>${l.mapaId ? `<span class="badge">${icon('compass')} ${esc(nomePorId(c.mapas, l.mapaId) || 'mapa')}</span>` : ''}</div>
+          ${l.descricao ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${truncar(l.descricao, 140)}</p>` : ''}
+          ${chipsLinha(chips)}
         </div>`;
-      const reinos = (c.reinos || []).map((r) => Object.assign({ _sub: r.tipoGoverno || '' }, r));
-      const faccoes = (c.faccoes || []).map((f) => Object.assign({ _sub: f.atitude || '' }, f));
-      const deidades = (c.deidades || []).map((d2) => Object.assign({ _sub: d2.tipo || '' }, d2));
-      const assentamentos = (c.assentamentos || []).map((a) => Object.assign({ _sub: a.tipo || '' }, a));
-      const npcs = (c.npcs || []).map((n) => Object.assign({ _sub: n.papel || '' }, n));
+      };
+      const badgeAtitude = (atitude) => {
+        const cls = /hostil/i.test(atitude) ? 'badge-cond' : /aliad/i.test(atitude) ? 'badge-ok' : '';
+        return `<span class="badge ${cls}">${esc(atitude || 'neutra')}</span>`;
+      };
+      const cardFaccao = (f) => {
+        const chips = (c.npcs || []).filter((n) => n.faccaoId === f.id).map((n) => chip('npc', n.id))
+          .concat(f.deidadeId ? [chip('deidade', f.deidadeId)] : [])
+          .concat(f.localBaseId ? [chip('local', f.localBaseId)] : []).join('');
+        return `<div class="card opcao-cartao" data-mn-faccao="${esc(f.id)}" role="button" tabindex="0" style="cursor:pointer">
+          <div class="card-titulo"><h3>${esc(f.nome || '(sem nome)')}</h3>${badgeAtitude(f.atitude)}</div>
+          ${f.objetivo ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${truncar(f.objetivo, 140)}</p>` : ''}
+          ${chipsLinha(chips)}
+        </div>`;
+      };
+      const cardDeidade = (d2) => {
+        const chips = (c.npcs || []).filter((n) => n.deidadeId === d2.id).map((n) => chip('npc', n.id))
+          .concat((c.faccoes || []).filter((f) => f.deidadeId === d2.id).map((f) => chip('faccao', f.id))).join('');
+        return `<div class="card opcao-cartao" data-mn-deidade="${esc(d2.id)}" role="button" tabindex="0" style="cursor:pointer">
+          <div class="card-titulo"><h3>${esc(d2.nome || '(sem nome)')}</h3><span class="badge">${esc(d2.alinhamento || 'N')}</span></div>
+          ${d2.titulos ? `<p class="subtipo" style="margin:0 0 4px">${truncar(d2.titulos, 90)}</p>` : ''}
+          ${(d2.dominios || []).length ? `<div class="linha" style="gap:var(--sp-1);flex-wrap:wrap">${d2.dominios.map((dm) => `<span class="badge">${esc(dm)}</span>`).join('')}</div>` : ''}
+          ${chipsLinha(chips)}
+        </div>`;
+      };
+      const cardAssentamento = (a) => {
+        const gov = a.governo ? (nomePorId(TIPOS_GOVERNO, a.governo.tipo, 'rotulo') || a.governo.tipo || '') : '';
+        const pop = a.demografia ? (a.demografia.populacao || '') : '';
+        const chips = (a.localId ? [chip('local', a.localId)] : []).join('');
+        return `<div class="card opcao-cartao" data-mn-assent="${esc(a.id)}" role="button" tabindex="0" style="cursor:pointer">
+          <div class="card-titulo"><h3>${esc(a.nome || '(sem nome)')}</h3>${a.tipo ? `<span class="badge">${esc(a.tipo)}</span>` : ''}</div>
+          ${(gov || pop) ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${esc([gov, pop && 'pop. ' + pop].filter(Boolean).join(' · '))}</p>` : ''}
+          ${chipsLinha(chips)}
+        </div>`;
+      };
+      const cardReino = (r) => `
+        <div class="card opcao-cartao" data-mn-reino="${esc(r.id)}" role="button" tabindex="0" style="cursor:pointer">
+          <div class="card-titulo"><h3>${esc(r.nome || '(sem nome)')}</h3>${r.tipoGoverno ? `<span class="badge">${esc(r.tipoGoverno)}</span>` : ''}</div>
+          ${r.descricao ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${truncar(r.descricao, 120)}</p>` : ''}
+        </div>`;
+      const cardNpc = (n) => {
+        const fac = (c.faccoes || []).find((f) => f.id === n.faccaoId);
+        const chips = (n.localId ? [chip('local', n.localId)] : []).concat(fac ? [chip('faccao', fac.id)] : []).join('');
+        return `<div class="card opcao-cartao" data-mn-npc="${esc(n.id)}" role="button" tabindex="0" style="cursor:pointer">
+          <div class="linha" style="gap:var(--sp-3);align-items:center">
+            <span class="mon-token" aria-hidden="true" style="border-radius:50%;color:var(--accent-2)">${esc(iniciais(n.nome || '?'))}</span>
+            <div style="flex:1;min-width:0"><b>${esc(n.nome || '(sem nome)')}</b> ${n.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}<div class="subtipo">${esc(n.papel || 'sem papel definido')}</div></div>
+            ${fac ? badgeAtitude(fac.atitude) : ''}
+          </div>
+          <div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);flex-wrap:wrap">
+            ${chips}
+            <button class="btn btn-sm btn-ghost" data-mn-npc-ed="${esc(n.id)}" aria-label="Editar ${esc(n.nome || 'NPC')}" style="margin-left:auto">${icon('pencil', { label: 'Editar' })}</button>
+          </div>
+        </div>`;
+      };
+
+      // ---- Coleção ativa + hero contextual ----
+      const npcsFiltrados = () => {
+        const q = filtroNpc.q.trim().toLowerCase();
+        return (c.npcs || []).filter((n) =>
+          (!q || ((n.nome || '') + ' ' + (n.papel || '')).toLowerCase().includes(q)) &&
+          (!filtroNpc.papel || (n.papel || '') === filtroNpc.papel));
+      };
+      const conta = {
+        locais: (c.locais || []).length, faccoes: (c.faccoes || []).length, panteao: (c.deidades || []).length,
+        assentamentos: (c.assentamentos || []).length + (c.reinos || []).length, npcs: (c.npcs || []).length,
+      };
+      const ROT_CONTA = { locais: 'locais', faccoes: 'facções', panteao: 'divindades', assentamentos: 'assentamentos', npcs: 'NPCs' };
+      const ACAO_NOVO = {
+        locais: ['mundo-novo-local', 'Novo local'], faccoes: ['mundo-nova-faccao', 'Nova facção'],
+        panteao: ['mundo-nova-deidade', 'Nova divindade'], assentamentos: ['mundo-novo-assentamento', 'Novo assentamento'],
+        npcs: ['npc-novo', 'Novo NPC'],
+      };
+      const [novoId, novoRot] = ACAO_NOVO[sub];
+
+      const gridDe = {
+        locais: () => (c.locais || []).length ? `<div class="grid-3">${c.locais.map(cardLocal).join('')}</div>`
+          : estadoVazio(icon('pin'), 'Nenhum local', 'Anote vilas, masmorras e tavernas — e vincule mapas e NPCs a elas.', `<button class="btn btn-primary" data-cta="local">${icon('plus')} Criar o primeiro local</button>`),
+        faccoes: () => (c.faccoes || []).length ? `<div class="grid-3">${c.faccoes.map(cardFaccao).join('')}</div>`
+          : estadoVazio(icon('banner'), 'Nenhuma facção', 'Guildas, cultos e casas nobres dão vida política ao mundo.', `<button class="btn btn-primary" data-cta="faccao">${icon('plus')} Criar a primeira facção</button>`),
+        panteao: () => (c.deidades || []).length ? `<div class="grid-3">${c.deidades.map(cardDeidade).join('')}</div>`
+          : estadoVazio(icon('deity'), 'Nenhuma divindade', 'Deuses e heróis divinos que moldam o mundo — gere um panteão nas Ferramentas.', `<button class="btn btn-primary" data-cta="deidade">${icon('plus')} Criar a primeira divindade</button>`),
+        assentamentos: () => `
+          ${(c.assentamentos || []).length ? `<div class="grid-3">${c.assentamentos.map(cardAssentamento).join('')}</div>`
+            : estadoVazio(icon('village'), 'Nenhum assentamento', 'Vilas, cidades e fortalezas que pontuam o mapa do mundo.', `<button class="btn btn-primary" data-cta="assentamento">${icon('plus')} Criar o primeiro assentamento</button>`)}
+          <div class="cab-secao" style="margin-top:var(--sp-4)">Reinos</div>
+          ${(c.reinos || []).length ? `<div class="grid-3">${c.reinos.map(cardReino).join('')}</div>` : '<p class="ajuda-inline">Nenhum reino ainda.</p>'}
+          <div class="linha" style="margin-top:var(--sp-2)"><button class="btn btn-sm" id="mundo-novo-reino">${icon('plus')} Novo reino</button></div>`,
+        npcs: () => {
+          const lista = npcsFiltrados();
+          const papeis = [...new Set((c.npcs || []).map((n) => n.papel).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
+          const busca = `<div class="linha nao-imprimir" style="gap:var(--sp-2);margin-bottom:var(--sp-3)">
+            <input type="search" id="mundo-busca-npc" placeholder="Buscar NPC…" value="${esc(filtroNpc.q)}" aria-label="Buscar NPC" style="flex:1;min-width:200px">
+            <select id="mundo-papel-npc" aria-label="Filtrar por papel" style="width:auto"><option value="">Todos os papéis</option>${papeis.map((p) => `<option value="${esc(p)}" ${filtroNpc.papel === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+          </div>`;
+          if (!(c.npcs || []).length) return estadoVazio(icon('mask'), 'Nenhum NPC ainda', 'Crie o elenco do seu mundo: aliados, vilões e figurantes memoráveis.', `<button class="btn btn-primary" id="npc-cta">${icon('plus')} Criar o primeiro NPC</button>`);
+          return busca + (lista.length ? `<div class="grid-3" id="mundo-grid-npc">${lista.map(cardNpc).join('')}</div>`
+            : `<div id="mundo-grid-npc">${estadoVazio('🔎', 'Nenhum NPC encontrado', 'Ajuste a busca ou o filtro de papel.')}</div>`);
+        },
+      };
+
       el.innerHTML = `
-        <div class="conteudo">
-          <div class="tela-hero">
-            <h1>${icon('world')} Criação de Mundo</h1>
-            <span class="tela-hero-acoes">
-              <button class="btn btn-sm" id="mundo-mapas">${icon('compass')} Ir para Mapas</button>
-              <button class="btn btn-sm btn-ghost" id="mundo-exportar">${icon('world')} Exportar mundo</button>
-            </span>
-          </div>
-          <p class="ajuda-inline" style="margin-bottom:var(--sp-4)">O gabinete do mestre: reinos, facções, divindades, locais e rostos — cada campo com ${icon('d20')} nos editores. Os <b>mapas</b> continuam na tela própria.</p>
-          <div class="grid-2">
-            ${bloco(icon('castle') + ' Reinos', reinos, 'mundo-novo-reino', 'data-mn-reino')}
-            ${bloco(icon('flag') + ' Facções', faccoes, 'mundo-nova-faccao', 'data-mn-faccao')}
-            ${bloco('☀️ Divindades', deidades, 'mundo-nova-deidade', 'data-mn-deidade')}
-            ${bloco('🏘️ Assentamentos', assentamentos, 'mundo-novo-assentamento', 'data-mn-assent')}
-          </div>
-          ${bloco(icon('mask') + ' NPCs', npcs, 'mundo-novo-npc', 'data-mn-npc', `<p class="ajuda-inline" style="margin-top:var(--sp-2)">A lista completa com busca vive na aba NPCs.</p>`)}
-        </div>`;
+        <div class="tela-hero">
+          <h2>${icon('world')} Mundo <span class="badge">${conta[sub]} ${ROT_CONTA[sub]}</span></h2>
+          <span class="tela-hero-acoes">
+            ${sub === 'npcs' ? `<button class="btn btn-sm" id="npc-grafo" ${(c.npcs || []).length ? '' : 'disabled'}>${icon('web')} Grafo</button>` : ''}
+            <button class="btn btn-sm btn-ghost" id="mundo-exportar" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
+            <button class="btn btn-sm btn-primary" id="${novoId}">${icon('plus')} ${novoRot}</button>
+          </span>
+        </div>
+        <div class="sub-abas">
+          ${SUBS_MUNDO.map(([id, rot]) => `<button class="btn btn-sm ${sub === id ? 'btn-primary' : ''}" onclick="App.navegar('mundoHub',{sub:'${id}'})">${esc(rot)}</button>`).join('')}
+          <button class="btn btn-sm" onclick="App.navegar('mundoHub',{sub:'mapas'})">${icon('compass')} Mapas</button>
+        </div>
+        <div id="mundo-corpo">${gridDe[sub]()}</div>`;
+
+      // ---- Binds ----
       const bb = (sel, fn) => { const b = el.querySelector(sel); if (b) b.onclick = fn; };
-      bb('#mundo-mapas', () => App.navegar('mapas'));
-      bb('#mundo-exportar', () => { App.navegar('visao-geral'); setTimeout(() => { const b = document.querySelector('#vg-exportar-mundo'); if (b) b.click(); }, 120); });
-      bb('#mundo-novo-reino', () => editorReino(App, null));
+      bb('#mundo-exportar', () => exportarMundo(App));
+      bb('#mundo-novo-local', () => editorLocal(App, null));
       bb('#mundo-nova-faccao', () => editorFaccao(App, null));
       bb('#mundo-nova-deidade', () => editorDeidade(App, null));
       bb('#mundo-novo-assentamento', () => editorAssentamento(App, null));
-      bb('#mundo-novo-npc', () => editorNpc(App, null));
-      el.querySelectorAll('[data-mn-reino]').forEach((b) => { b.onclick = () => fichaReino(App, b.dataset.mnReino); });
-      el.querySelectorAll('[data-mn-faccao]').forEach((b) => { b.onclick = () => fichaFaccao(App, b.dataset.mnFaccao); });
-      el.querySelectorAll('[data-mn-npc]').forEach((b) => { b.onclick = () => fichaNpcLeitura(App, b.dataset.mnNpc); });
-      el.querySelectorAll('[data-mn-deidade]').forEach((b) => { b.onclick = () => editorDeidade(App, b.dataset.mnDeidade); });
-      el.querySelectorAll('[data-mn-assent]').forEach((b) => { b.onclick = () => editorAssentamento(App, b.dataset.mnAssent); });
+      bb('#mundo-novo-reino', () => editorReino(App, null));
+      bb('#npc-novo', () => editorNpc(App, null));
+      bb('#npc-cta', () => editorNpc(App, null));
+      bb('#npc-grafo', () => abrirGrafo(App));
+      el.querySelectorAll('[data-cta]').forEach((b) => {
+        const abre = { local: editorLocal, faccao: editorFaccao, deidade: editorDeidade, assentamento: editorAssentamento };
+        b.onclick = () => abre[b.dataset.cta] && abre[b.dataset.cta](App, null);
+      });
+      const bindCards = (raiz) => {
+        // Chips [data-ref-abrir] têm handler global delegado — o clique no card os ignora.
+        const semChip = (fn) => (ev) => { if (ev.target.closest('[data-ref-abrir]') || ev.target.closest('[data-mn-npc-ed]')) return; fn(ev); };
+        raiz.querySelectorAll('[data-mn-local]').forEach((b) => { b.onclick = semChip(() => editorLocal(App, b.dataset.mnLocal)); });
+        raiz.querySelectorAll('[data-mn-faccao]').forEach((b) => { b.onclick = semChip(() => fichaFaccao(App, b.dataset.mnFaccao)); });
+        raiz.querySelectorAll('[data-mn-deidade]').forEach((b) => { b.onclick = semChip(() => editorDeidade(App, b.dataset.mnDeidade)); });
+        raiz.querySelectorAll('[data-mn-assent]').forEach((b) => { b.onclick = semChip(() => editorAssentamento(App, b.dataset.mnAssent)); });
+        raiz.querySelectorAll('[data-mn-reino]').forEach((b) => { b.onclick = semChip(() => fichaReino(App, b.dataset.mnReino)); });
+        raiz.querySelectorAll('[data-mn-npc]').forEach((b) => { b.onclick = semChip(() => editorNpc(App, b.dataset.mnNpc)); });
+        raiz.querySelectorAll('[data-mn-npc-ed]').forEach((b) => { b.onclick = () => editorNpc(App, b.dataset.mnNpcEd); });
+      };
+      bindCards(el);
+
+      // Busca de NPCs: re-pinta só a grade (mantém o foco no input).
+      const buscaInp = el.querySelector('#mundo-busca-npc');
+      const papelSel = el.querySelector('#mundo-papel-npc');
+      const repintarNpcs = () => {
+        const grid = el.querySelector('#mundo-grid-npc');
+        if (!grid) return;
+        const lista = npcsFiltrados();
+        grid.innerHTML = lista.length ? lista.map(cardNpc).join('') : estadoVazio('🔎', 'Nenhum NPC encontrado', 'Ajuste a busca ou o filtro de papel.');
+        grid.className = lista.length ? 'grid-3' : '';
+        bindCards(grid);
+      };
+      if (buscaInp) buscaInp.addEventListener('input', U().debounce(() => { filtroNpc.q = buscaInp.value; repintarNpcs(); }, 150));
+      if (papelSel) papelSel.onchange = () => { filtroNpc.papel = papelSel.value; repintarNpcs(); };
     },
   };
 
@@ -15884,7 +16024,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       p.push('</g>');
     }
 
-    if (!mini || jogador) {
+    if ((!mini || jogador) && !opts.semFog) { // semFog: visualizador do mestre (visão total, névoa desligada)
       p.push(`<g class="camada-fog" fill="#000" fill-opacity="${jogador ? '1' : '0.85'}">`);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x;
@@ -16110,35 +16250,66 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const cs = Math.max(2, Math.floor(160 / Math.max(wm, hm)));
     const prev = renderSvg(m, { celula: cs, mini: true, papel: mestre ? 'mestre' : 'jogador' });
     return `
-      <div class="card">
-        <div style="max-width:170px;margin:0 auto;border:1px solid var(--border);border-radius:4px;overflow:hidden;line-height:0">${prev}</div>
+      <div class="card opcao-cartao">
+        <div style="max-width:170px;margin:0 auto;border:1px solid var(--border);overflow:hidden;line-height:0">${prev}</div>
         <h3 style="margin-top:var(--sp-2)">${esc(m.nome)}</h3>
         <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap;margin:4px 0">
           <span class="badge">${esc((BIOMAS[m.bioma] || {}).nome || m.bioma)}</span><span class="badge">${wm}×${hm}</span>
-          ${m.reveladoParaJogador ? '<span class="badge badge-acento">revelado</span>' : ''}
+          ${m.reveladoParaJogador ? '<span class="badge badge-acento">revelado</span>' : '<span class="badge">oculto</span>'}
         </div>
-        <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap">
-          <button class="btn btn-sm btn-primary" data-abrir="${esc(m.id)}">${mestre ? 'Abrir editor' : 'Ver mapa'}</button>
-          ${mestre ? `<button class="btn btn-sm btn-danger" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')}</button>` : ''}
+        <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap">
+          ${mestre ? `<button class="btn btn-sm btn-primary" data-ver="${esc(m.id)}" style="flex:1">${icon('eye')} Visualizar</button>
+          <button class="btn btn-sm" data-abrir="${esc(m.id)}">${icon('pencil', { label: 'Abrir editor' })} Editor</button>
+          <button class="btn btn-sm btn-ghost" data-del="${esc(m.id)}" aria-label="Apagar ${esc(m.nome)}">${icon('trash')}</button>`
+          : `<button class="btn btn-sm btn-primary" data-abrir="${esc(m.id)}" style="flex:1">${icon('eye')} Ver mapa</button>`}
         </div>
         ${mestre ? `<label class="linha" style="gap:var(--sp-2);font-size:.82rem;margin-top:var(--sp-2)"><input type="checkbox" data-rev="${esc(m.id)}" ${m.reveladoParaJogador ? 'checked' : ''}> Revelado para o jogador</label>` : ''}
       </div>`;
   }
 
+  let verMapaId = null; // view-state: mapa aberto no VISUALIZADOR read-only (oculto até 👁 Visualizar)
+
   function renderLista(el, App) {
     const { esc, estadoVazio } = g.DND.ui;
     const c = App.state.campanha;
     const mapas = c.mapas || [];
+    // Visualizador read-only sob demanda: mapa INTEIRO, sem névoa (visão total do mestre), sem edição.
+    const alvoVer = verMapaId ? mapas.find((x) => x.id === verMapaId && x.tipoMapa !== 'politico') : null;
+    let visualizador = '';
+    if (alvoVer) {
+      const gw = alvoVer.grid.largura, gh = alvoVer.grid.altura;
+      const csV = Math.max(6, Math.min(26, Math.floor(1100 / Math.max(gw, gh))));
+      visualizador = `
+        <div class="cab-secao" style="margin-top:var(--sp-5)">Visualizador — ${esc(alvoVer.nome)} <span class="badge">read-only · sem névoa</span></div>
+        <div class="mapa-toolbar mapa-toolbar--strip" style="margin-bottom:var(--sp-2)">
+          <div class="grupo"><span class="paleta-rotulo">visão total do mestre · sem edição — névoa e revelação vivem no editor e na Sessão</span></div>
+          <div class="grupo" style="margin-left:auto">
+            <button class="btn btn-sm" id="mp-ver-editor">${icon('pencil', { label: 'Abrir no editor' })} Abrir no editor</button>
+            <button class="btn btn-sm btn-ghost" id="mp-ver-fechar">${icon('close')} Fechar</button>
+          </div>
+        </div>
+        <div class="mapa-canvas-wrap" data-scroll-keep="mapa-visualizador" style="max-height:70vh;overflow:auto;display:flex">
+          <div style="margin:auto;line-height:0">${renderSvg(alvoVer, { celula: csV, papel: 'mestre', semFog: true })}</div>
+        </div>`;
+    }
     el.innerHTML = `
       <div class="tela-hero"><h2>${icon('compass')} Mapas <span class="badge">${mapas.length}</span></h2>
         <span class="tela-hero-acoes"><button class="btn btn-primary" id="mp-novo">${icon('plus')} Novo mapa</button></span></div>
       ${mapas.length
         ? `<div class="grid-3">${mapas.map((m) => cardMapa(m, true)).join('')}</div>`
-        : estadoVazio(icon('compass'), 'Nenhum mapa ainda', 'Gere um mapa procedural em segundos: escolha um bioma, um tamanho e uma seed.', `<button class="btn btn-primary" id="mp-novo-vazio">${icon('plus')} Criar o primeiro mapa</button>`)}`;
+        : estadoVazio(icon('compass'), 'Nenhum mapa ainda', 'Gere um mapa procedural em segundos: escolha um bioma, um tamanho e uma seed.', `<button class="btn btn-primary" id="mp-novo-vazio">${icon('plus')} Criar o primeiro mapa</button>`)}
+      ${visualizador}`;
     const novo = () => modalNovoMapa(App);
     el.querySelector('#mp-novo').onclick = novo;
     const nv = el.querySelector('#mp-novo-vazio');
     if (nv) nv.onclick = novo;
+    el.querySelectorAll('[data-ver]').forEach((b) => {
+      b.onclick = () => { verMapaId = b.dataset.ver; App.renderConteudo(); const cab = document.querySelector('[data-scroll-keep="mapa-visualizador"]'); if (cab) cab.scrollIntoView({ block: 'nearest' }); };
+    });
+    const verEd = el.querySelector('#mp-ver-editor');
+    if (verEd) verEd.onclick = () => App.navegar('mapas', { abrir: verMapaId });
+    const verX = el.querySelector('#mp-ver-fechar');
+    if (verX) verX.onclick = () => { verMapaId = null; App.renderConteudo(); };
     el.querySelectorAll('[data-abrir]').forEach((b) => {
       b.onclick = () => App.navegar('mapas', { abrir: b.dataset.abrir });
     });
@@ -19941,17 +20112,19 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const s = g.DND.storage.sanitizar({ nome: 'ok', f: function () {}, u: undefined, apiKey: 'x' });
       return !('f' in s) && !('u' in s) && !('apiKey' in s) && s.nome === 'ok' ? true : 'sanitizar incompleto';
     });
-    add('Navegação unificada: missoes/diario→cronica, timeline→cronica/missoes, mundo/mapas→mundoHub', () => {
+    add('Navegação unificada: missoes/diario→cronica, timeline→cronica/missoes, mundo/mapas/npcs→mundoHub', () => {
       // Teste PURO do mapeamento de redirect (sem chamar App.navegar — evita re-render recursivo
       // quando esta asserção roda de dentro da própria tela de diagnóstico). Espelha App.navegar.
       const red = (tela) => {
         if (tela === 'timeline') return { tela: 'cronica', sub: 'missoes' }; // Linha do Tempo removida
         if (tela === 'missoes' || tela === 'diario') return { tela: 'cronica', sub: tela };
         if (tela === 'mundo' || tela === 'mapas') return { tela: 'mundoHub', sub: tela };
+        if (tela === 'npcs') return { tela: 'mundoHub', sub: 'npcs' }; // NPCs fundido no hub Mundo
         return { tela: tela };
       };
       const a = red('diario'), b = red('mapas'), c = red('npcs'), t = red('timeline');
-      return a.tela === 'cronica' && a.sub === 'diario' && b.tela === 'mundoHub' && b.sub === 'mapas' && c.tela === 'npcs'
+      return a.tela === 'cronica' && a.sub === 'diario' && b.tela === 'mundoHub' && b.sub === 'mapas'
+        && c.tela === 'mundoHub' && c.sub === 'npcs'
         && t.tela === 'cronica' && t.sub === 'missoes' ? true : 'mapeamento de redirect incorreto';
     });
     add('Integração: registro de entidades resolve, tolera removido e navega por tipo', () => {
@@ -21068,6 +21241,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     if (tela === 'timeline') { tela = 'cronica'; params = Object.assign({ sub: 'missoes' }, params); } // Linha do Tempo removida → cai em Missões
     else if (tela === 'missoes' || tela === 'diario') { params = Object.assign({ sub: tela }, params); tela = 'cronica'; }
     else if (tela === 'mundo' || tela === 'mapas') { params = Object.assign({ sub: tela }, params); tela = 'mundoHub'; }
+    else if (tela === 'npcs') { params = Object.assign({ sub: 'npcs' }, params); tela = 'mundoHub'; } // NPCs fundido no hub Mundo
     App.state.tela = tela;
     App.state.params = params;
     App._transicao = true; // anima a entrada da tela só na navegação (não em commits/undo)
@@ -21080,12 +21254,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   // Cascas de navegação unificada: renderizam uma tira de sub-abas e DELEGAM o render às
   // telas existentes (módulos, dados, binds e integrações intactos). Registradas aqui (domínio do shell).
+  // As cascas delegam direto: cada tela filha renderiza o próprio hero + sub-abas
+  // (padrão do redesign do mestre — sub-abas vivem no hero da tela, não numa tira externa).
   g.DND.telas.cronica = {
     titulo: 'Crônica',
     render(el, App) {
-      const subs = [['missoes', 'Missões', icon('pin')], ['diario', 'Diário', icon('diary')]];
-      const sub = subs.some((s) => s[0] === App.state.params.sub) ? App.state.params.sub : 'missoes';
-      el.innerHTML = `<div class="sub-abas">${subs.map(([id, rot, ic]) => `<button class="btn btn-sm ${id === sub ? 'btn-primary' : ''}" onclick="App.navegar('cronica',{sub:'${id}'})">${ic} ${esc(rot)}</button>`).join('')}</div><div id="cronica-corpo"></div>`;
+      const sub = App.state.params.sub === 'diario' ? 'diario' : 'missoes';
+      el.innerHTML = '<div id="cronica-corpo"></div>';
       const alvo = g.DND.telas[sub];
       if (alvo && alvo.render) alvo.render(el.querySelector('#cronica-corpo'), App);
     },
@@ -21093,11 +21268,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   g.DND.telas.mundoHub = {
     titulo: 'Mundo',
     render(el, App) {
-      const sub = App.state.params.sub === 'mapas' ? 'mapas' : 'mundo';
-      const editorMapa = sub === 'mapas' && !!App.state.params.abrir; // no editor a tira some (devolve altura ao canvas)
-      const subs = [['mundo', 'Criação de Mundo', icon('world')], ['mapas', 'Mapas', icon('compass')]];
-      const tira = editorMapa ? '' : `<div class="sub-abas">${subs.map(([id, rot, ic]) => `<button class="btn btn-sm ${id === sub ? 'btn-primary' : ''}" onclick="App.navegar('mundoHub',{sub:'${id}'})">${ic} ${esc(rot)}</button>`).join('')}</div>`;
-      el.innerHTML = tira + '<div id="mundohub-corpo"></div>';
+      const sub = App.state.params.sub === 'mapas' ? 'mapas' : 'mundo'; // coleções (locais/facções/…/npcs) vivem na tela mundo
+      el.innerHTML = '<div id="mundohub-corpo"></div>';
       const alvo = g.DND.telas[sub];
       if (alvo && alvo.render) alvo.render(el.querySelector('#mundohub-corpo'), App);
     },

@@ -308,17 +308,19 @@
       const s = g.DND.storage.sanitizar({ nome: 'ok', f: function () {}, u: undefined, apiKey: 'x' });
       return !('f' in s) && !('u' in s) && !('apiKey' in s) && s.nome === 'ok' ? true : 'sanitizar incompleto';
     });
-    add('Navegação unificada: missoes/diario→cronica, timeline→cronica/missoes, mundo/mapas→mundoHub', () => {
+    add('Navegação unificada: missoes/diario→cronica, timeline→cronica/missoes, mundo/mapas/npcs→mundoHub', () => {
       // Teste PURO do mapeamento de redirect (sem chamar App.navegar — evita re-render recursivo
       // quando esta asserção roda de dentro da própria tela de diagnóstico). Espelha App.navegar.
       const red = (tela) => {
         if (tela === 'timeline') return { tela: 'cronica', sub: 'missoes' }; // Linha do Tempo removida
         if (tela === 'missoes' || tela === 'diario') return { tela: 'cronica', sub: tela };
         if (tela === 'mundo' || tela === 'mapas') return { tela: 'mundoHub', sub: tela };
+        if (tela === 'npcs') return { tela: 'mundoHub', sub: 'npcs' }; // NPCs fundido no hub Mundo
         return { tela: tela };
       };
       const a = red('diario'), b = red('mapas'), c = red('npcs'), t = red('timeline');
-      return a.tela === 'cronica' && a.sub === 'diario' && b.tela === 'mundoHub' && b.sub === 'mapas' && c.tela === 'npcs'
+      return a.tela === 'cronica' && a.sub === 'diario' && b.tela === 'mundoHub' && b.sub === 'mapas'
+        && c.tela === 'mundoHub' && c.sub === 'npcs'
         && t.tela === 'cronica' && t.sub === 'missoes' ? true : 'mapeamento de redirect incorreto';
     });
     add('Integração: registro de entidades resolve, tolera removido e navega por tipo', () => {

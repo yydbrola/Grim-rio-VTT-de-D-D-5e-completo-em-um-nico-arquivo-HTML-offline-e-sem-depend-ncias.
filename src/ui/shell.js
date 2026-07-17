@@ -108,6 +108,7 @@
     if (tela === 'timeline') { tela = 'cronica'; params = Object.assign({ sub: 'missoes' }, params); } // Linha do Tempo removida → cai em Missões
     else if (tela === 'missoes' || tela === 'diario') { params = Object.assign({ sub: tela }, params); tela = 'cronica'; }
     else if (tela === 'mundo' || tela === 'mapas') { params = Object.assign({ sub: tela }, params); tela = 'mundoHub'; }
+    else if (tela === 'npcs') { params = Object.assign({ sub: 'npcs' }, params); tela = 'mundoHub'; } // NPCs fundido no hub Mundo
     App.state.tela = tela;
     App.state.params = params;
     App._transicao = true; // anima a entrada da tela só na navegação (não em commits/undo)
@@ -120,12 +121,13 @@
 
   // Cascas de navegação unificada: renderizam uma tira de sub-abas e DELEGAM o render às
   // telas existentes (módulos, dados, binds e integrações intactos). Registradas aqui (domínio do shell).
+  // As cascas delegam direto: cada tela filha renderiza o próprio hero + sub-abas
+  // (padrão do redesign do mestre — sub-abas vivem no hero da tela, não numa tira externa).
   g.DND.telas.cronica = {
     titulo: 'Crônica',
     render(el, App) {
-      const subs = [['missoes', 'Missões', icon('pin')], ['diario', 'Diário', icon('diary')]];
-      const sub = subs.some((s) => s[0] === App.state.params.sub) ? App.state.params.sub : 'missoes';
-      el.innerHTML = `<div class="sub-abas">${subs.map(([id, rot, ic]) => `<button class="btn btn-sm ${id === sub ? 'btn-primary' : ''}" onclick="App.navegar('cronica',{sub:'${id}'})">${ic} ${esc(rot)}</button>`).join('')}</div><div id="cronica-corpo"></div>`;
+      const sub = App.state.params.sub === 'diario' ? 'diario' : 'missoes';
+      el.innerHTML = '<div id="cronica-corpo"></div>';
       const alvo = g.DND.telas[sub];
       if (alvo && alvo.render) alvo.render(el.querySelector('#cronica-corpo'), App);
     },
@@ -133,11 +135,8 @@
   g.DND.telas.mundoHub = {
     titulo: 'Mundo',
     render(el, App) {
-      const sub = App.state.params.sub === 'mapas' ? 'mapas' : 'mundo';
-      const editorMapa = sub === 'mapas' && !!App.state.params.abrir; // no editor a tira some (devolve altura ao canvas)
-      const subs = [['mundo', 'Criação de Mundo', icon('world')], ['mapas', 'Mapas', icon('compass')]];
-      const tira = editorMapa ? '' : `<div class="sub-abas">${subs.map(([id, rot, ic]) => `<button class="btn btn-sm ${id === sub ? 'btn-primary' : ''}" onclick="App.navegar('mundoHub',{sub:'${id}'})">${ic} ${esc(rot)}</button>`).join('')}</div>`;
-      el.innerHTML = tira + '<div id="mundohub-corpo"></div>';
+      const sub = App.state.params.sub === 'mapas' ? 'mapas' : 'mundo'; // coleções (locais/facções/…/npcs) vivem na tela mundo
+      el.innerHTML = '<div id="mundohub-corpo"></div>';
       const alvo = g.DND.telas[sub];
       if (alvo && alvo.render) alvo.render(el.querySelector('#mundohub-corpo'), App);
     },

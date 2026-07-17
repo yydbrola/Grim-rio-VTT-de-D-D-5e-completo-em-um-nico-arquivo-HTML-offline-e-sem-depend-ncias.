@@ -113,10 +113,10 @@ if (novoEv) {
   }
 }
 
-// 5) Exportar mundo: modal + geração de markdown
-App.navegar('visao-geral');
-const expBtn = w.document.querySelector('#vg-exportar-mundo');
-t('botão exportar mundo existe', !!expBtn);
+// 5) Exportar mundo: modal + geração de markdown (vive no hero do hub Mundo)
+App.navegar('mundoHub');
+const expBtn = w.document.querySelector('#mundo-exportar');
+t('botão exportar mundo existe (hub Mundo)', !!expBtn);
 if (expBtn) {
   expBtn.click();
   const opt = w.document.querySelector('[data-exp="md-jogador"]');
@@ -152,8 +152,8 @@ const chipNpc = drawerLocal && drawerLocal.querySelector('[data-ref-abrir][data-
 const chipMapa = drawerLocal && drawerLocal.querySelector('[data-ref-abrir][data-ref-tipo="mapa"]');
 t('hub do local mostra chips de NPC e Mapa', !!(chipNpc && chipMapa));
 if (chipNpc) {
-  chipNpc.click(); // clique DELEGADO (listener no document) → abrirEntidade → navegar
-  t('clicar no chip de NPC navega para a tela npcs', App.state.tela === 'npcs', `tela=${App.state.tela}`);
+  chipNpc.click(); // clique DELEGADO (listener no document) → abrirEntidade → navegar (npcs → mundoHub/npcs)
+  t('clicar no chip de NPC navega para o hub Mundo (sub NPCs)', App.state.tela === 'mundoHub' && App.state.params.sub === 'npcs', `tela=${App.state.tela} sub=${App.state.params.sub}`);
   await new Promise((r) => setTimeout(r, 50));
   const drawerNpc = w.document.getElementById('drawer');
   const nomeInput = drawerNpc && drawerNpc.querySelector('#np-nome');
@@ -252,7 +252,7 @@ if (grBtn) {
   const no = ov && ov.querySelector('[data-npc]');
   if (no) {
     no.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    const foiNpcs = App.state.tela === 'npcs';
+    const foiNpcs = App.state.tela === 'mundoHub' && App.state.params.sub === 'npcs'; // npcs → hub Mundo
     await new Promise((r) => setTimeout(r, 40)); // editorNpc abre via setTimeout(0)
     t('clicar num nó do grafo abre o NPC', foiNpcs && !!w.document.querySelector('#np-nome'), `tela=${App.state.tela}`);
     App.fecharDrawer();
