@@ -1309,6 +1309,41 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
   filter: drop-shadow(-3px 3px 3px rgba(20,12,6,.5));
 }
 
+/* =====================================================================
+   MESTRE · Sessão v2 — trilha de turnos + combatente ativo em destaque
+   ===================================================================== */
+.turno-strip { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 4px 2px var(--sp-2); margin-bottom: var(--sp-4); }
+.turno-card { flex: 0 0 auto; min-width: 96px; text-align: center; background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow); padding: var(--sp-2); cursor: pointer; position: relative; }
+.turno-card .tc-ini { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; color: var(--accent); line-height: 1; }
+.turno-card .tc-nome { font-size: .76rem; font-weight: 600; margin-top: 2px; max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turno-card .tc-pv { font: 700 .7rem var(--font-mono); color: var(--ink-dim); margin-top: 2px; }
+/* Indicador de turno: fundo tinta + fio ouro — troca de turno evidente à distância. */
+.turno-card.ativo { border-color: var(--orn-ouro); background: var(--ink); box-shadow: 4px 4px 0 rgba(158,42,43,.5); transform: translateY(-2px); }
+.turno-card.ativo .tc-ini { color: var(--accent-2); }
+.turno-card.ativo .tc-nome { color: var(--bg); }
+.turno-card.ativo .tc-pv { color: var(--bg-3); }
+.turno-card.morto { opacity: .45; }
+.turno-card.morto .tc-nome { text-decoration: line-through; }
+.turno-card .tc-sel { position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; min-height: 0; }
+.sessao-v2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: var(--sp-4); align-items: start; }
+.acao-monstro { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.acao-monstro:last-child { border-bottom: none; }
+.acao-monstro p { margin: 2px 0 var(--sp-1); font-size: .86rem; color: var(--ink-dim); }
+.frase-mestre { font-style: italic; color: var(--ink-dim); border-left: 3px solid var(--orn-ouro); padding: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; }
+@media (max-width: 1080px) { .sessao-v2 { grid-template-columns: 1fr; } }
+/* Turno ativo — ação clicável abre o montador de dados (sem botões dedicados) */
+.acao-rolavel { display: flex; align-items: center; gap: var(--sp-2); width: 100%; text-align: left; padding: var(--sp-2); margin: 4px 0; background: var(--surface); border: 1px solid var(--border); cursor: pointer; font: inherit; color: var(--ink); }
+.acao-rolavel:hover { border-color: var(--accent); }
+.acao-rolavel .ar-txt { flex: 1; min-width: 0; }
+.acao-rolavel .ar-txt p { margin: 2px 0 0; font-size: .82rem; color: var(--ink-dim); }
+.acao-rolavel .ar-expr { font: 700 .8rem var(--font-mono); color: var(--accent); white-space: nowrap; }
+.ref-chip { white-space: nowrap; }
+/* Popup de entidade ancorado ao card da trilha */
+.turno-popup { position: absolute; top: calc(100% - 8px); z-index: 6; width: 240px; padding: var(--sp-2); box-shadow: 6px 6px 0 rgba(0,0,0,.3); }
+.turno-popup .tp-titulo { font: 700 .74rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-dim); margin-bottom: var(--sp-1); }
+.turno-popup .btn { width: 100%; text-align: left; margin-top: 6px; }
+.turno-popup .btn:first-of-type { margin-top: 0; }
+
 /* Visão Geral (mestre): calendário completo compacto na faixa de meta + KPIs clicáveis. */
 .vg-meta-strip .cal-ctrl { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .vg-meta-strip .cal-campo { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .82rem; color: var(--ink-dim); }
@@ -17720,12 +17755,19 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     App.commit('Próximo turno', function (cc) {
       var en = (cc.encontros || []).find(function (x) { return x.id === e.id; });
       if (!en || !en.combatentes.length) return;
-      en.turnoIdx = ((en.turnoIdx || 0) + 1) % en.combatentes.length;
-      if (en.turnoIdx === 0) {
-        en.round = (en.round || 1) + 1;
-        novoRound = true;
-        logar(en, 'Round ' + en.round + ' começou.');
-      }
+      var n = en.combatentes.length;
+      var avancar = function () {
+        en.turnoIdx = ((en.turnoIdx || 0) + 1) % n;
+        if (en.turnoIdx === 0) {
+          en.round = (en.round || 1) + 1;
+          novoRound = true;
+          logar(en, 'Round ' + en.round + ' começou.');
+        }
+      };
+      avancar();
+      // Pula os MARCADOS COMO MORTOS (☠, flag cb.morto). Inconsciente (0 PV) ainda tem turno.
+      var guarda = 0;
+      while (en.combatentes[en.turnoIdx].morto && guarda < n) { avancar(); guarda++; }
       // Início do turno do combatente ativo: decrementa durações de condição e expira as que zeram.
       var ativoAgora = en.combatentes[en.turnoIdx];
       var expiradas = tickCondicoes(ativoAgora);
@@ -17886,140 +17928,202 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return cb ? cb.nome : '';
   }
 
-  // -------------------------------------------------- vista: lista + builder
-  function renderLista(el, App, c) {
-    const { esc, tip, campo, estadoVazio } = g.DND.ui;
-    const encontros = c.encontros || [];
-    const listaHtml = !encontros.length
-      ? estadoVazio(icon('sword'), 'Nenhum encontro salvo', 'Monte o primeiro no Encounter Builder ao lado.')
-      : encontros.map((e) => `
-        <div class="linha" style="justify-content:space-between;align-items:center;gap:var(--sp-2);padding:6px 0;border-bottom:1px solid var(--borda,#0002)">
-          <span style="flex:1"><b>${esc(e.nome)}</b> <span class="badge">${e.combatentes.length} combatentes</span> <span class="badge">round ${e.round || 0}</span></span>
-          <button class="btn btn-sm btn-primary" data-retomar="${esc(e.id)}">▶ Retomar</button>
-          <button class="btn btn-sm btn-ghost btn-danger" data-apagar="${esc(e.id)}">${icon('trash',{label:'Apagar'})}</button>
-        </div>`).join('');
+  // ------------------------- multi-combate: view-state + helpers -------------------------
+  let selPcs = {};       // pcId → true (PJs marcados no modal Criar combate)
+  let consultaId = null; // combatente aberto em read-only (sem mudar o turno)
+  let popupCb = null;    // { id, left } — popup de entidade ancorado ao card da trilha
 
-    const mapasOpts = ['<option value="">— sem mapa —</option>']
-      .concat((c.mapas || []).map((m) => `<option value="${esc(m.id)}" ${mapaNovo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`)).join('');
-
-    el.innerHTML = `
-      <h1 style="margin-bottom:var(--sp-3)">${icon('sword')} Sessão</h1>
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-titulo"><span>${icon('scholar')} Encontros salvos</span></div>
-          ${listaHtml}
-        </div>
-        <div class="card">
-          <div class="card-titulo"><span>${icon('plus')} Novo encontro — Encounter Builder ${tip('XP ajustado = XP total × multiplicador pelo número de monstros. A dificuldade compara esse valor com a soma dos limiares de cada PC da campanha.')}</span></div>
-          ${campo('Nome do encontro', `<input type="text" id="eb-nome" value="${esc(nomeNovo)}" placeholder="Emboscada na ponte">`)}
-          ${campo('Mapa (opcional)', `<select id="eb-mapa">${mapasOpts}</select>`)}
-          ${campo('Buscar monstro', `<input type="search" id="eb-busca" value="${esc(buscaMonstro)}" placeholder="goblin, dragão...">`)}
-          <div id="eb-lista" style="max-height:260px;overflow:auto;margin-bottom:var(--sp-2)"></div>
-          <div id="eb-resumo"></div>
-          <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-2)">
-            <button class="btn btn-primary" id="eb-iniciar">▶ Iniciar encontro</button>
-          </div>
-        </div>
-      </div>`;
-
-    el.querySelectorAll('[data-retomar]').forEach((b) => {
-      b.onclick = () => {
-        App.commit('Retomar encontro', (cc) => {
-          for (const en of cc.encontros) en.ativo = en.id === b.dataset.retomar;
-          const en = cc.encontros.find((x) => x.id === b.dataset.retomar);
-          if (en) {
-            if (!en.round) en.round = 1;
-            logar(en, 'Encontro retomado.');
-          }
-        });
-        App.toast(icon('sword') + ' Encontro retomado.', 'ok');
-      };
+  function trocarCombate(App, encId) {
+    App.commit('Trocar de combate', (cc) => {
+      for (const en of cc.encontros) en.ativo = en.id === encId;
+      const en = cc.encontros.find((x) => x.id === encId);
+      if (en && !en.round) en.round = 1;
     });
-    el.querySelectorAll('[data-apagar]').forEach((b) => {
-      b.onclick = () => {
-        const e = encontros.find((x) => x.id === b.dataset.apagar);
-        App.confirmar('Apagar encontro', 'Apagar "' + (e ? e.nome : '?') + '" para sempre?', () => {
-          App.commit('Apagar encontro', (cc) => {
-            cc.encontros = cc.encontros.filter((x) => x.id !== b.dataset.apagar);
-          });
-        }, 'Apagar');
-      };
-    });
+  }
 
-    el.querySelector('#eb-nome').oninput = (ev) => { nomeNovo = ev.target.value; };
-    el.querySelector('#eb-mapa').onchange = (ev) => { mapaNovo = ev.target.value; };
-    el.querySelector('#eb-busca').oninput = (ev) => { buscaMonstro = ev.target.value; pintarBuilder(el, App, c); };
-
-    const lista = el.querySelector('#eb-lista');
-    lista.onclick = (ev) => {
-      const mais = ev.target.closest('[data-mais]');
-      const menos = ev.target.closest('[data-menos]');
-      const id = mais ? mais.dataset.mais : (menos ? menos.dataset.menos : null);
-      if (!id) return;
-      selQtd[id] = Math.max(0, (selQtd[id] || 0) + (mais ? 1 : -1));
-      if (!selQtd[id]) delete selQtd[id];
-      pintarBuilder(el, App, c);
+  // Fábrica de combatente (PJ ou monstro) — mesma forma do schema v6.
+  function combatentePc(pc) {
+    let d = null;
+    try { d = g.DND.calc.derivar(pc); } catch (err) { d = null; }
+    const pvMax = d ? d.pvMax : 10;
+    return {
+      id: g.DND.state.uid('cmb'),
+      nome: (pc.identidade && pc.identidade.nome) || 'Aventureiro',
+      tipo: 'pc', refId: pc.id, iniciativa: null,
+      pv: pc.pv && pc.pv.atual != null ? Math.min(pvMax, pc.pv.atual) : pvMax,
+      pvMax, pvTemp: (pc.pv && pc.pv.temp) || 0,
+      ca: d ? d.ca : 10, condicoes: [], concentracao: false, notas: '',
+      conBonus: (d && d.mods) ? d.mods.con : 0, // bônus do teste de concentração (CON)
     };
-    pintarBuilder(el, App, c);
-
-    el.querySelector('#eb-iniciar').onclick = () => iniciarEncontro(App, c);
   }
-
-  function pintarBuilder(el, App, c) {
-    const { esc } = g.DND.ui;
-    const lista = el.querySelector('#eb-lista');
-    const resumo = el.querySelector('#eb-resumo');
-    if (!lista || !resumo) return;
-    const q = buscaMonstro.trim().toLowerCase();
-    const monstros = bestiario(c).filter((m) => !q
-      || (m.nome || '').toLowerCase().includes(q)
-      || (m.nomeOriginal || '').toLowerCase().includes(q));
-    lista.innerHTML = !monstros.length
-      ? '<p class="ajuda-inline">Nenhum monstro encontrado para essa busca.</p>'
-      : monstros.map((m) => {
-        const qtd = selQtd[m.id] || 0;
-        return `
-        <div class="linha" style="justify-content:space-between;align-items:center;gap:var(--sp-2);padding:3px 0">
-          <span style="flex:1">${esc(m.nome)} <span class="badge">CR ${esc(m.cr)}</span> <span class="badge">${m.xp} XP</span></span>
-          <button class="btn btn-sm" data-menos="${esc(m.id)}" aria-label="menos ${esc(m.nome)}">−</button>
-          <b style="min-width:1.4em;text-align:center;${qtd ? '' : 'opacity:.35'}">${qtd}</b>
-          <button class="btn btn-sm" data-mais="${esc(m.id)}" aria-label="mais ${esc(m.nome)}">+</button>
-        </div>`;
-      }).join('');
-
-    let n = 0, xpTotal = 0;
-    for (const id of Object.keys(selQtd)) {
-      const m = acharMonstro(c, id);
-      if (!m) continue;
-      n += selQtd[id];
-      xpTotal += m.xp * selQtd[id];
+  function combatenteMonstro(m, nome) {
+    return {
+      id: g.DND.state.uid('cmb'),
+      nome: nome || m.nome,
+      tipo: 'monstro', refId: m.id, iniciativa: null,
+      pv: m.pv, pvMax: m.pv, pvTemp: 0, ca: m.ca,
+      condicoes: [], concentracao: false, notas: '',
+      conBonus: (m.atributos && g.DND.calc.mod) ? g.DND.calc.mod(m.atributos.con) : 0,
+    };
+  }
+  function rolarIniciativaDe(cc, cb) {
+    let mod = 0;
+    if (cb.tipo === 'pc') {
+      const pc = (cc.personagens || []).find((p) => p.id === cb.refId);
+      try { mod = pc ? g.DND.calc.derivar(pc).iniciativa : 0; } catch (err) { mod = 0; }
+    } else {
+      const m = acharMonstro(cc, cb.refId);
+      mod = (m && m.atributos) ? g.DND.calc.mod(m.atributos.des) : 0;
     }
-    const mult = g.DND.calc.multiplicadorEncontro(n);
-    const xpAjust = Math.round(xpTotal * mult);
-    const grupo = limiaresGrupo(c);
-    const dif = classificarDificuldade(xpAjust, grupo.pcs ? grupo.limiares : null);
-    const cor = COR_DIFICULDADE[dif] || '#666';
-    resumo.innerHTML = !n ? '<p class="ajuda-inline">Escolha ao menos um monstro.</p>' : `
-      <div class="linha" style="flex-wrap:wrap;gap:var(--sp-2);align-items:center">
-        <span class="badge">${n} monstro${n > 1 ? 's' : ''}</span>
-        <span class="badge">XP total: ${xpTotal.toLocaleString('pt-BR')}</span>
-        <span class="badge">XP ajustado: ${xpAjust.toLocaleString('pt-BR')} (×${mult})</span>
-        ${grupo.pcs
-          ? `<span class="badge" style="background:${cor};color:#fff">${esc(dif)}</span>`
-          : '<span class="badge" style="background:#a83232;color:#fff">⚠ sem PCs na campanha</span>'}
-      </div>
-      ${grupo.pcs ? `<p class="ajuda-inline">Limiares do grupo (${grupo.pcs} PC${grupo.pcs > 1 ? 's' : ''}): fácil ${grupo.limiares[0]} · médio ${grupo.limiares[1]} · difícil ${grupo.limiares[2]} · mortal ${grupo.limiares[3]}</p>`
-        : '<p class="ajuda-inline">Crie personagens para calcular a dificuldade do encontro.</p>'}`;
+    cb.iniciativa = g.DND.dice.roll('1d20', { rng: g.DND.prng.liveRng() }).total + mod;
   }
 
-  function iniciarEncontro(App, c) {
-    const escolhidos = Object.keys(selQtd).filter((id) => selQtd[id] > 0);
-    if (!escolhidos.length) { App.toast('Escolha ao menos um monstro para o encontro.', 'erro'); return; }
-    if (!(c.personagens || []).length) App.toast('⚠ Não há PCs na campanha — o encontro começa só com monstros.', '');
-    const nome = nomeNovo.trim() || 'Encontro';
+  // Limiar do grupo SELECIONADO no modal (a calculadora de XP vive aqui, não em Ferramentas).
+  function limiaresSelecionados(c) {
+    const L = g.DND.calc.LIMIAR_ENCONTRO;
+    const soma = [0, 0, 0, 0];
+    let pcs = 0;
+    for (const pc of (c.personagens || [])) {
+      if (!selPcs[pc.id]) continue;
+      let nivel = 1;
+      try { nivel = g.DND.calc.derivar(pc).nivelTotal || 1; } catch (err) { nivel = 1; }
+      nivel = Math.min(20, Math.max(1, nivel));
+      const lim = L[nivel - 1];
+      for (let j = 0; j < 4; j++) soma[j] += lim[j];
+      pcs++;
+    }
+    return { limiares: soma, pcs };
+  }
+
+  // ---------------- Modal "Criar combate" (também serve p/ ＋ Adicionar a um combate ativo) ----------------
+  function abrirModalCombate(App, encIdExistente) {
+    const { esc, campo } = g.DND.ui;
+    const c = App.state.campanha;
+    const adicionar = !!encIdExistente;
+    if (!adicionar) { selPcs = {}; selQtd = {}; buscaMonstro = ''; nomeNovo = ''; mapaNovo = ''; }
+    else { selQtd = {}; selPcs = {}; buscaMonstro = ''; }
+    const enExist = adicionar ? (c.encontros || []).find((x) => x.id === encIdExistente) : null;
+    const jaNoCombate = (pcId) => !!(enExist && enExist.combatentes.some((cb) => cb.tipo === 'pc' && cb.refId === pcId));
+
+    const pcsRows = (c.personagens || []).map((pc) => {
+      let d = null; try { d = g.DND.calc.derivar(pc); } catch (err) { d = null; }
+      const cls = pc.classes && pc.classes[0] ? `${pc.classes[0].classe} ${d ? d.nivelTotal : pc.classes[0].nivel || 1}` : '—';
+      const pv = d ? `${pc.pv && pc.pv.atual != null ? pc.pv.atual : d.pvMax}/${d.pvMax}` : '—';
+      const dentro = jaNoCombate(pc.id);
+      return `<tr><td style="width:28px"><input type="checkbox" data-cc-pc="${esc(pc.id)}" ${selPcs[pc.id] ? 'checked' : ''} ${dentro ? 'disabled title="já está neste combate"' : ''}></td>
+        <td><b>${esc((pc.identidade && pc.identidade.nome) || '(sem nome)')}</b>${dentro ? ' <span class="conta">no combate</span>' : ''}</td><td>${esc(cls)}</td><td>${esc(pv)} PV</td></tr>`;
+    }).join('');
+
+    App.modal(`
+      <div class="modal-titulo"><span class="badge badge-acento" style="font-size:1.05rem;padding:6px 14px;letter-spacing:.06em">⚔ ${adicionar ? 'Adicionar ao combate' : 'Criar combate'}</span>
+        <button class="btn btn-sm btn-ghost" onclick="App.fecharModal()" aria-label="Fechar">${icon('close')}</button></div>
+      ${adicionar ? '' : campo('Nome do combate', `<input type="text" id="cc-nome" value="${esc(nomeNovo)}" placeholder="Cripta de Vharzum">`)}
+      <div class="rotulo-bloco">Jogadores</div>
+      ${(c.personagens || []).length ? `<div style="border:1px solid var(--border);background:var(--surface);max-height:180px;overflow:auto">
+        <table class="tabela" style="margin:0"><tbody>${pcsRows}</tbody></table>
+      </div>` : '<p class="ajuda-inline">Nenhum PJ na campanha — o combate pode ser só entre criaturas.</p>'}
+      <div class="rotulo-bloco" style="margin-top:var(--sp-3)">Criaturas</div>
+      <input type="search" id="cc-busca" placeholder="Buscar criatura… (bestiário + homebrew)" value="${esc(buscaMonstro)}" aria-label="Buscar criatura">
+      <div id="cc-lista" style="border:1px solid var(--border);border-top:0;background:var(--surface);max-height:180px;overflow:auto"></div>
+      <div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);flex-wrap:wrap;align-items:center">
+        <span class="rotulo-bloco" style="margin:0">No combate</span>
+        <span id="cc-chips" class="linha" style="gap:var(--sp-1);flex-wrap:wrap"></span>
+      </div>
+      <div class="linha" style="gap:var(--sp-2);margin-top:var(--sp-3);align-items:flex-end;flex-wrap:wrap">
+        ${adicionar ? '' : `<label class="campo" style="margin:0;flex:1;min-width:170px"><span class="rotulo">Mapa (opcional)</span>
+          <select id="cc-mapa"><option value="">— sem mapa</option>${(c.mapas || []).filter((m) => m.tipoMapa !== 'politico').map((m) => `<option value="${esc(m.id)}" ${mapaNovo === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select>
+        </label>`}
+        <button class="btn btn-primary" id="cc-iniciar">${adicionar ? '＋ Adicionar → rolar iniciativa' : 'Iniciar → rolar iniciativa'}</button>
+      </div>
+      <div id="cc-xp" class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);flex-wrap:wrap"></div>
+      <p class="ajuda-inline" id="cc-conta" style="margin:var(--sp-1) 0 0"></p>`, (m) => {
+      const pintar = () => pintarModalCombate(m, App, c, adicionar);
+      m.querySelectorAll('[data-cc-pc]').forEach((cb) => {
+        cb.onchange = () => { if (cb.checked) selPcs[cb.dataset.ccPc] = true; else delete selPcs[cb.dataset.ccPc]; pintar(); };
+      });
+      const busca = m.querySelector('#cc-busca');
+      busca.addEventListener('input', g.DND.ui.debounce(() => { buscaMonstro = busca.value; pintar(); }, 150));
+      const nome = m.querySelector('#cc-nome');
+      if (nome) nome.oninput = () => { nomeNovo = nome.value; };
+      const mapa = m.querySelector('#cc-mapa');
+      if (mapa) mapa.onchange = () => { mapaNovo = mapa.value; };
+      // Delegação: adicionar/remover criaturas e remover PJs dos chips.
+      m.onclick = (ev) => {
+        const add = ev.target.closest('[data-cc-add]');
+        if (add) { const id = add.dataset.ccAdd; selQtd[id] = (selQtd[id] || 0) + 1; pintar(); return; }
+        const rmMon = ev.target.closest('[data-cc-rmmon]');
+        if (rmMon) { const id = rmMon.dataset.ccRmmon; selQtd[id] = Math.max(0, (selQtd[id] || 0) - 1); if (!selQtd[id]) delete selQtd[id]; pintar(); return; }
+        const rmPc = ev.target.closest('[data-cc-rmpc]');
+        if (rmPc) { delete selPcs[rmPc.dataset.ccRmpc]; const chk = m.querySelector(`[data-cc-pc="${rmPc.dataset.ccRmpc}"]`); if (chk) chk.checked = false; pintar(); return; }
+      };
+      m.querySelector('#cc-iniciar').onclick = () => (adicionar ? adicionarAoCombate(App, encIdExistente) : iniciarCombate(App));
+      pintar();
+    });
+  }
+
+  function pintarModalCombate(m, App, c, adicionar) {
+    const { esc } = g.DND.ui;
+    const lista = m.querySelector('#cc-lista');
+    const chips = m.querySelector('#cc-chips');
+    const xpEl = m.querySelector('#cc-xp');
+    const contaEl = m.querySelector('#cc-conta');
+    if (!lista) return;
+    const q = buscaMonstro.trim().toLowerCase();
+    const monstros = bestiario(c).filter((mm) => !q
+      || (mm.nome || '').toLowerCase().includes(q)
+      || (mm.nomeOriginal || '').toLowerCase().includes(q)).slice(0, 8);
+    lista.innerHTML = monstros.length ? monstros.map((mm) => `
+      <div class="linha" style="justify-content:space-between;align-items:center;padding:var(--sp-1) var(--sp-2);border-top:1px solid var(--border)">
+        <span><b>${esc(mm.nome)}</b> <span class="conta">ND ${esc(String(mm.cr))} · ${esc(mm.tipo || '')}</span></span>
+        <button class="btn btn-sm" data-cc-add="${esc(mm.id)}">＋ Adicionar</button>
+      </div>`).join('') : '<p class="ajuda-inline" style="padding:var(--sp-2)">Nenhuma criatura encontrada.</p>';
+
+    const pcsSel = (c.personagens || []).filter((pc) => selPcs[pc.id]);
+    const chipsPcs = pcsSel.map((pc) => `<span class="badge">${esc((pc.identidade && pc.identidade.nome) || '?')} <button class="btn btn-sm btn-ghost" data-cc-rmpc="${esc(pc.id)}" aria-label="tirar" style="min-height:0;padding:0 4px">✕</button></span>`);
+    const chipsMon = Object.keys(selQtd).map((id) => {
+      const mm = acharMonstro(c, id);
+      return `<span class="badge badge-acento">${esc(mm ? mm.nome : id)}${selQtd[id] > 1 ? ' ×' + selQtd[id] : ''} <button class="btn btn-sm btn-ghost" data-cc-rmmon="${esc(id)}" aria-label="tirar" style="min-height:0;padding:0 4px">✕</button></span>`;
+    });
+    chips.innerHTML = chipsPcs.concat(chipsMon).join('') || '<span class="ajuda-inline">nenhuma entidade ainda</span>';
+
+    // Calculadora de XP AO VIVO: recalcula a cada entidade adicionada.
+    let nMon = 0, xpTotal = 0;
+    for (const id of Object.keys(selQtd)) {
+      const mm = acharMonstro(c, id);
+      if (!mm) continue;
+      nMon += selQtd[id];
+      xpTotal += (mm.xp || 0) * selQtd[id];
+    }
+    const mult = g.DND.calc.multiplicadorEncontro(nMon);
+    const xpAjust = Math.round(xpTotal * mult);
+    const grupo = limiaresSelecionados(c);
+    const dif = classificarDificuldade(xpAjust, grupo.pcs ? grupo.limiares : null);
+    xpEl.innerHTML = nMon ? `
+      <span class="badge badge-acento">XP ajustado ${xpAjust.toLocaleString('pt-BR')}${mult !== 1 ? ' (×' + mult + ')' : ''}</span>
+      ${grupo.pcs ? `<span class="badge" style="border-color:var(--accent-2);color:var(--accent-2)">${esc(dif.toUpperCase())} p/ ${grupo.pcs} PJ${grupo.pcs > 1 ? 's' : ''}</span>
+        <span class="badge">limiar mortal do grupo: ${grupo.limiares[3].toLocaleString('pt-BR')}</span>`
+        : '<span class="badge">sem PJs selecionados — dificuldade não se aplica</span>'}` : '';
+
+    const total = pcsSel.length + nMon + (adicionar ? 2 : 0); // no modo adicionar o mínimo já foi atendido
+    contaEl.textContent = adicionar
+      ? `${pcsSel.length + nMon} entidade(s) a adicionar · a iniciativa delas é rolada na entrada.`
+      : `${pcsSel.length + nMon} entidade${pcsSel.length + nMon === 1 ? '' : 's'} ${pcsSel.length + nMon >= 2 ? '✓' : ''} (mín. 2, qualquer combinação — PJ×PJ e criatura×criatura valem) · dificuldade recalcula a cada entidade — a calculadora de XP vive aqui.`;
+    const btn = m.querySelector('#cc-iniciar');
+    if (btn) btn.disabled = adicionar ? (pcsSel.length + nMon) < 1 : total < 2;
+  }
+
+  // Cria o combate com as entidades selecionadas e JÁ rola a iniciativa (um commit só).
+  function iniciarCombate(App) {
+    const c = App.state.campanha;
+    const pcsSel = (c.personagens || []).filter((pc) => selPcs[pc.id]);
+    const nMon = Object.keys(selQtd).reduce((s, id) => s + selQtd[id], 0);
+    if (pcsSel.length + nMon < 2) { App.toast('Um combate precisa de ao menos 2 entidades (qualquer combinação).', 'erro'); return; }
+    const nome = nomeNovo.trim() || 'Combate ' + ((c.encontros || []).length + 1);
     const mapaId = mapaNovo || null;
     const qtds = Object.assign({}, selQtd);
-    App.commit('Iniciar encontro', (cc) => {
+    const pcIds = pcsSel.map((p) => p.id);
+    App.fecharModal();
+    App.commit('Criar combate', (cc) => {
       for (const outro of cc.encontros) outro.ativo = false;
       const en = g.DND.state.novoEncontro();
       en.nome = nome;
@@ -18027,196 +18131,383 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       en.round = 1;
       en.turnoIdx = 0;
       en.ativo = true;
-      for (const pc of cc.personagens || []) {
-        let d = null;
-        try { d = g.DND.calc.derivar(pc); } catch (err) { d = null; }
-        const pvMax = d ? d.pvMax : 10;
-        en.combatentes.push({
-          id: g.DND.state.uid('cmb'),
-          nome: (pc.identidade && pc.identidade.nome) || 'Aventureiro',
-          tipo: 'pc', refId: pc.id, iniciativa: null,
-          pv: pc.pv && pc.pv.atual != null ? Math.min(pvMax, pc.pv.atual) : pvMax,
-          pvMax, pvTemp: (pc.pv && pc.pv.temp) || 0,
-          ca: d ? d.ca : 10, condicoes: [], concentracao: false, notas: '',
-          conBonus: (d && d.mods) ? d.mods.con : 0, // bônus do teste de concentração (CON)
-        });
+      for (const pcId of pcIds) {
+        const pc = (cc.personagens || []).find((p) => p.id === pcId);
+        if (pc) en.combatentes.push(combatentePc(pc));
       }
       for (const id of Object.keys(qtds)) {
         const m = acharMonstro(cc, id);
         if (!m) continue;
-        for (let i = 1; i <= qtds[id]; i++) {
-          en.combatentes.push({
-            id: g.DND.state.uid('cmb'),
-            nome: qtds[id] > 1 ? m.nome + ' ' + i : m.nome,
-            tipo: 'monstro', refId: id, iniciativa: null,
-            pv: m.pv, pvMax: m.pv, pvTemp: 0, ca: m.ca,
-            condicoes: [], concentracao: false, notas: '',
-            conBonus: (m.atributos && g.DND.calc.mod) ? g.DND.calc.mod(m.atributos.con) : 0,
-          });
-        }
+        for (let i = 1; i <= qtds[id]; i++) en.combatentes.push(combatenteMonstro(m, qtds[id] > 1 ? m.nome + ' ' + i : m.nome));
       }
-      logar(en, 'Encontro "' + en.nome + '" iniciado com ' + en.combatentes.length + ' combatentes.');
+      for (const cb of en.combatentes) rolarIniciativaDe(cc, cb);
+      ordenarCombatentes(en, null);
+      en.turnoIdx = 0;
+      logar(en, 'Combate "' + en.nome + '" iniciado com ' + en.combatentes.length + ' entidades — iniciativa rolada.');
       cc.encontros.push(en);
     });
-    selQtd = {}; nomeNovo = ''; mapaNovo = ''; buscaMonstro = '';
-    App.toast(icon('sword') + ' Encontro iniciado! Role a iniciativa (atalho I).', 'ok');
+    selQtd = {}; selPcs = {}; nomeNovo = ''; mapaNovo = ''; buscaMonstro = ''; consultaId = null; popupCb = null;
+    App.toast(icon('sword') + ' Combate iniciado — iniciativa rolada (1d20 + DES).', 'ok');
   }
 
-  // ------------------------------------------------------- vista: combate
+  // ＋ Adicionar entidades a um combate EM ANDAMENTO (rola a iniciativa delas na entrada).
+  function adicionarAoCombate(App, encId) {
+    const c = App.state.campanha;
+    const pcIds = (c.personagens || []).filter((pc) => selPcs[pc.id]).map((p) => p.id);
+    const qtds = Object.assign({}, selQtd);
+    if (!pcIds.length && !Object.keys(qtds).length) { App.toast('Escolha ao menos uma entidade.', 'erro'); return; }
+    App.fecharModal();
+    App.commit('Adicionar ao combate', (cc) => {
+      const en = cc.encontros.find((x) => x.id === encId);
+      if (!en) return;
+      const ativoId = en.combatentes[en.turnoIdx || 0] ? en.combatentes[en.turnoIdx || 0].id : null;
+      const novos = [];
+      for (const pcId of pcIds) {
+        if (en.combatentes.some((cb) => cb.tipo === 'pc' && cb.refId === pcId)) continue;
+        const pc = (cc.personagens || []).find((p) => p.id === pcId);
+        if (pc) novos.push(combatentePc(pc));
+      }
+      for (const id of Object.keys(qtds)) {
+        const m = acharMonstro(cc, id);
+        if (!m) continue;
+        const jaTem = en.combatentes.filter((cb) => cb.refId === id).length;
+        for (let i = 1; i <= qtds[id]; i++) novos.push(combatenteMonstro(m, (jaTem + qtds[id] > 1) ? m.nome + ' ' + (jaTem + i) : m.nome));
+      }
+      for (const cb of novos) { rolarIniciativaDe(cc, cb); en.combatentes.push(cb); }
+      ordenarCombatentes(en, ativoId);
+      if (novos.length) logar(en, novos.length + ' entidade(s) entraram no combate.');
+    });
+    selQtd = {}; selPcs = {};
+    App.toast(icon('sword') + ' Entidades adicionadas — iniciativa rolada.', 'ok');
+  }
+
+  // ---------------- Abas de combates (multi-combate) + estado vazio ----------------
+  function abasCombates(c, e) {
+    const { esc } = g.DND.ui;
+    const encontros = c.encontros || [];
+    if (!encontros.length) return '';
+    return `<div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2);flex-wrap:wrap;align-items:center">
+      <span class="rotulo-bloco" style="margin:0">Combates</span>
+      ${encontros.map((en) => `
+        <span class="linha" style="gap:2px">
+          <button class="btn btn-sm ${e && en.id === e.id ? 'btn-primary' : ''}" data-trocar="${esc(en.id)}">⚔ ${esc(en.nome)} · rodada ${en.round || 1}</button>
+          ${(!e || en.id !== e.id) ? `<button class="btn btn-sm btn-ghost" data-apagar="${esc(en.id)}" aria-label="Apagar ${esc(en.nome)}">${icon('trash', { label: 'Apagar' })}</button>` : ''}
+        </span>`).join('')}
+      <button class="btn btn-sm btn-ghost" data-novo-combate>＋ Novo combate</button>
+    </div>`;
+  }
+  function bindAbasCombates(el, App) {
+    el.querySelectorAll('[data-trocar]').forEach((b) => {
+      b.onclick = () => { consultaId = null; popupCb = null; trocarCombate(App, b.dataset.trocar); };
+    });
+    el.querySelectorAll('[data-apagar]').forEach((b) => {
+      b.onclick = () => {
+        const en = (App.state.campanha.encontros || []).find((x) => x.id === b.dataset.apagar);
+        App.confirmar('Apagar combate', 'Apagar "' + (en ? en.nome : '?') + '" para sempre?', () => {
+          App.commit('Apagar combate', (cc) => { cc.encontros = cc.encontros.filter((x) => x.id !== b.dataset.apagar); });
+        }, 'Apagar');
+      };
+    });
+    const novo = el.querySelector('[data-novo-combate]');
+    if (novo) novo.onclick = () => abrirModalCombate(App, null);
+  }
+
+  function renderVazio(el, App, c) {
+    el.innerHTML = `
+      <div class="hero">
+        <div class="hero-tit"><div class="hero-eyebrow">Sessão</div><h1>Nenhum combate ativo</h1></div>
+        <div class="hero-acoes"><button class="btn btn-primary" id="ses-criar">⚔ Criar combate</button></div>
+      </div>
+      ${abasCombates(c, null)}
+      <div class="turno-strip">
+        ${[1, 2, 3].map(() => '<div class="turno-card" style="opacity:.45;cursor:default"><div class="tc-ini">—</div><div class="tc-nome">aguardando</div><div class="tc-pv">–/–</div></div>').join('')}
+      </div>
+      <div class="sessao-v2">
+        <div class="coluna">
+          <div class="card card-pv">
+            <div class="card-titulo"><h3>◆ Turno: —</h3></div>
+            <div class="linha" style="gap:var(--sp-2);align-items:center"><span class="rotulo-bloco" style="margin:0">PV</span><span style="color:var(--ink-faint)">0 / 0</span></div>
+            <div class="pv-barra" style="margin-top:var(--sp-2)" role="progressbar"><div style="width:0%"></div></div>
+            <div class="rotulo-bloco" style="margin-top:var(--sp-3)">Condições</div>
+            <p class="ajuda-inline" style="margin:0">(vazio — aguardando entidades)</p>
+            <div class="rotulo-bloco" style="margin-top:var(--sp-3)">Ações</div>
+            <p class="ajuda-inline" style="margin:0">(vazio)</p>
+          </div>
+          <p class="ajuda-inline" style="margin:0">O painel de criação abre em <b>modal</b> ao clicar em "Criar combate" — qualquer combinação de PJs e criaturas (mín. 2).</p>
+        </div>
+        <div class="coluna">
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>Log de combate</h3></div>
+            <p class="ajuda-inline" style="margin:0">(vazio)</p>
+          </div>
+          <div class="card card--compacto">
+            <div class="card-titulo"><h3>Mapa tático</h3></div>
+            <div style="height:110px;border:2px dashed var(--border);display:grid;place-items:center;color:var(--ink-faint);font-size:.82rem">(vazio — nenhum mapa selecionado)</div>
+          </div>
+        </div>
+      </div>`;
+    el.querySelector('#ses-criar').onclick = () => abrirModalCombate(App, null);
+    bindAbasCombates(el, App);
+  }
+
+  // ------------------------------------------------------- vista: combate (v2)
   function renderCombate(el, App, c, e) {
     const { esc, estadoVazio } = g.DND.ui;
+    const n = e.combatentes.length;
+    const turnoIdx = Math.min(e.turnoIdx || 0, Math.max(0, n - 1));
+    const atual = e.combatentes[turnoIdx];
+    // View-state órfão (combatente removido/troca de combate) é descartado.
+    if (consultaId && !e.combatentes.some((cb) => cb.id === consultaId)) consultaId = null;
+    if (popupCb && !e.combatentes.some((cb) => cb.id === popupCb.id)) popupCb = null;
 
-    // ---- Mapa
+    // ---- Dificuldade (XP) p/ o hero
+    const monstrosDo = e.combatentes.filter((cb) => cb.tipo === 'monstro');
+    const xpTotal = xpDoEncontro(c, e);
+    const mult = g.DND.calc.multiplicadorEncontro(monstrosDo.length);
+    const xpAjust = Math.round(xpTotal * mult);
+    const pcsNoCombate = e.combatentes.filter((cb) => cb.tipo === 'pc');
+    const limCombate = (() => {
+      const L = g.DND.calc.LIMIAR_ENCONTRO;
+      const soma = [0, 0, 0, 0];
+      let pcs = 0;
+      for (const cb of pcsNoCombate) {
+        const pc = (c.personagens || []).find((p) => p.id === cb.refId);
+        if (!pc) continue;
+        let nivel = 1;
+        try { nivel = g.DND.calc.derivar(pc).nivelTotal || 1; } catch (err) { nivel = 1; }
+        nivel = Math.min(20, Math.max(1, nivel));
+        for (let j = 0; j < 4; j++) soma[j] += L[nivel - 1][j];
+        pcs++;
+      }
+      return { limiares: soma, pcs };
+    })();
+    const dif = classificarDificuldade(xpAjust, limCombate.pcs ? limCombate.limiares : null);
+    const badgeDif = monstrosDo.length && limCombate.pcs
+      ? `<span class="badge badge-cond">${esc(dif.charAt(0).toUpperCase() + dif.slice(1))} · ${xpAjust.toLocaleString('pt-BR')} XP</span>` : '';
+
+    // ---- Trilha de turnos: ROTACIONADA — o 1º card é sempre o turno atual.
+    const trilha = e.combatentes.map((_, i) => {
+      const real = (turnoIdx + i) % n;
+      const cb = e.combatentes[real];
+      const cls = (i === 0 ? ' ativo' : '') + (cb.morto ? ' morto' : '');
+      return `<div class="turno-card${cls}" data-pular="${real}" title="${i === 0 ? 'Turno atual' : 'Clique: pular o turno para ' + esc(cb.nome)}">
+        <input type="checkbox" class="tc-sel" data-sel="${esc(cb.id)}" title="Marcar para dano em área" aria-label="Marcar ${esc(cb.nome)} para dano em área">
+        <div class="tc-ini">${cb.iniciativa == null ? '—' : cb.iniciativa}</div>
+        <div class="tc-nome"><button data-popup="${esc(cb.id)}" style="all:unset;cursor:pointer;font:inherit;color:inherit" title="Abrir ações de ${esc(cb.nome)}">${esc(cb.nome)}</button></div>
+        <div class="tc-pv">${cb.pv}/${cb.pvMax}${cb.pv <= 0 && !cb.morto ? ' 💤' : ''}</div>
+      </div>`;
+    }).join('');
+
+    // ---- Popup de entidade (ancorado ao card clicado)
+    let popupHtml = '';
+    if (popupCb) {
+      const cb = e.combatentes.find((x) => x.id === popupCb.id);
+      popupHtml = `
+        <div class="card card--compacto turno-popup" style="left:${Math.max(0, popupCb.left || 0)}px">
+          <div class="tp-titulo">${esc(cb.nome)}</div>
+          <div class="linha" style="gap:var(--sp-1);align-items:center;margin-bottom:6px">
+            <span style="font:700 .78rem var(--font-mono)">PV ${cb.pv}/${cb.pvMax}</span>
+            <input type="number" data-qtd="${esc(cb.id)}" value="1" min="1" style="width:3.2em;min-height:30px" aria-label="Quantidade">
+            <button class="btn btn-sm btn-danger" data-dano="${esc(cb.id)}">−</button>
+            <button class="btn btn-sm" data-cura="${esc(cb.id)}">+</button>
+          </div>
+          <label class="linha" style="gap:4px;font-size:.78rem;color:var(--ink-dim);margin-bottom:6px">Iniciativa
+            <input type="number" data-ini="${esc(cb.id)}" value="${cb.iniciativa == null ? '' : cb.iniciativa}" style="width:3.4em;min-height:30px" aria-label="Iniciativa de ${esc(cb.nome)}"></label>
+          <button class="btn btn-sm ${cb.morto ? '' : 'btn-danger'}" data-morto="${esc(cb.id)}">${cb.morto ? '↺ Voltar ao combate' : '☠ Marcar como morto'}</button>
+          <button class="btn btn-sm" data-consultar="${esc(cb.id)}">${icon('eye')} Consultar (read-only)</button>
+          <button class="btn btn-sm btn-ghost" data-remover="${esc(cb.id)}">Remover do combate</button>
+          <button class="btn btn-sm btn-ghost" data-popup-fechar>Fechar</button>
+        </div>`;
+    }
+
+    // ---- Concentração ameaçada (qualquer combatente com teste pendente)
+    const pendentes = e.combatentes.filter((cb) => concPendentes[cb.id] != null);
+    const concHtml = pendentes.length ? `
+      <div class="linha" style="gap:var(--sp-2);align-items:center;flex-wrap:wrap;background:rgba(158,42,43,.1);padding:6px 8px;margin-bottom:var(--sp-3)">
+        <span style="font-size:.85rem">✦ Concentração ameaçada</span>
+        ${pendentes.map((cb) => `<button class="btn btn-sm btn-danger" data-conc-teste="${esc(cb.id)}">${icon('d20')} ${esc(cb.nome)} — CON CD ${concPendentes[cb.id]}</button>`).join('')}
+      </div>` : '';
+
+    // ---- Dano em área (marca nos cards da trilha)
+    const areaHtml = n ? `
+      <div class="linha" style="gap:var(--sp-2);align-items:center;flex-wrap:wrap;border:1px dashed var(--border);padding:6px 8px;margin-bottom:var(--sp-3)">
+        <span style="font-size:.85rem">Dano em área nos marcados ☑ da trilha</span>
+        <input type="number" id="ses-area-val" value="1" min="1" style="width:4em;min-height:32px" aria-label="Valor do dano em área">
+        <button class="btn btn-sm btn-danger" id="ses-area-full">− cheio</button>
+        <button class="btn btn-sm" id="ses-area-half">− metade (salvou)</button>
+      </div>` : '';
+
+    // ---- Card do turno em 3 ESTADOS (a/b: ativo criatura|PJ; c: consulta read-only)
+    const seletorConsulta = `
+      <label class="linha" style="gap:var(--sp-1);margin-left:auto;font-size:.82rem;color:var(--ink-dim)">Consultar
+        <select id="ses-consultar" style="width:auto;min-height:34px" aria-label="Consultar combatente">
+          <option value="">— combatente…</option>
+          ${e.combatentes.map((cb) => `<option value="${esc(cb.id)}" ${consultaId === cb.id ? 'selected' : ''}>${esc(cb.nome)}${cb.tipo === 'pc' ? ' (PJ)' : ''}</option>`).join('')}
+        </select>
+      </label>`;
+    const blocoPvCond = (cb, m) => {
+      const condsHtml = CONDICOES.map((cond) => {
+        const ativa = (cb.condicoes || []).includes(cond);
+        const dur = (cb.condDur && cb.condDur[cond]) || 0;
+        return `<button type="button" class="badge badge-cond" data-cond="${esc(cond)}" data-alvo="${esc(cb.id)}" style="cursor:pointer;${ativa ? '' : 'opacity:.35'}" aria-pressed="${ativa}" title="Clique: liga/desliga · Shift+clique: define duração em rodadas">${esc(cond)}${dur ? ' (' + dur + ')' : ''}</button>`;
+      }).join('');
+      const pct = Math.max(0, Math.min(100, cb.pvMax ? (cb.pv / cb.pvMax) * 100 : 0));
+      return `
+        <div class="linha" style="gap:var(--sp-2);align-items:center;flex-wrap:wrap">
+          <span class="rotulo-bloco" style="margin:0">PV</span>
+          <input type="number" data-pv="${esc(cb.id)}" value="${cb.pv}" min="0" style="width:70px;min-height:36px;text-align:center;font-weight:700" aria-label="PV de ${esc(cb.nome)}">
+          <span style="color:var(--ink-faint)">/ ${cb.pvMax}</span>
+          <input type="number" data-qtd="${esc(cb.id)}" value="1" min="1" style="width:56px;min-height:36px;text-align:center" aria-label="Quantidade de dano ou cura">
+          <button class="btn btn-sm btn-danger" data-dano="${esc(cb.id)}">− Dano</button>
+          <button class="btn btn-sm" data-cura="${esc(cb.id)}">+ Cura</button>
+          <span style="width:1px;align-self:stretch;background:var(--border)"></span>
+          <span style="font-size:.82rem;color:var(--ink-dim)">temp</span>
+          <input type="number" data-pvtemp="${esc(cb.id)}" value="${cb.pvTemp || 0}" min="0" style="width:56px;min-height:36px;text-align:center" aria-label="PV temporário de ${esc(cb.nome)}">
+          <span class="rotulo-bloco" style="margin:0 0 0 auto">CA ${cb.ca}${m && m.deslocamento ? ' · ' + esc(m.deslocamento) : ''}</span>
+        </div>
+        <div class="pv-barra" style="margin-top:var(--sp-2)" role="progressbar" aria-valuenow="${cb.pv}" aria-valuemax="${cb.pvMax}"><div style="width:${pct}%"></div></div>
+        <div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);flex-wrap:wrap">
+          <span class="rotulo-bloco" style="margin:0">Condições</span>
+          ${condsHtml}
+          <button type="button" class="badge ${cb.concentracao ? 'badge-acento' : ''}" data-conc="${esc(cb.id)}" style="cursor:pointer;${cb.concentracao ? '' : 'opacity:.35'}" title="Concentração" aria-pressed="${!!cb.concentracao}">✦ concentração</button>
+        </div>
+        <details ${cb.notas ? 'open' : ''} style="margin-top:var(--sp-2)">
+          <summary style="cursor:pointer;font-size:.85rem">${icon('note')} Notas</summary>
+          <textarea data-notas="${esc(cb.id)}" rows="2" style="width:100%" placeholder="Ex.: abençoado até o fim do próximo turno">${esc(cb.notas || '')}</textarea>
+        </details>`;
+    };
+    // Ação como LINHA CLICÁVEL: abre o montador de dados pré-preenchido (sem botões dedicados).
+    const acaoRolavel = (a, i, tipoAttr) => {
+      const atq = a.tipo === 'ataque' && a.bonus != null ? '1d20' + g.DND.calc.fmtMod(a.bonus || 0).replace('−', '-') : '';
+      const danoM = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
+      const dano = danoM ? danoM[0] : '';
+      const expr = [atq, dano].filter(Boolean).join(' · ');
+      return `<button class="acao-rolavel" ${tipoAttr}="${i}" data-expr-atq="${esc(atq)}" data-expr-dano="${esc(dano)}" ${!atq && !dano ? 'disabled title="sem expressão de dado"' : ''}>
+        <span class="ar-txt"><b>${esc(a.nome)}</b>
+          ${a.recarga ? ` <span class="badge badge-acento">recarga ${esc(a.recarga)}</span>` : ''}
+          ${a.salvaguarda ? ` <span class="badge">salva: ${esc(a.salvaguarda)}</span>` : ''}
+          ${a.custo ? ` <span class="badge">custo ${esc(a.custo)}</span>` : ''}
+          ${a.alcance ? ` <span class="badge">${esc(a.alcance)}</span>` : ''}
+          ${a.resumo ? `<p>${esc(a.resumo)}</p>` : ''}
+        </span>
+        <span class="ar-expr">${esc(expr || '—')}</span>
+      </button>`;
+    };
+    let cardAtivo = '';
+    if (atual && atual.tipo === 'monstro') {
+      const m = acharMonstro(c, atual.refId);
+      const frase = m && m.lore && m.lore.fraseMestre ? `<p class="frase-mestre">${esc(m.lore.fraseMestre)}</p>` : '';
+      cardAtivo = `
+        <div class="card card-pv">
+          <div class="card-titulo"><h3>◆ Turno: ${esc(atual.nome)}</h3>
+            <span class="linha" style="gap:var(--sp-1)">${m ? `<span class="badge">ND ${esc(String(m.cr))}</span><span class="badge">${esc((m.tamanho || '') + ' ' + (m.tipo || ''))}</span>` : ''}</span></div>
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2);flex-wrap:wrap">
+            <span class="badge badge-selo">Turno atual · mestre controla</span>
+            ${seletorConsulta}
+          </div>
+          ${blocoPvCond(atual, m)}
+          <div class="rotulo-bloco" style="margin-top:var(--sp-3)">Ações — clique abre no montador de dados</div>
+          ${m ? ((m.acoes || []).map((a, i) => acaoRolavel(a, i, 'data-acao')).join('') || '<p class="ajuda-inline">Este monstro não tem ações listadas.</p>') : '<p class="ajuda-inline">Stat block não encontrado no bestiário.</p>'}
+          ${m && (m.acoesLendarias || []).length ? `<div class="rotulo-bloco" style="margin-top:var(--sp-2)">Ações lendárias</div>
+            ${m.acoesLendarias.map((a, i) => acaoRolavel(a, i, 'data-lendaria')).join('')}` : ''}
+          ${frase}
+        </div>`;
+    } else if (atual) {
+      // Turno de PJ — MODO REGISTRO: o mestre não rola pelo jogador; registra ação+resultado no log.
+      cardAtivo = `
+        <div class="card card-pv">
+          <div class="card-titulo"><h3>◆ Turno: ${esc(atual.nome)}</h3><span class="badge badge-acento">PJ</span></div>
+          <div class="linha" style="gap:var(--sp-2);margin-bottom:var(--sp-2);flex-wrap:wrap">
+            <span class="badge badge-selo">Modo registro — o jogador rola os próprios dados</span>
+            ${seletorConsulta}
+          </div>
+          ${blocoPvCond(atual, null)}
+          <div class="rotulo-bloco" style="margin-top:var(--sp-3)">Registrar o turno</div>
+          <div class="linha" style="gap:var(--sp-2);align-items:flex-end;flex-wrap:wrap">
+            <label class="campo" style="flex:2;min-width:180px;margin:0"><span class="rotulo">Ação de ${esc(atual.nome)}</span><input type="text" id="reg-acao" placeholder="Ataque Imprudente no Devorador"></label>
+            <label class="campo" style="flex:1;min-width:120px;margin:0"><span class="rotulo">Resultado</span><input type="text" id="reg-res" placeholder="24 → 15 de dano"></label>
+            <button class="btn btn-sm btn-primary" id="reg-log">Registrar no log</button>
+          </div>
+        </div>`;
+    }
+
+    // ---- Consulta read-only (estado c — não muda o turno)
+    let consultaHtml = '';
+    if (consultaId) {
+      const cb = e.combatentes.find((x) => x.id === consultaId);
+      const m = cb.tipo === 'monstro' ? acharMonstro(c, cb.refId) : null;
+      const acoesRo = m ? (m.acoes || []).map((a) => `<div class="acao-monstro"><b>${esc(a.nome)}</b>${a.recarga ? ` <span class="badge">recarga ${esc(a.recarga)}</span>` : ''}<p>${esc(a.resumo || a.dano || '')}</p></div>`).join('') : '';
+      consultaHtml = `
+        <div class="card card--compacto">
+          <div class="card-titulo"><h3>${icon('eye')} Consulta: ${esc(cb.nome)}</h3>
+            <button class="btn btn-sm btn-ghost" id="consulta-fechar" aria-label="Fechar consulta">${icon('close')}</button></div>
+          <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap;margin-bottom:var(--sp-1)">
+            <span class="badge">${cb.tipo === 'pc' ? 'PJ' : (m ? 'ND ' + esc(String(m.cr)) : 'criatura')}</span>
+            <span class="badge">CA ${cb.ca}</span><span class="badge">PV ${cb.pv}/${cb.pvMax}</span>
+            ${(cb.condicoes || []).map((cd) => `<span class="badge badge-cond">${esc(cd)}</span>`).join('')}
+          </div>
+          <p class="ajuda-inline" style="margin:0 0 var(--sp-1)">Read-only — o turno não muda.</p>
+          ${acoesRo}
+        </div>`;
+    }
+
+    // ---- Coluna de apoio: Log + Mapa tático compacto (fit inteiro)
+    const ultimas = (e.log || []).slice(-12).reverse();
+    const logHtml = `
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Log de combate</h3></div>
+        ${!ultimas.length ? '<p class="ajuda-inline" style="margin:0">Nada registrado ainda.</p>'
+          : ultimas.map((l) => {
+            let hora = '';
+            try { hora = new Date(l.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } catch (err) { hora = ''; }
+            return `<div class="log-linha"><span class="l-rot">${esc(hora)}</span> <span class="l-res">${esc(l.texto)}</span></div>`;
+          }).join('')}
+      </div>`;
     const mapasOpts = ['<option value="">— sem mapa —</option>']
-      .concat((c.mapas || []).map((m) => `<option value="${esc(m.id)}" ${e.mapaId === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`)).join('');
-    let mapaCorpo;
+      .concat((c.mapas || []).filter((m) => m.tipoMapa !== 'politico').map((m) => `<option value="${esc(m.id)}" ${e.mapaId === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`)).join('');
+    let mapaCorpo = '<div style="height:110px;border:2px dashed var(--border);display:grid;place-items:center;color:var(--ink-faint);font-size:.82rem">(sem mapa selecionado)</div>';
     if (e.mapaId) {
       const mapa = (c.mapas || []).find((m) => m.id === e.mapaId);
-      if (!mapa) {
-        mapaCorpo = estadoVazio(icon('compass'), 'Mapa não encontrado', 'O mapa deste encontro foi apagado. Escolha outro acima.');
-      } else if (g.DND.mapas && typeof g.DND.mapas.renderSvg === 'function') {
-        try {
-          mapaCorpo = '<div class="mapa-wrap">' + g.DND.mapas.renderSvg(mapa) + '</div>';
-        } catch (err) {
-          mapaCorpo = estadoVazio(icon('compass'), 'Falha ao desenhar o mapa', 'O módulo de mapas não conseguiu renderizar "' + mapa.nome + '".');
-        }
-      } else {
-        mapaCorpo = estadoVazio(icon('compass'), 'Módulo de mapas indisponível', 'O mapa "' + mapa.nome + '" está vinculado, mas o renderizador ainda não foi carregado.');
-      }
-    } else {
-      mapaCorpo = estadoVazio(icon('compass'), 'Sem mapa', 'Este encontro não tem mapa vinculado. Escolha um acima, se quiser.');
+      if (mapa && g.DND.mapas && typeof g.DND.mapas.renderSvg === 'function') {
+        // Mapa INTEIRO da região, ajustado (fit) ao quadro da coluna de apoio.
+        const csFit = Math.max(2, Math.floor(340 / Math.max(mapa.grid.largura, mapa.grid.altura)));
+        try { mapaCorpo = `<div style="border:1px solid var(--border);overflow:hidden;line-height:0;display:flex;justify-content:center">${g.DND.mapas.renderSvg(mapa, { celula: csFit, mini: true })}</div>`; } catch (err) { mapaCorpo = '<p class="ajuda-inline">Falha ao desenhar o mapa.</p>'; }
+      } else if (!mapa) mapaCorpo = '<p class="ajuda-inline">O mapa deste combate foi apagado — escolha outro.</p>';
     }
     const mapaHtml = `
-      <div class="card">
-        <div class="card-titulo"><span>${icon('compass')} Mapa</span><span><select id="ses-mapa" aria-label="Trocar mapa">${mapasOpts}</select></span></div>
+      <div class="card card--compacto">
+        <div class="card-titulo"><h3>Mapa tático</h3>
+          <span class="linha" style="gap:var(--sp-1)">
+            ${e.mapaId ? `<button class="btn btn-sm" id="ses-mapa-abrir">Abrir</button>` : ''}
+            <select id="ses-mapa" aria-label="Trocar mapa" style="width:auto;min-height:32px">${mapasOpts}</select>
+          </span></div>
         ${mapaCorpo}
       </div>`;
 
-    // ---- Iniciativa
-    const itensHtml = !e.combatentes.length
-      ? '<p class="ajuda-inline">Sem combatentes neste encontro.</p>'
-      : e.combatentes.map((cb, idx) => {
-        const fora = cb.pv <= 0;
-        const condsHtml = CONDICOES.map((cond) => {
-          const ativa = (cb.condicoes || []).includes(cond);
-          const dur = (cb.condDur && cb.condDur[cond]) || 0;
-          return `<button type="button" class="badge badge-cond" data-cond="${esc(cond)}" data-alvo="${esc(cb.id)}" style="cursor:pointer;${ativa ? '' : 'opacity:.35'}" aria-pressed="${ativa}" title="Clique: liga/desliga · Shift+clique: define duração em rodadas">${esc(cond)}${dur ? ' (' + dur + ')' : ''}</button>`;
-        }).join('') + `<button type="button" class="badge ${cb.concentracao ? 'badge-acento' : ''}" data-conc="${esc(cb.id)}" style="cursor:pointer;${cb.concentracao ? '' : 'opacity:.35'}" title="Concentração" aria-pressed="${!!cb.concentracao}">✦ concentração</button>`;
-        return `
-        <div class="iniciativa-item ${idx === (e.turnoIdx || 0) ? 'ativo' : ''}" ${fora ? 'style="opacity:.55;filter:grayscale(.7)"' : ''}>
-          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
-            <input type="checkbox" data-sel="${esc(cb.id)}" title="Marcar para dano em área" aria-label="Marcar ${esc(cb.nome)} para dano em área">
-            <input type="number" data-ini="${esc(cb.id)}" value="${cb.iniciativa == null ? '' : cb.iniciativa}" style="width:3.4em" aria-label="Iniciativa de ${esc(cb.nome)}" title="Iniciativa (editável)">
-            <b style="flex:1">${esc(cb.nome)}</b>
-            <span class="badge" title="Classe de Armadura">${icon('shield')} ${cb.ca}</span>
-            ${fora ? '<span class="badge">💤 0 PV</span>' : ''}
-            <button class="btn btn-sm btn-ghost btn-danger" data-remover="${esc(cb.id)}" title="Remover do combate (morto)" aria-label="Remover ${esc(cb.nome)} do combate">💀</button>
-          </div>
-          <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
-            <span>PV</span>
-            <input type="number" data-pv="${esc(cb.id)}" value="${cb.pv}" min="0" style="width:4.5em" aria-label="PV de ${esc(cb.nome)}">
-            <span>/ ${cb.pvMax}</span>
-            <span>temp</span>
-            <input type="number" data-pvtemp="${esc(cb.id)}" value="${cb.pvTemp || 0}" min="0" style="width:3.4em" aria-label="PV temporário de ${esc(cb.nome)}">
-            <input type="number" data-qtd="${esc(cb.id)}" value="1" min="1" style="width:3.4em" aria-label="Quantidade de dano ou cura">
-            <button class="btn btn-sm" data-dano="${esc(cb.id)}">− dano</button>
-            <button class="btn btn-sm" data-cura="${esc(cb.id)}">+ cura</button>
-          </div>
-          <div class="linha" style="flex-wrap:wrap;gap:var(--sp-1)">${condsHtml}</div>
-          ${concPendentes[cb.id] != null ? `<div class="linha" style="gap:var(--sp-2);align-items:center;background:rgba(158,42,43,.1);padding:4px 6px"><span style="font-size:.85rem">✦ Concentração ameaçada</span><button class="btn btn-sm btn-danger" data-conc-teste="${esc(cb.id)}">${icon('d20')} CON CD ${concPendentes[cb.id]}</button></div>` : ''}
-          <details ${cb.notas ? 'open' : ''}>
-            <summary style="cursor:pointer;font-size:.85rem">${icon('note')} Notas</summary>
-            <textarea data-notas="${esc(cb.id)}" rows="2" style="width:100%" placeholder="Ex.: abençoado até o fim do próximo turno">${esc(cb.notas || '')}</textarea>
-          </details>
-        </div>`;
-      }).join('');
-
-    const iniciativaHtml = `
-      <div class="card">
-        <div class="card-titulo"><span>${icon('bolt')} Iniciativa</span><button class="btn btn-sm" id="ses-iniciativa">${icon('d20')} Rolar iniciativa</button></div>
-        <div class="linha" style="gap:var(--sp-2);align-items:center;flex-wrap:wrap;border:1px dashed var(--border);padding:6px;margin-bottom:var(--sp-2)">
-          <span style="font-size:.85rem">Dano em área nos marcados</span>
-          <input type="number" id="ses-area-val" value="1" min="1" style="width:4em" aria-label="Valor do dano em área">
-          <button class="btn btn-sm btn-danger" id="ses-area-full">− cheio</button>
-          <button class="btn btn-sm" id="ses-area-half">− metade (salvou)</button>
-        </div>
-        ${itensHtml}
-        <p class="ajuda-inline">Espaço = próximo turno · I = rolar iniciativa. Combatentes com 0 PV ficam cinza, mas <b>não</b> são pulados (inconsciente ainda tem turno).</p>
-      </div>`;
-
-    // ---- Painel do turno (monstro rolável)
-    const atual = e.combatentes[e.turnoIdx || 0];
-    let painelHtml = '';
-    if (atual && atual.tipo === 'monstro') {
-      const m = acharMonstro(c, atual.refId);
-      if (m) {
-        const acoesHtml = (m.acoes || []).map((a, i) => {
-          const danoExpr = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
-          const btnDano = danoExpr ? `<button class="btn btn-sm" data-danoacao="${i}">💥 ${esc(danoExpr[0])}${a.tipoDano ? ' ' + esc(a.tipoDano) : ''}</button>` : '';
-          if (a.tipo === 'ataque') {
-            return `<div class="linha-stat" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
-              <b>${esc(a.nome)}</b>
-              <button class="btn btn-sm btn-primary" data-atq="${i}">${icon('d20')} ${esc(g.DND.calc.fmtMod(a.bonus || 0))} ataque</button>
-              ${btnDano}
-              <span class="subtipo">${esc(a.alcance || '')}</span>
-            </div>`;
-          }
-          return `<div class="linha-stat" style="flex-wrap:wrap;gap:var(--sp-2)">
-            <b>${esc(a.nome)}</b>
-            ${a.recarga ? `<span class="badge">recarga ${esc(a.recarga)}</span>` : ''}
-            ${a.salvaguarda ? `<span class="badge badge-acento">salva: ${esc(a.salvaguarda)}</span>` : ''}
-            ${btnDano}
-            <span style="font-size:.85rem;flex-basis:100%">${esc(a.resumo || '')}</span>
-          </div>`;
-        }).join('');
-        const lendariasHtml = (m.acoesLendarias || []).length ? `
-          <p style="margin-top:var(--sp-2)"><b>Ações lendárias</b></p>
-          ${m.acoesLendarias.map((a, i) => {
-            const dExpr = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
-            const btnD = dExpr ? `<button class="btn btn-sm" data-danolendaria="${i}">💥 ${esc(dExpr[0])}${a.tipoDano ? ' ' + esc(a.tipoDano) : ''}</button>` : '';
-            return `<div class="linha-stat" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap"><b>${esc(a.nome)}</b>${a.custo ? ` <span class="badge">custo ${esc(a.custo)}</span>` : ''}${btnD} <span style="font-size:.85rem;flex-basis:100%">${esc(a.resumo || '')}</span></div>`;
-          }).join('')}` : '';
-        painelHtml = `
-          <div class="card statblock">
-            <div class="card-titulo"><span>${icon('monsters')} Turno de ${esc(atual.nome)}</span><span class="badge">CR ${esc(m.cr)}</span></div>
-            ${acoesHtml || '<p class="ajuda-inline">Este monstro não tem ações listadas.</p>'}
-            ${lendariasHtml}
-          </div>`;
-      } else {
-        painelHtml = `<div class="card"><div class="card-titulo"><span>${icon('monsters')} Turno de ${esc(atual.nome)}</span></div><p class="ajuda-inline">Stat block não encontrado no bestiário.</p></div>`;
-      }
-    } else if (atual) {
-      painelHtml = `<div class="card"><div class="card-titulo"><span>${icon('target')} Turno de ${esc(atual.nome)}</span></div><p class="ajuda-inline">Turno de ${atual.tipo === 'pc' ? 'jogador — passe a palavra' : 'NPC'}. Espaço avança o turno.</p></div>`;
-    }
-
-    // ---- Log de combate (últimas 10 entradas, mais recente primeiro)
-    const ultimas = (e.log || []).slice(-10).reverse();
-    const logHtml = `
-      <div class="card">
-        <div class="card-titulo"><span>${icon('scroll')} Log de combate</span></div>
-        ${!ultimas.length ? '<p class="ajuda-inline">Nada registrado ainda.</p>'
-          : '<ul style="margin:0;padding-left:18px">' + ultimas.map((l) => {
-            let hora = '';
-            try { hora = new Date(l.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } catch (err) { hora = ''; }
-            return `<li style="font-size:.85rem"><span style="color:var(--ink-faint,#888)">${esc(hora)}</span> ${esc(l.texto)}</li>`;
-          }).join('') + '</ul>'}
-      </div>`;
-
     el.innerHTML = `
-      <div class="linha" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-3)">
-        <h1 style="margin:0">${icon('sword')} ${esc(e.nome)}</h1>
-        <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap">
-          <span class="badge badge-acento">Round ${e.round || 1}</span>
-          <button class="btn btn-primary" id="ses-proximo">Próximo turno ➡</button>
-          <button class="btn" id="ses-pausar">⏸ Pausar</button>
-          <button class="btn btn-danger" id="ses-encerrar">🏁 Encerrar</button>
+      <div class="hero">
+        <div class="hero-tit"><div class="hero-eyebrow">Encontro em andamento · Rodada ${e.round || 1}</div><h1>${esc(e.nome)}</h1></div>
+        <div class="hero-acoes">
+          ${badgeDif}
+          <button class="btn btn-sm" id="ses-add">＋ Adicionar monstro</button>
+          <button class="btn btn-sm btn-ghost" id="ses-iniciativa" title="Rolar de novo a iniciativa de todos (atalho I)">${icon('d20', { label: 'Rolar iniciativa' })}</button>
+          <button class="btn btn-sm" id="ses-pausar">⏸ Pausar</button>
+          <button class="btn btn-sm" id="ses-encerrar">🏳 Encerrar</button>
+          <button class="btn btn-primary" id="ses-proximo">Próximo turno →</button>
         </div>
       </div>
-      <div class="sessao-grid">
-        <div class="sessao-mapa">${mapaHtml}</div>
-        <div>${iniciativaHtml}</div>
-        <div class="coluna" style="gap:var(--sp-3)">${painelHtml}${logHtml}</div>
-      </div>`;
+      ${abasCombates(c, e)}
+      <div style="position:relative">
+        <div class="turno-strip">${trilha}</div>
+        ${popupHtml}
+      </div>
+      ${concHtml}
+      ${areaHtml}
+      <div class="sessao-v2">
+        <div class="coluna">${cardAtivo}${consultaHtml}</div>
+        <div class="coluna">${logHtml}${mapaHtml}</div>
+      </div>
+      <p class="ajuda-inline">Espaço = próximo turno · I = rolar iniciativa · clique num card da trilha pula o turno; no NOME, abre as ações (morto/consultar/remover). ☠ marcados são pulados; 0 PV (💤) ainda tem turno.</p>`;
 
     // ---- Handlers
     el.querySelector('#ses-proximo').onclick = () => proximoTurno(App);
@@ -18377,6 +18668,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       b.onclick = () => {
         const cbId = b.dataset.remover;
         const nome = nomeDoCombatente(App, e.id, cbId);
+        popupCb = null;
         App.confirmar('💀 Remover combatente', 'Remover "' + nome + '" do combate (morto/fora de cena)?', () => {
           App.commit('Remover ' + nome + ' do combate', (cc) => {
             const en = cc.encontros.find((x) => x.id === e.id);
@@ -18402,33 +18694,88 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       };
     });
 
-    // Ações do monstro ativo
-    if (atual && atual.tipo === 'monstro') {
-      const m = acharMonstro(c, atual.refId);
-      el.querySelectorAll('[data-atq]').forEach((b) => {
-        b.onclick = () => {
-          const a = m.acoes[parseInt(b.dataset.atq, 10)];
-          const bonus = a.bonus || 0;
-          App.rolarDado('1d20' + (bonus >= 0 ? '+' + bonus : String(bonus)), { rotulo: atual.nome + ' — ' + a.nome });
-        };
+    // ---- Binds v2: abas, trilha (pular/popup), consultar, registro PJ, ações roláveis ----
+    bindAbasCombates(el, App);
+    el.querySelector('#ses-add').onclick = () => abrirModalCombate(App, e.id);
+    const mapaAbrir = el.querySelector('#ses-mapa-abrir');
+    if (mapaAbrir) mapaAbrir.onclick = () => App.navegar('mapas', { abrir: e.mapaId });
+
+    // Trilha: clique no card pula o turno; no NOME abre o popup de entidade; ☑ não propaga.
+    el.querySelectorAll('.turno-card[data-pular]').forEach((card) => {
+      card.onclick = (ev) => {
+        if (ev.target.closest('[data-popup]') || ev.target.closest('.tc-sel')) return;
+        const real = parseInt(card.dataset.pular, 10);
+        if (real === turnoIdx) return;
+        popupCb = null;
+        App.commit('Pular turno', (cc) => {
+          const en = cc.encontros.find((x) => x.id === e.id);
+          if (!en) return;
+          en.turnoIdx = Math.min(real, en.combatentes.length - 1);
+          logar(en, 'Turno pulado para ' + (en.combatentes[en.turnoIdx] ? en.combatentes[en.turnoIdx].nome : '?') + '.');
+        });
+      };
+    });
+    el.querySelectorAll('[data-popup]').forEach((b) => {
+      b.onclick = () => {
+        const card = b.closest('.turno-card');
+        const strip = card && card.parentElement;
+        const left = card ? Math.max(0, card.offsetLeft - (strip ? strip.scrollLeft : 0)) : 0;
+        popupCb = popupCb && popupCb.id === b.dataset.popup ? null : { id: b.dataset.popup, left };
+        App.renderConteudo();
+      };
+    });
+    const popFechar = el.querySelector('[data-popup-fechar]');
+    if (popFechar) popFechar.onclick = () => { popupCb = null; App.renderConteudo(); };
+    el.querySelectorAll('[data-morto]').forEach((b) => {
+      b.onclick = () => {
+        const cbId = b.dataset.morto;
+        popupCb = null;
+        App.commit('Marcar morto/vivo', (cc) => {
+          const en = cc.encontros.find((x) => x.id === e.id);
+          const cb = en && en.combatentes.find((x) => x.id === cbId);
+          if (!cb) return;
+          cb.morto = !cb.morto;
+          logar(en, cb.nome + (cb.morto ? ' foi marcado como morto ☠ (o turno dele é pulado).' : ' voltou ao combate.'));
+        });
+      };
+    });
+    el.querySelectorAll('[data-consultar]').forEach((b) => {
+      b.onclick = () => { consultaId = b.dataset.consultar; popupCb = null; App.renderConteudo(); };
+    });
+    const selConsulta = el.querySelector('#ses-consultar');
+    if (selConsulta) selConsulta.onchange = () => { consultaId = selConsulta.value || null; App.renderConteudo(); };
+    const consFechar = el.querySelector('#consulta-fechar');
+    if (consFechar) consFechar.onclick = () => { consultaId = null; App.renderConteudo(); };
+
+    // Turno de PJ — registro no log (o mestre não rola pelo jogador).
+    const regBtn = el.querySelector('#reg-log');
+    if (regBtn) regBtn.onclick = () => {
+      const acao = (el.querySelector('#reg-acao').value || '').trim();
+      const res = (el.querySelector('#reg-res').value || '').trim();
+      if (!acao && !res) { App.toast('Descreva a ação e/ou o resultado.', ''); return; }
+      App.commit('Registrar turno de ' + atual.nome, (cc) => {
+        const en = cc.encontros.find((x) => x.id === e.id);
+        if (en) logar(en, atual.nome + ': ' + [acao, res].filter(Boolean).join(' — '));
       });
-      el.querySelectorAll('[data-danoacao]').forEach((b) => {
-        b.onclick = () => {
-          const a = m.acoes[parseInt(b.dataset.danoacao, 10)];
-          const mm = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
-          if (mm) App.rolarDado(mm[0], { rotulo: 'Dano — ' + atual.nome + ' (' + a.nome + ')' });
-          else App.toast('Sem expressão de dano nesta ação.', '');
-        };
-      });
-      el.querySelectorAll('[data-danolendaria]').forEach((b) => {
-        b.onclick = () => {
-          const a = (m.acoesLendarias || [])[parseInt(b.dataset.danolendaria, 10)];
-          const mm = String(a.dano || a.acerto || '').match(/\d+d\d+(\+\d+)?/);
-          if (mm) App.rolarDado(mm[0], { rotulo: 'Dano lendário — ' + atual.nome + ' (' + a.nome + ')' });
-          else App.toast('Sem expressão de dano nesta ação.', '');
-        };
-      });
-    }
+    };
+
+    // Ações roláveis: a LINHA abre o montador pré-preenchido com o ataque; o trecho de
+    // dano (à direita, mono) abre com o dano. Fallback: App.rolarDado direto.
+    const abrirExpr = (expr, rotulo) => {
+      const qr = g.DND.quickroll;
+      if (!(qr && qr.abrirComExpressao && qr.abrirComExpressao(expr))) App.rolarDado(expr, { rotulo });
+    };
+    el.querySelectorAll('.acao-rolavel').forEach((b) => {
+      b.onclick = (ev) => {
+        const atq = b.dataset.exprAtq || '';
+        const dano = b.dataset.exprDano || '';
+        const clicouDano = !!ev.target.closest('.ar-expr');
+        const expr = (clicouDano && dano) ? dano : (atq || dano);
+        if (!expr) return;
+        const nomeAcao = (b.querySelector('b') || {}).textContent || 'ação';
+        abrirExpr(expr, (atual ? atual.nome + ' — ' : '') + nomeAcao);
+      };
+    });
   }
 
   function encerrarEncontro(App, e) {
@@ -18501,7 +18848,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           return;
         }
       }
-      if (!e) renderLista(el, App, c);
+      if (!e) renderVazio(el, App, c);
       else renderCombate(el, App, c, e);
       const banner = bannerEventos(c);
       if (banner) el.insertAdjacentHTML('afterbegin', banner);
@@ -21107,6 +21454,27 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   function fechar() { const ov = document.getElementById('qr-overlay'); if (ov) ov.classList.remove('open'); }
   function aberto() { const ov = document.getElementById('qr-overlay'); return ov && ov.classList.contains('open'); }
 
+  // Abre o montador PRÉ-PREENCHIDO a partir de uma expressão ("2d10+4", "1d20+7").
+  // Retorna false se a expressão não couber no pool (faces fora de FACES) — o caller
+  // pode cair no App.rolarDado direto. Usado pelas ações roláveis da Sessão v2.
+  function abrirComExpressao(expr) {
+    const s = String(expr || '');
+    const novo = {};
+    let m2; const re = /(\d+)\s*d\s*(\d+)/gi;
+    while ((m2 = re.exec(s))) {
+      const n = parseInt(m2[1], 10), f = parseInt(m2[2], 10);
+      if (FACES.indexOf(f) < 0 || n < 1) return false;
+      novo[f] = (novo[f] || 0) + n;
+    }
+    if (!Object.keys(novo).length) return false;
+    const modM = s.replace(/(\d+)\s*d\s*(\d+)/gi, '').match(/[+-]\s*(\d+)/);
+    pool = novo;
+    mod = modM ? parseInt(modM[0].replace(/\s+/g, ''), 10) : 0;
+    adv = null; resultados = null;
+    abrir();
+    return true;
+  }
+
   // Hotkeys: R abre/fecha, Esc fecha, Enter rola.
   function bindHotkeys() {
     document.addEventListener('keydown', (e) => {
@@ -21126,7 +21494,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   // API pública para o shell inicializar.
   g.DND.quickroll = {
     init(appRef) { App = appRef; montar(); bindHotkeys(); },
-    abrir, fechar,
+    abrir, fechar, abrirComExpressao,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>

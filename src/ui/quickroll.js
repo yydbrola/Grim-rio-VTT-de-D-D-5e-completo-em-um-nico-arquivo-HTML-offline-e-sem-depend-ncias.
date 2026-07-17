@@ -271,6 +271,27 @@
   function fechar() { const ov = document.getElementById('qr-overlay'); if (ov) ov.classList.remove('open'); }
   function aberto() { const ov = document.getElementById('qr-overlay'); return ov && ov.classList.contains('open'); }
 
+  // Abre o montador PRÉ-PREENCHIDO a partir de uma expressão ("2d10+4", "1d20+7").
+  // Retorna false se a expressão não couber no pool (faces fora de FACES) — o caller
+  // pode cair no App.rolarDado direto. Usado pelas ações roláveis da Sessão v2.
+  function abrirComExpressao(expr) {
+    const s = String(expr || '');
+    const novo = {};
+    let m2; const re = /(\d+)\s*d\s*(\d+)/gi;
+    while ((m2 = re.exec(s))) {
+      const n = parseInt(m2[1], 10), f = parseInt(m2[2], 10);
+      if (FACES.indexOf(f) < 0 || n < 1) return false;
+      novo[f] = (novo[f] || 0) + n;
+    }
+    if (!Object.keys(novo).length) return false;
+    const modM = s.replace(/(\d+)\s*d\s*(\d+)/gi, '').match(/[+-]\s*(\d+)/);
+    pool = novo;
+    mod = modM ? parseInt(modM[0].replace(/\s+/g, ''), 10) : 0;
+    adv = null; resultados = null;
+    abrir();
+    return true;
+  }
+
   // Hotkeys: R abre/fecha, Esc fecha, Enter rola.
   function bindHotkeys() {
     document.addEventListener('keydown', (e) => {
@@ -290,6 +311,6 @@
   // API pública para o shell inicializar.
   g.DND.quickroll = {
     init(appRef) { App = appRef; montar(); bindHotkeys(); },
-    abrir, fechar,
+    abrir, fechar, abrirComExpressao,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

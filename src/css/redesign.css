@@ -255,6 +255,41 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
   filter: drop-shadow(-3px 3px 3px rgba(20,12,6,.5));
 }
 
+/* =====================================================================
+   MESTRE · Sessão v2 — trilha de turnos + combatente ativo em destaque
+   ===================================================================== */
+.turno-strip { display: flex; gap: var(--sp-2); overflow-x: auto; padding: 4px 2px var(--sp-2); margin-bottom: var(--sp-4); }
+.turno-card { flex: 0 0 auto; min-width: 96px; text-align: center; background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow); padding: var(--sp-2); cursor: pointer; position: relative; }
+.turno-card .tc-ini { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; color: var(--accent); line-height: 1; }
+.turno-card .tc-nome { font-size: .76rem; font-weight: 600; margin-top: 2px; max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turno-card .tc-pv { font: 700 .7rem var(--font-mono); color: var(--ink-dim); margin-top: 2px; }
+/* Indicador de turno: fundo tinta + fio ouro — troca de turno evidente à distância. */
+.turno-card.ativo { border-color: var(--orn-ouro); background: var(--ink); box-shadow: 4px 4px 0 rgba(158,42,43,.5); transform: translateY(-2px); }
+.turno-card.ativo .tc-ini { color: var(--accent-2); }
+.turno-card.ativo .tc-nome { color: var(--bg); }
+.turno-card.ativo .tc-pv { color: var(--bg-3); }
+.turno-card.morto { opacity: .45; }
+.turno-card.morto .tc-nome { text-decoration: line-through; }
+.turno-card .tc-sel { position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; min-height: 0; }
+.sessao-v2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: var(--sp-4); align-items: start; }
+.acao-monstro { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.acao-monstro:last-child { border-bottom: none; }
+.acao-monstro p { margin: 2px 0 var(--sp-1); font-size: .86rem; color: var(--ink-dim); }
+.frase-mestre { font-style: italic; color: var(--ink-dim); border-left: 3px solid var(--orn-ouro); padding: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; }
+@media (max-width: 1080px) { .sessao-v2 { grid-template-columns: 1fr; } }
+/* Turno ativo — ação clicável abre o montador de dados (sem botões dedicados) */
+.acao-rolavel { display: flex; align-items: center; gap: var(--sp-2); width: 100%; text-align: left; padding: var(--sp-2); margin: 4px 0; background: var(--surface); border: 1px solid var(--border); cursor: pointer; font: inherit; color: var(--ink); }
+.acao-rolavel:hover { border-color: var(--accent); }
+.acao-rolavel .ar-txt { flex: 1; min-width: 0; }
+.acao-rolavel .ar-txt p { margin: 2px 0 0; font-size: .82rem; color: var(--ink-dim); }
+.acao-rolavel .ar-expr { font: 700 .8rem var(--font-mono); color: var(--accent); white-space: nowrap; }
+.ref-chip { white-space: nowrap; }
+/* Popup de entidade ancorado ao card da trilha */
+.turno-popup { position: absolute; top: calc(100% - 8px); z-index: 6; width: 240px; padding: var(--sp-2); box-shadow: 6px 6px 0 rgba(0,0,0,.3); }
+.turno-popup .tp-titulo { font: 700 .74rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-dim); margin-bottom: var(--sp-1); }
+.turno-popup .btn { width: 100%; text-align: left; margin-top: 6px; }
+.turno-popup .btn:first-of-type { margin-top: 0; }
+
 /* Visão Geral (mestre): calendário completo compacto na faixa de meta + KPIs clicáveis. */
 .vg-meta-strip .cal-ctrl { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .vg-meta-strip .cal-campo { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .82rem; color: var(--ink-dim); }
