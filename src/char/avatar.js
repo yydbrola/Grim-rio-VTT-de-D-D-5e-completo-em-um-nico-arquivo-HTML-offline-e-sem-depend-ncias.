@@ -31,10 +31,20 @@
     return ini.toUpperCase();
   }
 
-  // Medalhão de iniciais. viewBox 0 0 100 100, com width/height explícitos (§20).
+  // Cache do SVG (determinístico por nome/tamanho/sprite): listas grandes chamam
+  // iniciais() uma vez por card a cada render — memoizar evita recriar rng + string.
+  const _cacheIniciais = new Map();
   function iniciais(nome, tamanhoPx, opts) {
     const nomeStr = String(nome == null ? '' : nome).trim() || '?';
     const size = Math.max(8, Math.round(tamanhoPx || 64));
+    const chave = nomeStr + '|' + size + '|' + ((opts && opts.spriteId) || '');
+    if (_cacheIniciais.has(chave)) return _cacheIniciais.get(chave);
+    const svg = _construirIniciais(nomeStr, size, opts);
+    if (_cacheIniciais.size > 500) _cacheIniciais.clear(); // teto simples anti-crescimento
+    _cacheIniciais.set(chave, svg);
+    return svg;
+  }
+  function _construirIniciais(nomeStr, size, opts) {
     // Sprite tratado, se houver (opts.spriteId no registro DND_DATA.sprites); senão, medalhão procedural (fallback).
     const spriteId = opts && opts.spriteId;
     const uri = spriteId && g.DND_DATA && g.DND_DATA.spriteURI ? g.DND_DATA.spriteURI(spriteId) : null;

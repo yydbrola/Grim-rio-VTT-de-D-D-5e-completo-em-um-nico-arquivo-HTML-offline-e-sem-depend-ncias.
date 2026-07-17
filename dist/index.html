@@ -9556,12 +9556,24 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return erros;
   }
 
+  // Quantas opções internas de subclasse (totens, manobras, auras…) o PC pode escolher
+  // ATÉ um nível. escolheQtd é número fixo OU tabela cumulativa por nível (último valor
+  // não-nulo até `nivel`). Fonte única — a ficha (level-up) e o wizard reusam.
+  function qtdOpcoesNoNivel(oi, nivel) {
+    if (!oi) return 0;
+    if (!Array.isArray(oi.escolheQtd)) return oi.escolheQtd || 0;
+    let q = 0;
+    for (let i = 0; i < nivel && i < oi.escolheQtd.length; i++) if (oi.escolheQtd[i] != null) q = oi.escolheQtd[i];
+    return q;
+  }
+
   g.DND.calc = {
     PROF, SLOTS_COMPLETO, SLOTS_MEIO, SLOTS_PACTO, SLOTS_TERCO,
     POINT_BUY_CUSTO, POINT_BUY_ORCAMENTO, STANDARD_ARRAY, XP_NIVEL, XP_POR_CR,
     LIMIAR_ENCONTRO, multiplicadorEncontro, ATRIBUTOS, NOME_ATRIBUTO,
     mod, fmtMod, custoPointBuy, nivelTotal, derivar, descansoCurto, descansoLongo,
     validarPc, getClasse, subclassesDe, getSubclasse, getRaca, getAntecedente,
+    qtdOpcoesNoNivel,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -9600,10 +9612,20 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return ini.toUpperCase();
   }
 
-  // Medalhão de iniciais. viewBox 0 0 100 100, com width/height explícitos (§20).
+  // Cache do SVG (determinístico por nome/tamanho/sprite): listas grandes chamam
+  // iniciais() uma vez por card a cada render — memoizar evita recriar rng + string.
+  const _cacheIniciais = new Map();
   function iniciais(nome, tamanhoPx, opts) {
     const nomeStr = String(nome == null ? '' : nome).trim() || '?';
     const size = Math.max(8, Math.round(tamanhoPx || 64));
+    const chave = nomeStr + '|' + size + '|' + ((opts && opts.spriteId) || '');
+    if (_cacheIniciais.has(chave)) return _cacheIniciais.get(chave);
+    const svg = _construirIniciais(nomeStr, size, opts);
+    if (_cacheIniciais.size > 500) _cacheIniciais.clear(); // teto simples anti-crescimento
+    _cacheIniciais.set(chave, svg);
+    return svg;
+  }
+  function _construirIniciais(nomeStr, size, opts) {
     // Sprite tratado, se houver (opts.spriteId no registro DND_DATA.sprites); senão, medalhão procedural (fallback).
     const spriteId = opts && opts.spriteId;
     const uri = spriteId && g.DND_DATA && g.DND_DATA.spriteURI ? g.DND_DATA.spriteURI(spriteId) : null;
@@ -9761,13 +9783,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     });
   }
 
-  function qtdOpcoesNoNivel(oi, nivel) {
-    if (!oi) return 0;
-    if (!Array.isArray(oi.escolheQtd)) return oi.escolheQtd || 0;
-    let q = 0;
-    for (let i = 0; i < nivel && i < oi.escolheQtd.length; i++) if (oi.escolheQtd[i] != null) q = oi.escolheQtd[i];
-    return q;
-  }
+  const qtdOpcoesNoNivel = g.DND.calc.qtdOpcoesNoNivel; // fonte única em calc.js
 
   function passoClasse(App) {
     const { esc, tip } = U();
@@ -11567,13 +11583,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   // ===== Gerenciar magias (F1): mesmo contrato do passo Magias do wizard,
   // operando no PC vivo via commit. Chamado pela ficha e pelo level-up. =====
   // ===== Escolhas internas da subclasse (totens, auras, manobras...) =====
-  function qtdOpcoesNoNivel(oi, nivel) {
-    if (!oi) return 0;
-    if (!Array.isArray(oi.escolheQtd)) return oi.escolheQtd || 0;
-    let q = 0;
-    for (let i = 0; i < nivel && i < oi.escolheQtd.length; i++) if (oi.escolheQtd[i] != null) q = oi.escolheQtd[i];
-    return q;
-  }
+  const qtdOpcoesNoNivel = g.DND.calc.qtdOpcoesNoNivel; // fonte única em calc.js
   function dialogoEscolherOpcoes(pc, App, aviso) {
     const { esc } = U();
     const cl = C().getClasse(pc.classes[0] && pc.classes[0].classe);
@@ -12438,14 +12448,25 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return (c && c.favoritosBestiario) || [];
   }
 
+  // Índice Fuse memoizado: construir o índice tokeniza a lista inteira (300+ monstros)
+  // e era refeito A CADA tecla. Cache de 1 slot chaveado por assinatura estável (sig):
+  // enquanto a lista lógica não muda, reusa o índice; só .search(q) roda por tecla.
+  var _fuseCache = { sig: null, fuse: null };
+  function fuseMemo(lista, chaves, sig) {
+    if (typeof g.Fuse !== 'function') return null;
+    if (sig != null && sig === _fuseCache.sig && _fuseCache.fuse) return _fuseCache.fuse;
+    var fuse = new g.Fuse(lista, { keys: chaves, threshold: 0.35, ignoreLocation: true });
+    if (sig != null) { _fuseCache.sig = sig; _fuseCache.fuse = fuse; }
+    return fuse;
+  }
+
   // Busca fuzzy: Fuse v6 UMD (global) quando disponível, senão includes.
-  function buscar(lista, q, chaves) {
+  // `sig` (opcional) liga o cache do índice; sem ele, reconstrói (compat).
+  function buscar(lista, q, chaves, sig) {
     q = String(q == null ? '' : q).trim();
     if (!q) return lista;
-    if (typeof g.Fuse === 'function') {
-      var fuse = new g.Fuse(lista, { keys: chaves, threshold: 0.35, ignoreLocation: true });
-      return fuse.search(q).map(function (r) { return r.item; });
-    }
+    var fuse = fuseMemo(lista, chaves, sig);
+    if (fuse) return fuse.search(q).map(function (r) { return r.item; });
     var ql = q.toLowerCase();
     return lista.filter(function (item) {
       return chaves.some(function (k) {
@@ -12468,7 +12489,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   function filtrarMonstros(App) {
     var F = S.m;
-    var lista = buscar(listaMonstros(App), F.q, ['nome', 'nomeOriginal', 'tags']);
+    var listaM = listaMonstros(App);
+    // sig = base (imutável, só o tamanho) + fingerprint do homebrew (pequeno; cobre
+    // adicionar/remover E renomear in-place) → o índice se reconstrói só quando muda.
+    var hb = (App.state.campanha && App.state.campanha.bestiarioHomebrew) || [];
+    var sigM = 'm|' + listaM.length + '|' + hb.map(function (m) { return m.id + '~' + (m.nome || ''); }).join(',');
+    var lista = buscar(listaM, F.q, ['nome', 'nomeOriginal', 'tags'], sigM);
     var favs = favoritos(App);
     if (F.fav) lista = lista.filter(function (m) { return favs.indexOf(m.id) >= 0; });
     if (F.cr.length) lista = lista.filter(function (m) { return F.cr.indexOf(faixaCR(m.cr)) >= 0; });
@@ -13083,7 +13109,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   function filtrarMagias() {
     var F = S.g;
     var todas = (g.DND_DATA && g.DND_DATA.magias) || [];
-    var lista = buscar(todas, F.q, ['nome', 'nomeOriginal']);
+    var lista = buscar(todas, F.q, ['nome', 'nomeOriginal'], 'g|' + todas.length); // magias: conteúdo imutável
     if (F.circ.length) lista = lista.filter(function (mg) { return F.circ.indexOf(String(mg.circulo)) >= 0; });
     if (F.escola.length) lista = lista.filter(function (mg) { return F.escola.indexOf(mg.escola) >= 0; });
     if (F.classe.length) {
@@ -13341,7 +13367,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     if (!q) {
       lista = todos;
     } else if (typeof g.Fuse === 'function') {
-      var fuse = new g.Fuse(todos, { keys: ['ref.nome', 'ref.nomeOriginal'], threshold: 0.35, ignoreLocation: true });
+      var fuse = fuseMemo(todos, ['ref.nome', 'ref.nomeOriginal'], 'e|' + todos.length); // equipamento: conteúdo imutável
       lista = fuse.search(q).map(function (r) { return r.item; });
     } else {
       var ql = q.toLowerCase();
@@ -13468,7 +13494,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   // API compartilhada: o wizard reusa a ficha de magia no passo de Magias.
-  g.DND.compendio = { fichaMagiaHtml: fichaMagiaHtml };
+  // AUMENTA o objeto já criado lá em cima (não reatribui): o bloco de helpers puros
+  // roda antes do `return` sem-DOM, e este trecho só em DOM — reatribuir apagaria os
+  // helpers no navegador e deixaria a API com formato diferente por ambiente.
+  g.DND.compendio.fichaMagiaHtml = fichaMagiaHtml;
 
   // ---------------------------------------------------------------- tela
   g.DND.telas.compendio = {

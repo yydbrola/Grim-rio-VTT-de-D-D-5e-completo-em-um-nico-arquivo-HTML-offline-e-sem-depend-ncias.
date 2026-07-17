@@ -576,5 +576,57 @@ w.document.querySelector('[data-classe="guerreiro"]').click();
   t('estado de tela restaurado após a suíte', App.state.tela === 'diagnostico', App.state.tela);
 }
 
+// 21) Compêndio: busca fuzzy + facetas + homebrew round-trip (protege o memo do índice Fuse)
+{
+  App.state.papel = 'mestre';
+  App.navegar('compendio'); // sub 'monstros' (default)
+  await new Promise((r) => setTimeout(r, 60));
+  const doc = w.document;
+  const contagem = () => (doc.getElementById('comp-contagem') || {}).textContent || '';
+  const filtradosDe = () => Number((contagem().match(/de (\d+) monstros/) || [])[1] || 0);
+  const cardsIds = () => Array.from(doc.querySelectorAll('#comp-lista [data-abrir]')).map((c) => c.getAttribute('data-abrir'));
+  const total = filtradosDe();
+  t('compêndio lista o bestiário cheio (≥300)', total >= 300, 'total=' + total);
+  t('compêndio pinta cards de monstro', cardsIds().length > 0, 'cards=' + cardsIds().length);
+
+  // Busca fuzzy: "goblin" reduz o conjunto e traz o card do goblin.
+  const busca = doc.getElementById('comp-busca');
+  busca.value = 'goblin';
+  busca.dispatchEvent(new w.Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 220)); // debounce 150 ms
+  const filtGoblin = filtradosDe();
+  t('busca "goblin" filtra (subconjunto < total)', filtGoblin > 0 && filtGoblin < total, `filtrados=${filtGoblin} total=${total}`);
+  t('busca "goblin" traz o card do goblin', cardsIds().some((id) => /goblin/.test(id)), cardsIds().slice(0, 3).join(','));
+
+  // Faceta de ND combina com a busca vazia (subconjunto correto).
+  busca.value = '';
+  busca.dispatchEvent(new w.Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 220));
+  const semFaceta = filtradosDe();
+  const chip = doc.querySelector('[data-fg="cr"][data-fv="0-1"]');
+  t('faceta de ND 0–1 existe', !!chip);
+  if (chip) {
+    chip.click();
+    await new Promise((r) => setTimeout(r, 60));
+    const comFaceta = filtradosDe();
+    t('faceta ND 0–1 reduz o conjunto', comFaceta > 0 && comFaceta < semFaceta, `com=${comFaceta} sem=${semFaceta}`);
+    chip.click(); // limpa a faceta
+    await new Promise((r) => setTimeout(r, 60));
+  }
+
+  // Homebrew round-trip: monstro criado passa a ser BUSCÁVEL — o índice Fuse memoizado
+  // PRECISA invalidar quando o homebrew muda (senão o novo monstro nunca apareceria).
+  App.commit('add homebrew', (c) => {
+    c.bestiarioHomebrew.push({ id: 'hb-zoltar', nome: 'Aberração de Teste Zoltar', tipo: 'aberração', tamanho: 'Médio', cr: '1', xp: 200, pv: 10, ca: 12, atributos: {}, arte: 'medalhao', tags: [] });
+  });
+  App.navegar('compendio');
+  await new Promise((r) => setTimeout(r, 60));
+  const busca2 = doc.getElementById('comp-busca');
+  busca2.value = 'Zoltar';
+  busca2.dispatchEvent(new w.Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 220));
+  t('homebrew recém-criado é buscável (memo do Fuse invalida)', cardsIds().indexOf('hb-zoltar') >= 0, 'cards=' + cardsIds().slice(0, 3).join(','));
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

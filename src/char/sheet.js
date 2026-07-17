@@ -565,13 +565,7 @@
   // ===== Gerenciar magias (F1): mesmo contrato do passo Magias do wizard,
   // operando no PC vivo via commit. Chamado pela ficha e pelo level-up. =====
   // ===== Escolhas internas da subclasse (totens, auras, manobras...) =====
-  function qtdOpcoesNoNivel(oi, nivel) {
-    if (!oi) return 0;
-    if (!Array.isArray(oi.escolheQtd)) return oi.escolheQtd || 0;
-    let q = 0;
-    for (let i = 0; i < nivel && i < oi.escolheQtd.length; i++) if (oi.escolheQtd[i] != null) q = oi.escolheQtd[i];
-    return q;
-  }
+  const qtdOpcoesNoNivel = g.DND.calc.qtdOpcoesNoNivel; // fonte única em calc.js
   function dialogoEscolherOpcoes(pc, App, aviso) {
     const { esc } = U();
     const cl = C().getClasse(pc.classes[0] && pc.classes[0].classe);

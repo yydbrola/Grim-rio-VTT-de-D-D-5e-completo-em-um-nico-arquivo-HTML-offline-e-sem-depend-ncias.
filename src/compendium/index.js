@@ -126,14 +126,25 @@
     return (c && c.favoritosBestiario) || [];
   }
 
+  // Índice Fuse memoizado: construir o índice tokeniza a lista inteira (300+ monstros)
+  // e era refeito A CADA tecla. Cache de 1 slot chaveado por assinatura estável (sig):
+  // enquanto a lista lógica não muda, reusa o índice; só .search(q) roda por tecla.
+  var _fuseCache = { sig: null, fuse: null };
+  function fuseMemo(lista, chaves, sig) {
+    if (typeof g.Fuse !== 'function') return null;
+    if (sig != null && sig === _fuseCache.sig && _fuseCache.fuse) return _fuseCache.fuse;
+    var fuse = new g.Fuse(lista, { keys: chaves, threshold: 0.35, ignoreLocation: true });
+    if (sig != null) { _fuseCache.sig = sig; _fuseCache.fuse = fuse; }
+    return fuse;
+  }
+
   // Busca fuzzy: Fuse v6 UMD (global) quando disponível, senão includes.
-  function buscar(lista, q, chaves) {
+  // `sig` (opcional) liga o cache do índice; sem ele, reconstrói (compat).
+  function buscar(lista, q, chaves, sig) {
     q = String(q == null ? '' : q).trim();
     if (!q) return lista;
-    if (typeof g.Fuse === 'function') {
-      var fuse = new g.Fuse(lista, { keys: chaves, threshold: 0.35, ignoreLocation: true });
-      return fuse.search(q).map(function (r) { return r.item; });
-    }
+    var fuse = fuseMemo(lista, chaves, sig);
+    if (fuse) return fuse.search(q).map(function (r) { return r.item; });
     var ql = q.toLowerCase();
     return lista.filter(function (item) {
       return chaves.some(function (k) {
@@ -156,7 +167,12 @@
 
   function filtrarMonstros(App) {
     var F = S.m;
-    var lista = buscar(listaMonstros(App), F.q, ['nome', 'nomeOriginal', 'tags']);
+    var listaM = listaMonstros(App);
+    // sig = base (imutável, só o tamanho) + fingerprint do homebrew (pequeno; cobre
+    // adicionar/remover E renomear in-place) → o índice se reconstrói só quando muda.
+    var hb = (App.state.campanha && App.state.campanha.bestiarioHomebrew) || [];
+    var sigM = 'm|' + listaM.length + '|' + hb.map(function (m) { return m.id + '~' + (m.nome || ''); }).join(',');
+    var lista = buscar(listaM, F.q, ['nome', 'nomeOriginal', 'tags'], sigM);
     var favs = favoritos(App);
     if (F.fav) lista = lista.filter(function (m) { return favs.indexOf(m.id) >= 0; });
     if (F.cr.length) lista = lista.filter(function (m) { return F.cr.indexOf(faixaCR(m.cr)) >= 0; });
@@ -771,7 +787,7 @@
   function filtrarMagias() {
     var F = S.g;
     var todas = (g.DND_DATA && g.DND_DATA.magias) || [];
-    var lista = buscar(todas, F.q, ['nome', 'nomeOriginal']);
+    var lista = buscar(todas, F.q, ['nome', 'nomeOriginal'], 'g|' + todas.length); // magias: conteúdo imutável
     if (F.circ.length) lista = lista.filter(function (mg) { return F.circ.indexOf(String(mg.circulo)) >= 0; });
     if (F.escola.length) lista = lista.filter(function (mg) { return F.escola.indexOf(mg.escola) >= 0; });
     if (F.classe.length) {
@@ -1029,7 +1045,7 @@
     if (!q) {
       lista = todos;
     } else if (typeof g.Fuse === 'function') {
-      var fuse = new g.Fuse(todos, { keys: ['ref.nome', 'ref.nomeOriginal'], threshold: 0.35, ignoreLocation: true });
+      var fuse = fuseMemo(todos, ['ref.nome', 'ref.nomeOriginal'], 'e|' + todos.length); // equipamento: conteúdo imutável
       lista = fuse.search(q).map(function (r) { return r.item; });
     } else {
       var ql = q.toLowerCase();
@@ -1156,7 +1172,10 @@
   }
 
   // API compartilhada: o wizard reusa a ficha de magia no passo de Magias.
-  g.DND.compendio = { fichaMagiaHtml: fichaMagiaHtml };
+  // AUMENTA o objeto já criado lá em cima (não reatribui): o bloco de helpers puros
+  // roda antes do `return` sem-DOM, e este trecho só em DOM — reatribuir apagaria os
+  // helpers no navegador e deixaria a API com formato diferente por ambiente.
+  g.DND.compendio.fichaMagiaHtml = fichaMagiaHtml;
 
   // ---------------------------------------------------------------- tela
   g.DND.telas.compendio = {

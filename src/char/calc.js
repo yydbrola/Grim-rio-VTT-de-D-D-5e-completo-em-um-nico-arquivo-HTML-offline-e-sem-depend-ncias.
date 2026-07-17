@@ -495,11 +495,23 @@
     return erros;
   }
 
+  // Quantas opções internas de subclasse (totens, manobras, auras…) o PC pode escolher
+  // ATÉ um nível. escolheQtd é número fixo OU tabela cumulativa por nível (último valor
+  // não-nulo até `nivel`). Fonte única — a ficha (level-up) e o wizard reusam.
+  function qtdOpcoesNoNivel(oi, nivel) {
+    if (!oi) return 0;
+    if (!Array.isArray(oi.escolheQtd)) return oi.escolheQtd || 0;
+    let q = 0;
+    for (let i = 0; i < nivel && i < oi.escolheQtd.length; i++) if (oi.escolheQtd[i] != null) q = oi.escolheQtd[i];
+    return q;
+  }
+
   g.DND.calc = {
     PROF, SLOTS_COMPLETO, SLOTS_MEIO, SLOTS_PACTO, SLOTS_TERCO,
     POINT_BUY_CUSTO, POINT_BUY_ORCAMENTO, STANDARD_ARRAY, XP_NIVEL, XP_POR_CR,
     LIMIAR_ENCONTRO, multiplicadorEncontro, ATRIBUTOS, NOME_ATRIBUTO,
     mod, fmtMod, custoPointBuy, nivelTotal, derivar, descansoCurto, descansoLongo,
     validarPc, getClasse, subclassesDe, getSubclasse, getRaca, getAntecedente,
+    qtdOpcoesNoNivel,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
