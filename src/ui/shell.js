@@ -82,7 +82,11 @@
     App.renderConteudo();
   };
 
-  App.autosaveAgora = function () {
+  // Autosave com debounce (~500 ms): commits em rajada (slider, dano em área, level-up
+  // encadeado) coalescem numa única gravação em vez de serializar+comprimir a campanha
+  // inteira a cada um. A escrita síncrona é garantida por App._autosaveFlush no beforeunload.
+  let _autosaveTimer = null;
+  function _autosaveExec() {
     if (!App.state.campanha) return;
     const r = g.DND.storage.autosave(App.state.campanha);
     if (r.ok) { App.state.ultimoAutosave = r.quando; App._avisoAutosave = false; }
@@ -93,6 +97,16 @@
     }
     const txt = indicadorAutosave();
     document.querySelectorAll('.autosave-ind').forEach((el) => { el.textContent = txt; }); // topbar + faixa mobile
+  }
+  App.autosaveAgora = function () {
+    if (!App.state.campanha) return;
+    if (_autosaveTimer) clearTimeout(_autosaveTimer);
+    _autosaveTimer = setTimeout(() => { _autosaveTimer = null; _autosaveExec(); }, 500);
+  };
+  // Gravação imediata da escrita pendente (saída da página / cenários que exigem persistir já).
+  App._autosaveFlush = function () {
+    if (_autosaveTimer) { clearTimeout(_autosaveTimer); _autosaveTimer = null; }
+    _autosaveExec();
   };
   function indicadorAutosave() {
     if (!g.DND.storage.storageDisponivel()) return 'autosave indisponível — use Exportar';
@@ -721,13 +735,20 @@
     });
   };
 
-  // Aviso antes de sair com mudanças não exportadas (§7).
+  // Aviso antes de sair com mudanças não exportadas (§7). Grava já qualquer autosave
+  // pendente do debounce — fechar a aba dentro dos 500 ms não pode perder a última ação.
   window.addEventListener('beforeunload', (e) => {
+    if (App._autosaveFlush) App._autosaveFlush();
     if (App.state.campanha && !App.state.exportadoLimpo) {
       e.preventDefault();
       e.returnValue = 'Há mudanças não exportadas.';
     }
   });
+  // Mobile/discreto: 'pagehide' e a ida a segundo plano não disparam 'beforeunload'.
+  window.addEventListener('pagehide', () => { if (App._autosaveFlush) App._autosaveFlush(); });
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && App._autosaveFlush) App._autosaveFlush(); });
+  }
 
   // ===== Boot =====
   function boot() {

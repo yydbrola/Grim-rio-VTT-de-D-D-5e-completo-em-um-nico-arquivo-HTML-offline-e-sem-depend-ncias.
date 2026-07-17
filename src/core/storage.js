@@ -19,19 +19,15 @@
   // Campos que jamais entram em export (defesa em profundidade além de
   // a chave viver só em config local).
   const CAMPOS_PROIBIDOS = ['apiKey', 'llmKey', 'chaveApi'];
-  function sanitizar(obj) {
-    // Clone JSON próprio (INTENCIONAL): export precisa descartar funções/undefined — semântica
-    // JSON-safe garantida aqui, independente de como deepClone é implementado (structuredClone).
-    const clone = obj == null ? obj : JSON.parse(JSON.stringify(obj));
-    (function limpa(o) {
-      if (!o || typeof o !== 'object') return;
-      for (const k of Object.keys(o)) {
-        if (CAMPOS_PROIBIDOS.includes(k)) delete o[k];
-        else limpa(o[k]);
-      }
-    })(clone);
-    return clone;
-  }
+  const _proibido = new Set(CAMPOS_PROIBIDOS);
+  // Replacer único (INTENCIONAL usar JSON): descarta campos proibidos a qualquer
+  // profundidade; funções/undefined o próprio JSON já omite. Uma passada de
+  // serialização em vez de clone-JSON + walk recursivo (autosave roda a cada commit).
+  const _replacer = (k, v) => (_proibido.has(k) ? undefined : v);
+  // String JSON já sanitizada — o autosave usa isto direto (sem re-stringify).
+  function serializarSanitizado(obj) { return JSON.stringify(obj, _replacer); }
+  // Objeto sanitizado (envelope de export + testes): uma stringify + uma parse, sem walk.
+  function sanitizar(obj) { return obj == null ? obj : JSON.parse(serializarSanitizado(obj)); }
 
   // Caminho canônico de export é exportarSave (envelope grimorio-save); o exportarJson legado foi removido.
   // importarJson FICA: é a costura de teste das migrações (unit.mjs + QG) — parse cru + migrar, sem envelope.
@@ -46,7 +42,7 @@
   function autosave(campanha) {
     if (!storageDisponivel()) return { ok: false };
     try {
-      const comp = g.LZString.compressToUTF16(JSON.stringify(sanitizar(campanha)));
+      const comp = g.LZString.compressToUTF16(serializarSanitizado(campanha));
       g.localStorage.setItem(AUTOSAVE_KEY, comp);
       return { ok: true, quando: new Date() };
     } catch (e) { return { ok: false, erro: e.message }; }
@@ -60,10 +56,6 @@
       const res = g.DND.state.migrar(JSON.parse(g.LZString.decompressFromUTF16(comp)));
       return res.ok ? res.dados : null;
     } catch (e) { return null; }
-  }
-
-  function limparAutosave() {
-    if (storageDisponivel()) try { g.localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
   }
 
   // ===== Save global único (envelope grimorio-save) =====
@@ -136,9 +128,9 @@
   }
 
   g.DND.storage = {
-    storageDisponivel, sanitizar, importarJson,
+    storageDisponivel, sanitizar, serializarSanitizado, importarJson,
     montarSave, exportarSave, detectarSave, aplicarSave, nomeArquivoSave, SAVE_FORMATO,
-    autosave, carregarAutosave, limparAutosave, lerConfig, salvarConfig,
+    autosave, carregarAutosave, lerConfig, salvarConfig,
     AUTOSAVE_KEY, CONFIG_KEY,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

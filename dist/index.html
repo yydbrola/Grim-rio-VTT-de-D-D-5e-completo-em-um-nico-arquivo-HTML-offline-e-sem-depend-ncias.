@@ -1907,6 +1907,17 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     if (d.schemaVersion !== SCHEMA_VERSION) {
       return { ok: false, erro: `Não há caminho de migração de v${v} para v${SCHEMA_VERSION}.` };
     }
+    // Defesa em profundidade: garante TODA coleção/estrutura que novaCampanha cria, para
+    // saves antigos que precederam um campo (ex.: diario/tesouro). Sem isso, um push/scan
+    // posterior (encerrar encontro, gerador → diário) estoura em save legado. Só roda em
+    // saves realmente migrados (a versão atual retorna cedo lá em cima).
+    const _base = novaCampanha(d.meta && d.meta.nome);
+    for (const k of ['personagens', 'npcs', 'deidades', 'faccoes', 'assentamentos', 'reinos', 'locais', 'mapas', 'missoes', 'encontros', 'bestiarioHomebrew', 'tesouro', 'diario', 'savePoints', 'favoritosBestiario', 'roteiros']) {
+      if (!Array.isArray(d[k])) d[k] = _base[k];
+    }
+    if (!d.prepChecklist || typeof d.prepChecklist !== 'object') d.prepChecklist = _base.prepChecklist;
+    d.meta = d.meta || _base.meta;
+    if (!d.meta.calendario || typeof d.meta.calendario !== 'object') d.meta.calendario = _base.meta.calendario;
     return { ok: true, dados: d, migrado: true, de: v };
   }
 
@@ -1985,19 +1996,15 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   // Campos que jamais entram em export (defesa em profundidade além de
   // a chave viver só em config local).
   const CAMPOS_PROIBIDOS = ['apiKey', 'llmKey', 'chaveApi'];
-  function sanitizar(obj) {
-    // Clone JSON próprio (INTENCIONAL): export precisa descartar funções/undefined — semântica
-    // JSON-safe garantida aqui, independente de como deepClone é implementado (structuredClone).
-    const clone = obj == null ? obj : JSON.parse(JSON.stringify(obj));
-    (function limpa(o) {
-      if (!o || typeof o !== 'object') return;
-      for (const k of Object.keys(o)) {
-        if (CAMPOS_PROIBIDOS.includes(k)) delete o[k];
-        else limpa(o[k]);
-      }
-    })(clone);
-    return clone;
-  }
+  const _proibido = new Set(CAMPOS_PROIBIDOS);
+  // Replacer único (INTENCIONAL usar JSON): descarta campos proibidos a qualquer
+  // profundidade; funções/undefined o próprio JSON já omite. Uma passada de
+  // serialização em vez de clone-JSON + walk recursivo (autosave roda a cada commit).
+  const _replacer = (k, v) => (_proibido.has(k) ? undefined : v);
+  // String JSON já sanitizada — o autosave usa isto direto (sem re-stringify).
+  function serializarSanitizado(obj) { return JSON.stringify(obj, _replacer); }
+  // Objeto sanitizado (envelope de export + testes): uma stringify + uma parse, sem walk.
+  function sanitizar(obj) { return obj == null ? obj : JSON.parse(serializarSanitizado(obj)); }
 
   // Caminho canônico de export é exportarSave (envelope grimorio-save); o exportarJson legado foi removido.
   // importarJson FICA: é a costura de teste das migrações (unit.mjs + QG) — parse cru + migrar, sem envelope.
@@ -2012,7 +2019,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   function autosave(campanha) {
     if (!storageDisponivel()) return { ok: false };
     try {
-      const comp = g.LZString.compressToUTF16(JSON.stringify(sanitizar(campanha)));
+      const comp = g.LZString.compressToUTF16(serializarSanitizado(campanha));
       g.localStorage.setItem(AUTOSAVE_KEY, comp);
       return { ok: true, quando: new Date() };
     } catch (e) { return { ok: false, erro: e.message }; }
@@ -2026,10 +2033,6 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const res = g.DND.state.migrar(JSON.parse(g.LZString.decompressFromUTF16(comp)));
       return res.ok ? res.dados : null;
     } catch (e) { return null; }
-  }
-
-  function limparAutosave() {
-    if (storageDisponivel()) try { g.localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
   }
 
   // ===== Save global único (envelope grimorio-save) =====
@@ -2102,9 +2105,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   g.DND.storage = {
-    storageDisponivel, sanitizar, importarJson,
+    storageDisponivel, sanitizar, serializarSanitizado, importarJson,
     montarSave, exportarSave, detectarSave, aplicarSave, nomeArquivoSave, SAVE_FORMATO,
-    autosave, carregarAutosave, limparAutosave, lerConfig, salvarConfig,
+    autosave, carregarAutosave, lerConfig, salvarConfig,
     AUTOSAVE_KEY, CONFIG_KEY,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -20706,22 +20709,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return estado;
   }
 
-  // Fluxo completo usado pela UI: autosnapshot do atual → restaura → zera undo.
-  function restaurarComSeguranca(App, spId) {
-    const c = App.state.campanha;
-    const sp = c.savePoints.find((x) => x.id === spId);
-    if (!sp) return false;
-    const backup = criar(c, 'Antes de restaurar "' + sp.rotulo + '"', 'auto', sp.id);
-    const estado = materializar(sp, c.savePoints);
-    if (!estado) return false;
-    estado.savePoints = c.savePoints.concat([backup]);
-    App.state.campanha = estado;
-    App.hist.clear(); // o ponto restaurado é o novo marco zero
-    App.state.exportadoLimpo = false;
-    return true;
-  }
-
-  g.DND.snapshots = { criar, criarDelta, materializar, restaurar, restaurarComSeguranca, serializarCampanha };
+  g.DND.snapshots = { criar, criarDelta, materializar, restaurar, serializarCampanha };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -22340,7 +22328,11 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     App.renderConteudo();
   };
 
-  App.autosaveAgora = function () {
+  // Autosave com debounce (~500 ms): commits em rajada (slider, dano em área, level-up
+  // encadeado) coalescem numa única gravação em vez de serializar+comprimir a campanha
+  // inteira a cada um. A escrita síncrona é garantida por App._autosaveFlush no beforeunload.
+  let _autosaveTimer = null;
+  function _autosaveExec() {
     if (!App.state.campanha) return;
     const r = g.DND.storage.autosave(App.state.campanha);
     if (r.ok) { App.state.ultimoAutosave = r.quando; App._avisoAutosave = false; }
@@ -22351,6 +22343,16 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     }
     const txt = indicadorAutosave();
     document.querySelectorAll('.autosave-ind').forEach((el) => { el.textContent = txt; }); // topbar + faixa mobile
+  }
+  App.autosaveAgora = function () {
+    if (!App.state.campanha) return;
+    if (_autosaveTimer) clearTimeout(_autosaveTimer);
+    _autosaveTimer = setTimeout(() => { _autosaveTimer = null; _autosaveExec(); }, 500);
+  };
+  // Gravação imediata da escrita pendente (saída da página / cenários que exigem persistir já).
+  App._autosaveFlush = function () {
+    if (_autosaveTimer) { clearTimeout(_autosaveTimer); _autosaveTimer = null; }
+    _autosaveExec();
   };
   function indicadorAutosave() {
     if (!g.DND.storage.storageDisponivel()) return 'autosave indisponível — use Exportar';
@@ -22979,13 +22981,20 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     });
   };
 
-  // Aviso antes de sair com mudanças não exportadas (§7).
+  // Aviso antes de sair com mudanças não exportadas (§7). Grava já qualquer autosave
+  // pendente do debounce — fechar a aba dentro dos 500 ms não pode perder a última ação.
   window.addEventListener('beforeunload', (e) => {
+    if (App._autosaveFlush) App._autosaveFlush();
     if (App.state.campanha && !App.state.exportadoLimpo) {
       e.preventDefault();
       e.returnValue = 'Há mudanças não exportadas.';
     }
   });
+  // Mobile/discreto: 'pagehide' e a ida a segundo plano não disparam 'beforeunload'.
+  window.addEventListener('pagehide', () => { if (App._autosaveFlush) App._autosaveFlush(); });
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && App._autosaveFlush) App._autosaveFlush(); });
+  }
 
   // ===== Boot =====
   function boot() {

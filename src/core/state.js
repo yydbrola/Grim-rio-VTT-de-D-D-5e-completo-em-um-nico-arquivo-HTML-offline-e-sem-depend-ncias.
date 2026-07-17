@@ -328,6 +328,17 @@
     if (d.schemaVersion !== SCHEMA_VERSION) {
       return { ok: false, erro: `Não há caminho de migração de v${v} para v${SCHEMA_VERSION}.` };
     }
+    // Defesa em profundidade: garante TODA coleção/estrutura que novaCampanha cria, para
+    // saves antigos que precederam um campo (ex.: diario/tesouro). Sem isso, um push/scan
+    // posterior (encerrar encontro, gerador → diário) estoura em save legado. Só roda em
+    // saves realmente migrados (a versão atual retorna cedo lá em cima).
+    const _base = novaCampanha(d.meta && d.meta.nome);
+    for (const k of ['personagens', 'npcs', 'deidades', 'faccoes', 'assentamentos', 'reinos', 'locais', 'mapas', 'missoes', 'encontros', 'bestiarioHomebrew', 'tesouro', 'diario', 'savePoints', 'favoritosBestiario', 'roteiros']) {
+      if (!Array.isArray(d[k])) d[k] = _base[k];
+    }
+    if (!d.prepChecklist || typeof d.prepChecklist !== 'object') d.prepChecklist = _base.prepChecklist;
+    d.meta = d.meta || _base.meta;
+    if (!d.meta.calendario || typeof d.meta.calendario !== 'object') d.meta.calendario = _base.meta.calendario;
     return { ok: true, dados: d, migrado: true, de: v };
   }
 

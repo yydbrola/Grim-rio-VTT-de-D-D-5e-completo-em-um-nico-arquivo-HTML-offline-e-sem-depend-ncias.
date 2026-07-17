@@ -153,6 +153,32 @@ const t = (nome, cond, det) => {
   t('4d6dl rola 4 e descarta 1', r.detalhes[0].rolagens.length === 4 && r.detalhes[0].descartado != null);
   t('expressão inválida → erro amigável', !!DND.dice.roll('abc').erro);
 }
+// ===== Dados: vantagem/desvantagem (d20) e drop-highest (dh) — invariantes, sem hardcode =====
+{
+  const rAdv = DND.dice.roll('1d20', { rng: DND.prng.createRng(3), vantagem: 'adv' });
+  const dA = rAdv.detalhes[0];
+  t('vantagem: mantém o MAIOR dos 2 d20', dA.tipo === 'd20' && dA.rolagens.length === 2 && dA.mantido === Math.max(dA.rolagens[0], dA.rolagens[1]) && rAdv.total === dA.mantido, JSON.stringify(dA));
+  const rDis = DND.dice.roll('1d20', { rng: DND.prng.createRng(3), vantagem: 'dis' });
+  const dD = rDis.detalhes[0];
+  t('desvantagem: mantém o MENOR dos 2 d20', dD.mantido === Math.min(dD.rolagens[0], dD.rolagens[1]) && rDis.total === dD.mantido, JSON.stringify(dD));
+  // Mesma seed ⇒ mesmo par de rolagens ⇒ max ≥ min.
+  t('mesma seed: vantagem ≥ desvantagem', rAdv.total >= rDis.total, rAdv.total + ' vs ' + rDis.total);
+  // Vantagem só se aplica a d20 ÚNICO — 2d20 rola normal (2 dados, sem par extra).
+  const r2 = DND.dice.roll('2d20', { rng: DND.prng.createRng(3), vantagem: 'adv' });
+  t('vantagem ignora 2d20 (só d20 único)', r2.detalhes[0].tipo === '2d20' && r2.detalhes[0].rolagens.length === 2, JSON.stringify(r2.detalhes[0]));
+  // Drop-highest: descarta o MAIOR; subtotal = soma − maior.
+  const rDh = DND.dice.roll('4d6dh', { rng: DND.prng.createRng(9) });
+  const dh = rDh.detalhes[0];
+  const semMax = dh.rolagens.reduce((a, b) => a + b, 0) - Math.max(...dh.rolagens);
+  t('4d6dh descarta o MAIOR (subtotal = soma − maior)', dh.rolagens.length === 4 && dh.descartado === Math.max(...dh.rolagens) && dh.subtotal === semMax, JSON.stringify(dh));
+}
+// ===== esc(): escape de HTML (defesa XSS — < > & " ' viram entidades) =====
+{
+  const esc = DND.ui.esc;
+  t('esc escapa < > & " \'', esc('<b>"Tom & Jerry" \'x\'</b>') === '&lt;b&gt;&quot;Tom &amp; Jerry&quot; &#39;x&#39;&lt;/b&gt;', esc('<b>"Tom & Jerry" \'x\'</b>'));
+  t('esc trata & primeiro (sem dupla-escapada)', esc('&lt;') === '&amp;lt;', esc('&lt;'));
+  t('esc trata null/undefined/número', esc(null) === '' && esc(undefined) === '' && esc(5) === '5');
+}
 // ===== Round-trip export→import =====
 {
   const c = S.novaCampanha('RT');
@@ -183,6 +209,15 @@ const t = (nome, cond, det) => {
   const c4 = S.novaCampanha('M'); c4.schemaVersion = 4; delete c4.roteiros;
   const rm = S.migrar(c4);
   t('migração v4→v5 injeta roteiros', rm.ok && rm.dados.schemaVersion === S.SCHEMA_VERSION && Array.isArray(rm.dados.roteiros));
+  // Defesa em profundidade: save legado sem diario/tesouro/coleções ganha-as na migração
+  // (senão um push posterior — encerrar encontro, gerador → diário — estoura).
+  const cLeg = S.novaCampanha('L'); cLeg.schemaVersion = 5;
+  delete cLeg.diario; delete cLeg.tesouro; delete cLeg.favoritosBestiario; delete cLeg.prepChecklist; delete cLeg.meta.calendario;
+  const rl = S.migrar(cLeg);
+  t('migração backfill: diario/tesouro/coleções e meta.calendario garantidos',
+    rl.ok && Array.isArray(rl.dados.diario) && Array.isArray(rl.dados.tesouro)
+    && Array.isArray(rl.dados.favoritosBestiario) && rl.dados.prepChecklist && typeof rl.dados.prepChecklist === 'object'
+    && rl.dados.meta.calendario && typeof rl.dados.meta.calendario === 'object', JSON.stringify(Object.keys(rl.dados)));
 }
 {
   const c = S.novaCampanha('K');

@@ -65,20 +65,5 @@
     return estado;
   }
 
-  // Fluxo completo usado pela UI: autosnapshot do atual → restaura → zera undo.
-  function restaurarComSeguranca(App, spId) {
-    const c = App.state.campanha;
-    const sp = c.savePoints.find((x) => x.id === spId);
-    if (!sp) return false;
-    const backup = criar(c, 'Antes de restaurar "' + sp.rotulo + '"', 'auto', sp.id);
-    const estado = materializar(sp, c.savePoints);
-    if (!estado) return false;
-    estado.savePoints = c.savePoints.concat([backup]);
-    App.state.campanha = estado;
-    App.hist.clear(); // o ponto restaurado é o novo marco zero
-    App.state.exportadoLimpo = false;
-    return true;
-  }
-
-  g.DND.snapshots = { criar, criarDelta, materializar, restaurar, restaurarComSeguranca, serializarCampanha };
+  g.DND.snapshots = { criar, criarDelta, materializar, restaurar, serializarCampanha };
 })(typeof window !== 'undefined' ? window : globalThis);
