@@ -93,6 +93,7 @@
 
   function salvarNoDiario(App, titulo, texto) {
     App.commit('Anotar no diário', (cc) => {
+      cc.diario = cc.diario || []; // defesa: save legado pode não ter a coleção (a migração já reforça)
       cc.diario.push({
         id: g.DND.state.uid('dia'),
         quando: new Date().toISOString(),

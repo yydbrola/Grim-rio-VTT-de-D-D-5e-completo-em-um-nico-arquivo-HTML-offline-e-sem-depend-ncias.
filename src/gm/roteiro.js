@@ -448,8 +448,8 @@
     const idMap = {};
     (rotLike.nodos || []).forEach((n) => {
       const nn = Sx.novoNodo(NODE_DEFS[n.tipo] ? n.tipo : 'exposition', Math.round(n.x || 0), Math.round(n.y || 0));
-      nn.payload = JSON.parse(JSON.stringify(n.payload || {}));
-      if (n.ref) nn.ref = JSON.parse(JSON.stringify(n.ref));
+      nn.payload = Sx.deepClone(n.payload || {});
+      if (n.ref) nn.ref = Sx.deepClone(n.ref);
       idMap[n.id] = nn.id;
       novo.nodos.push(nn);
     });
@@ -729,7 +729,7 @@
       App.commit('Adicionar nó: ' + def.rotulo, (cc) => {
         const r = cc.roteiros.find((x) => x.id === rot.id);
         const no = S().novoNodo(tipo, Math.round(wx), Math.round(wy));
-        no.payload = JSON.parse(JSON.stringify(def.payloadDefault || {}));
+        no.payload = S().deepClone(def.payloadDefault || {});
         if (tipo === 'entity') no.ref = null;
         r.nodos.push(no);
         EDITOR.sel = { tipo: 'no', id: no.id };

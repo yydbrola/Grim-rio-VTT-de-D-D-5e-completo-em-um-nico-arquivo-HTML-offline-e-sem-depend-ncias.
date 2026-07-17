@@ -23,20 +23,6 @@
     return `<button type="button" class="${cls}" ${dis} title="${title}" ${data}>&#10024; ${g.DND.ui ? g.DND.ui.esc(rot) : rot}</button>`;
   }
 
-  // Bloco "gerar completo" no topo de um editor. Vazio se Portão 1 barra.
-  function gerarCompleto(cfgGc) {
-    if (!AI() || !AI().configurada()) return '';
-    const ligada = AI().ativa();
-    const dis = ligada ? '' : 'disabled';
-    const cls = 'gerar-completo-ia' + (ligada ? '' : ' ia-off');
-    const title = ligada ? '' : 'title="IA desligada — ative nos Ajustes (menu)"';
-    return `<div class="${cls}" ${title}>
-      <span class="gc-rot">&#10024; Gerar completo</span>
-      <input type="text" id="${cfgGc.inputId}" placeholder="${cfgGc.placeholder || 'descreva a ideia...'}" ${dis}>
-      <button type="button" class="btn-ia" ${dis} onclick="${cfgGc.onclick}">Gerar</button>
-    </div>`;
-  }
-
   // Estado de "gerando" e resultado, com ações. Injeta abaixo de um <textarea>.
   function _spinner() {
     return '<span class="ia-gerando"><span class="ia-spin"></span> gerando com IA…</span>';
@@ -93,5 +79,5 @@
     ta.after(acoes);
   }
 
-  g.DND.aiUI = { botao, gerarCompleto, executar };
+  g.DND.aiUI = { botao, executar };
 })(typeof window !== 'undefined' ? window : globalThis);

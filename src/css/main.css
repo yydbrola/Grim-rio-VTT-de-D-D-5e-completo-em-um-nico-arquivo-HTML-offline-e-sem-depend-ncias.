@@ -1018,9 +1018,4 @@ table.tabela tr:hover td { background: var(--surface-2); }
 .ia-sw-track::before{content:"";position:absolute;width:14px;height:14px;left:2px;top:2px;background:var(--ink-faint);transition:.15s}
 .ia-switch input:checked + .ia-sw-track{background:rgba(122,92,255,.3);border-color:var(--ia)}
 .ia-switch input:checked + .ia-sw-track::before{transform:translateX(18px);background:var(--ia)}
-/* Gerar completo */
-.gerar-completo-ia{display:flex;gap:8px;align-items:center;background:var(--bg-2);border:1px dashed var(--ia);padding:8px 10px;margin-bottom:12px}
-.gerar-completo-ia.ia-off{opacity:.5}
-.gerar-completo-ia .gc-rot{font-size:.7rem;color:var(--ink-faint);font-weight:700;white-space:nowrap}
-.gerar-completo-ia input{flex:1}
-@media print{ .btn-ia-mini,.btn-ia,.ia-acoes,.gerar-completo-ia,.selo-ia{display:none!important} }
+@media print{ .btn-ia-mini,.btn-ia,.ia-acoes,.selo-ia{display:none!important} }

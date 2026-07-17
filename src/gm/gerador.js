@@ -175,7 +175,7 @@
     (esq.nos || []).forEach(function (n) {
       const tipo = DEFS[n.tipo] ? n.tipo : 'exposition';
       const nn = Sx.novoNodo(tipo, 40 + (n.col || 0) * 240, 40 + (n.row || 0) * 180);
-      const base = DEFS[tipo] && DEFS[tipo].payloadDefault ? JSON.parse(JSON.stringify(DEFS[tipo].payloadDefault)) : {};
+      const base = DEFS[tipo] && DEFS[tipo].payloadDefault ? Sx.deepClone(DEFS[tipo].payloadDefault) : {};
       nn.payload = Object.assign(base, n.payload || {});
       if (n.titulo && nn.payload.titulo == null) nn.payload.titulo = String(n.titulo).slice(0, 48);
       idPorKey[n.key] = nn.id;
@@ -366,9 +366,10 @@
 
   g.DND.roteiroGen = {
     ORCAMENTO: ORCAMENTO, LIMITES: LIMITES,
-    _contarNos: contarNos, _permitido: permitido, _nivelGrupo: nivelGrupo,
-    _encontroCurado: encontroCurado, _esqueletoFallback: esqueletoFallback,
-    _paraRoteiro: paraRoteiro, _sanearEsqueletoIA: sanearEsqueletoIA,
+    // Seams exercitados pelo QG (contarNos/nivelGrupo/sanearEsqueletoIA seguem
+    // vivos internamente, só não expostos — ninguém os testava por fora).
+    _permitido: permitido, _encontroCurado: encontroCurado,
+    _esqueletoFallback: esqueletoFallback, _paraRoteiro: paraRoteiro,
     gerar: gerar,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

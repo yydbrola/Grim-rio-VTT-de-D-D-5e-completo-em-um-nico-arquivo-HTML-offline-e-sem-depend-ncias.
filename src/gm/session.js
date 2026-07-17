@@ -9,9 +9,6 @@
 
   var CONDICOES = ['caído', 'agarrado', 'atordoado', 'cego', 'envenenado', 'paralisado', 'amedrontado'];
   var NIVEIS_DIFICULDADE = ['fácil', 'médio', 'difícil', 'mortal'];
-  var COR_DIFICULDADE = {
-    trivial: '#6b7f6b', 'fácil': '#3e7d4e', 'médio': '#a08427', 'difícil': '#b06427', mortal: '#a83232',
-  };
 
   function encontroAtivo(campanha) {
     if (!campanha) return null;
@@ -1145,6 +1142,7 @@
             if (somarXp) {
               for (const pc of cc.personagens || []) pc.xp = (pc.xp || 0) + porPc;
             }
+            cc.diario = cc.diario || []; // defesa: save legado pode não ter a coleção (a migração já reforça)
             cc.diario.push({
               id: g.DND.state.uid('dia'),
               quando: new Date().toISOString(),

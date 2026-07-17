@@ -458,7 +458,7 @@
           App.fecharModal();
           if (g.DND.roteiroGen) {
             Promise.resolve(g.DND.roteiroGen.gerar(App, b.dataset.nivelAv, { tema })).catch((e) => App.toast('Falha ao gerar: ' + e.message, 'erro'));
-          } else if (g.DND.aventura) g.DND.aventura.abrir(App);
+          } else App.toast('Gerador indisponível.', 'erro');
         };
       });
     });

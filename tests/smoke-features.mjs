@@ -265,29 +265,22 @@ App.abrirEntidade('missao', misId);
 t('registro navega para missão (via casca Crônica)', App.state.tela === 'cronica' && App.state.params.sub === 'missoes', `tela=${App.state.tela} sub=${App.state.params.sub}`);
 App.fecharDrawer();
 
-// 12) Gerar Aventura Inicial: modal abre → gera (fallback sem IA) → preview editável → insere e liga entidades
+// 12) Núcleo de geração de aventura: _gerarFallback → _aplicar liga entidades num commit
+// (o modal antigo foi removido; o núcleo puro é reusado pelo roteiroGen N1–N5.)
 App.state.papel = 'mestre';
-App.navegar('visao-geral');
+const AV = w.DND.aventura;
+t('aventura expõe só o núcleo puro (sem modal abrir)', typeof AV.abrir === 'undefined' && typeof AV._gerarFallback === 'function' && typeof AV._aplicar === 'function');
 const nLoc0 = App.state.campanha.locais.length, nNpc0 = App.state.campanha.npcs.length, nMis0 = App.state.campanha.missoes.length;
-w.DND.aventura.abrir(App);
-const avCorpo = w.document.getElementById('av-corpo');
-t('modal de "Gerar aventura" abre (config)', !!(avCorpo && w.document.getElementById('av-gerar')));
-if (avCorpo) {
-  w.document.getElementById('av-tam').value = 'enxuta';
-  w.document.getElementById('av-ia').checked = false; // força fallback determinístico
-  w.document.getElementById('av-gerar').click(); // fallback é síncrono → preview renderiza já
-  const inserirBtn = w.document.getElementById('av-inserir');
-  t('preview editável aparece após gerar (fallback)', !!(inserirBtn && w.document.getElementById('av-locais') && w.document.getElementById('av-npcs')));
-  // edita o nome do 1º local (oninput grava no rascunho)
-  const nomeLoc = w.document.querySelector('#av-locais [data-lk] [data-f="nome"]');
-  if (nomeLoc) { nomeLoc.value = 'Vila Editada'; nomeLoc.dispatchEvent(new w.Event('input')); }
-  if (inserirBtn) inserirBtn.click();
-  const c = App.state.campanha;
-  t('inserir adiciona locais/NPCs/missões num commit', c.locais.length > nLoc0 && c.npcs.length > nNpc0 && c.missoes.length > nMis0, `loc ${nLoc0}->${c.locais.length}`);
-  t('edição do preview persistiu (Vila Editada)', c.locais.some((l) => l.nome === 'Vila Editada'));
-  const npcG = c.npcs[c.npcs.length - 1];
-  t('NPC gerado fica ligado a um local real (ref resolvida)', !!npcG.localId && c.locais.some((l) => l.id === npcG.localId));
-}
+const draft = AV._gerarFallback(w.DND.prng.createRng('aventura-teste'), { tamanho: 'media', tema: 'cripta afundada', tom: 'sombrio' });
+t('_gerarFallback produz aventura interligada (locais+npcs+missões)', !!(draft && draft.locais.length >= 2 && draft.npcs.length >= 1 && draft.missoes.length >= 1), draft && `${draft.locais.length}/${draft.npcs.length}/${draft.missoes.length}`);
+const npcComLocal = draft.npcs.find((n) => n.localKey);
+t('draft liga NPC a local por _key', !!npcComLocal && draft.locais.some((l) => l._key === npcComLocal.localKey));
+let resumo = null;
+App.commit('inserir aventura (teste)', (cc) => { resumo = AV._aplicar(cc, draft); });
+const c = App.state.campanha;
+t('_aplicar insere locais/NPCs/missões num único commit', c.locais.length === nLoc0 + draft.locais.length && c.npcs.length > nNpc0 && c.missoes.length > nMis0, `loc ${nLoc0}->${c.locais.length}`);
+const npcLigado = c.npcs.slice(nNpc0).find((n) => n.localId);
+t('NPC inserido fica ligado a um local real (ref _key→id resolvida)', !!npcLigado && c.locais.some((l) => l.id === npcLigado.localId));
 
 // 13) Wizard master-detail: raça pela lista → painel de detalhe; nome no topo grava no draft
 w.DND.wizard._reset();
@@ -676,6 +669,48 @@ w.document.querySelector('[data-classe="guerreiro"]').click();
   let erro = null;
   try { w.DND.mapas.alternarFog(App); } catch (e) { erro = e.message; }
   t('alternarFog é no-op fora do editor (não lança)', erro === null, erro || '');
+}
+
+// 24) Camada de IA: portões, request/response, mapeamento de NPC e DEGRADAÇÃO OFFLINE
+{
+  const AI = w.DND.aiProvider, P = w.DND.aiPrompts;
+  const fetchReal = w.fetch, lerConfigReal = w.DND.storage.lerConfig;
+  // Mocka a config (jsdom about:blank não tem localStorage) — isolado e sem I/O.
+  const setCfg = (obj) => { w.DND.storage.lerConfig = () => obj; };
+  // Portão 1 (sem config) fechado.
+  setCfg({});
+  t('IA sem config: configurada()=false e ativa()=false', !AI.configurada() && !AI.ativa());
+  // Configura + liga → Portões abertos.
+  setCfg({ ia: { baseURL: 'https://api.exemplo.com/v1', modelo: 'test-model', ativa: true }, apiKey: 'sk-teste' });
+  t('IA configurada+ligada: configurada() && ativa()', AI.configurada() && AI.ativa());
+  // Request building + mapeamento da resposta (fetch mockado).
+  let cap = null;
+  w.fetch = async (url, init) => { cap = { url, init }; return { ok: true, json: async () => ({ choices: [{ message: { content: '  olá do modelo  ' } }] }) }; };
+  const txt = await AI.chamar([{ role: 'user', content: 'oi' }], { max_tokens: 50 });
+  t('chamar() monta a URL /chat/completions', cap && cap.url === 'https://api.exemplo.com/v1/chat/completions', cap && cap.url);
+  t('chamar() manda Authorization Bearer com a chave', cap && cap.init.headers['Authorization'] === 'Bearer sk-teste');
+  t('chamar() manda o modelo no body', cap && JSON.parse(cap.init.body).model === 'test-model');
+  t('chamar() retorna o content (trim)', txt === 'olá do modelo', JSON.stringify(txt));
+  // Mapeamento de NPC: JSON do modelo → campos do editor.
+  w.fetch = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: '{"aparencia":"alto e pálido","voz":"rouca","segredos":"é um espião"}' } }] }) });
+  const npc = await P.gerarNpc({ nome: 'Vex', papel: 'informante' });
+  t('gerarNpc mapeia JSON → {aparencia,voz,segredos}', npc.aparencia === 'alto e pálido' && npc.voz === 'rouca' && npc.segredos === 'é um espião', JSON.stringify(npc));
+  // Erro HTTP → mensagem legível (não crash).
+  w.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'chave inválida' } }) });
+  let erroHttp = null; try { await AI.chamar([{ role: 'user', content: 'x' }]); } catch (e) { erroHttp = e.message; }
+  t('chamar() erro HTTP vira mensagem legível', /401/.test(erroHttp || '') && /chave inválida/.test(erroHttp || ''), erroHttp);
+  // Falha de rede (offline) → erro de conexão legível, sem crash silencioso.
+  w.fetch = async () => { throw new Error('network down'); };
+  let erroNet = null; try { await AI.chamar([{ role: 'user', content: 'x' }]); } catch (e) { erroNet = e.message; }
+  t('chamar() falha de rede → erro de conexão legível', /conex/i.test(erroNet || ''), erroNet);
+  // Gerador N3 com IA ATIVA mas quebrada: cai no fallback offline SEM lançar.
+  const nRot0 = App.state.campanha.roteiros.length;
+  let genErro = null;
+  try { await w.DND.roteiroGen.gerar(App, 'N3', { tema: 'teste offline' }); } catch (e) { genErro = e.message; }
+  t('roteiroGen N3 com IA quebrada cai no fallback offline (sem lançar)', genErro === null && App.state.campanha.roteiros.length === nRot0 + 1, genErro || ('roteiros ' + nRot0 + '→' + App.state.campanha.roteiros.length));
+  // Restaura fetch e a config real (não vaza p/ outros cenários).
+  w.fetch = fetchReal;
+  w.DND.storage.lerConfig = lerConfigReal;
 }
 
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
