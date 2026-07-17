@@ -130,16 +130,6 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .vg-meta-strip .espaco { flex: 1; }
 .vg-meta-strip .meta-cal { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: .86rem; color: var(--ink-dim); }
 
-/* Faixa de checklist de preparação. */
-.prep-band { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); background: var(--surface); border: 2px solid var(--border); border-left: 4px solid var(--accent); box-shadow: var(--shadow); }
-.prep-band .pb-tit { font: 700 .68rem var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--orn-ouro-escuro); }
-.prep-progresso { flex: 1; min-width: 140px; height: 8px; background: var(--bg-3); border: 1px solid var(--border); }
-.prep-progresso > span { display: block; height: 100%; background: var(--accent); }
-.prep-passos { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
-.prep-passo { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; color: var(--ink-dim); }
-.prep-passo.feito { color: var(--ok); }
-.prep-passo .marca { font-weight: 700; }
-
 /* Medalhões KPI com ícone. */
 .medalhao .ico-kpi { font-size: 1.1rem; display: block; margin-bottom: 2px; opacity: .8; }
 
@@ -174,10 +164,6 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .wz-traco:last-child { border-bottom: none; }
 .wz-traco b { color: var(--ink); }
 .wz-traco p { margin: 3px 0 0; font-size: .86rem; color: var(--ink-dim); text-wrap: pretty; }
-.wz-item-badges { display: flex; gap: var(--sp-1); margin-top: 4px; flex-wrap: wrap; }
-
-/* Montador de dados standalone (reusa .qr-*) num card */
-.dado-montador { padding: var(--sp-4); }
 
 /* =====================================================================
    MENU (drawer direito): rótulos de seção gravados em ouro (igual .cab-secao).

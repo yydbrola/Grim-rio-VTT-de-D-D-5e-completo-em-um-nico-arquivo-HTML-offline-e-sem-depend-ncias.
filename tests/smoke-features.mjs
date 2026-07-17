@@ -713,5 +713,38 @@ w.document.querySelector('[data-classe="guerreiro"]').click();
   w.DND.storage.lerConfig = lerConfigReal;
 }
 
+// 25) Rolagem Rápida (quickroll): parsing da expressão, roll pelo motor + log, e vantagem
+{
+  App.state.papel = 'jogador';
+  App.state.pcAtualId = App.state.campanha.personagens[0].id;
+  const QR = w.DND.quickroll, doc = w.document;
+  t('quickroll inicializou (bandeja no DOM após init)', typeof QR.abrirComExpressao === 'function');
+  // Parser: face fora de FACES (7) → false; expressão válida → true e abre a bandeja.
+  t('abrirComExpressao rejeita face inválida (3d7)', QR.abrirComExpressao('3d7') === false);
+  t('abrirComExpressao aceita 2d6+3 e abre a bandeja', QR.abrirComExpressao('2d6+3') === true && !!doc.getElementById('qr-overlay'));
+  // sync() reflete o pool na bandeja (regressão: abrirComExpressao abria "Pool vazio").
+  const expr = (doc.getElementById('qr-expr') || {}).textContent || '';
+  t('bandeja reflete o pool 2d6+3 (não "Pool vazio")', /2d6/.test(expr) && /3/.test(expr) && !/vazio/i.test(expr), expr);
+  // Rola pelo motor real → registra no log do PC e o total cai na faixa de 2d6+3.
+  const nLog0 = (App.pcAtual().logRolagens || []).length;
+  doc.getElementById('qr-rolar').click();
+  const log1 = App.pcAtual().logRolagens || [];
+  t('rolar pela bandeja registra no log do PC', log1.length === nLog0 + 1, `${nLog0}→${log1.length}`);
+  const totalM = log1[0] && log1[0].resultado && log1[0].resultado.match(/=\s*(\d+)\s*$/);
+  const total = totalM ? Number(totalM[1]) : NaN;
+  t('total de 2d6+3 fica em [5,15]', total >= 5 && total <= 15, log1[0] && log1[0].resultado);
+  // Vantagem: pool 1d20 puro → botão Vantagem → o motor recebe vantagem.
+  QR.abrirComExpressao('1d20');
+  const btnAdv = doc.querySelector('#qr-advrow [data-adv="adv"]');
+  t('pool 1d20 puro oferece o botão de Vantagem', !!btnAdv);
+  if (btnAdv) {
+    btnAdv.click();
+    doc.getElementById('qr-rolar').disabled = false; // jsdom não roda a animação que reabilita o botão
+    doc.getElementById('qr-rolar').click();
+    const res = (App.pcAtual().logRolagens[0] || {}).resultado || '';
+    t('rolar 1d20 com Vantagem passa vantagem ao motor', /vantagem/i.test(res), res);
+  }
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

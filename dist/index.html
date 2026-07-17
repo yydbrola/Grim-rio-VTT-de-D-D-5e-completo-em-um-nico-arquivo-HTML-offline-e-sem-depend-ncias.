@@ -295,7 +295,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   color: var(--accent); margin: 0; flex: 1; min-width: 0;
   text-shadow: 1px 1px 0 var(--shadow-color); font-size: 1rem;
 }
-.card-titulo .titulo-acoes { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 
 /* ---------- HERO de tela (padrão de cabeçalho das telas do mestre) ----------
    Toda tela abre com este cabeçalho: título Cinzel + contagem à esquerda,
@@ -697,9 +696,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Editor trava na altura da viewport (sem scroll de página); canvas preenche o resto. */
 .mapa-editor { display: flex; flex-direction: column; gap: var(--sp-3); height: calc(100vh - var(--topbar-h) - 2 * var(--sp-5)); min-height: 420px; }
 .mapa-topo { flex: 0 0 auto; }
-.mapa-editor > .mapa-canvas-wrap, .mapa-editor > .mapa-wrap { flex: 1 1 auto; min-height: 0; }
-.mapa-wrap { display: grid; grid-template-columns: 220px 1fr; gap: var(--sp-4); }
-.mapa-wrap > .mapa-toolbar { overflow-y: auto; min-height: 0; }
+.mapa-editor > .mapa-canvas-wrap { flex: 1 1 auto; min-height: 0; }
 .mapa-canvas-wrap { overflow: auto; border: 2px solid var(--border); border-radius: 0; background-color: var(--surface); background-image: radial-gradient(var(--border) 1.4px, transparent 1.4px); background-size: 40px 40px; position: relative; display: flex; }
 #mp-holder { margin: auto; } /* centraliza quando cabe; margin:auto não corta o início ao rolar (zoom-in) */
 .mapa-toolbar { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -735,15 +732,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .ref-chip--removido { cursor: default; opacity: .6; text-decoration: line-through; }
 .ref-lista { display: flex; flex-wrap: wrap; gap: 2px; }
 
-/* ---------- Sessão (multi-painel desktop) ---------- */
-/* Combate: a lista de iniciativa é o painel principal — recebe a coluna larga (min 440px)
-   para os cartões de combatente não espremerem; o mapa fica na coluna auxiliar. */
-.sessao-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(440px, 1.15fr); grid-template-rows: auto 1fr; gap: var(--sp-4); }
-.sessao-mapa { grid-row: 1 / 3; }
-.iniciativa-item { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--sp-2); background: var(--surface); }
-.iniciativa-item.ativo { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: var(--surface-2); }
-
-
 /* ---------- Tabelas ---------- */
 table.tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
 table.tabela th { text-align: left; padding: var(--sp-2) var(--sp-3); border-bottom: 3px double var(--border); color: var(--ink); font-family: var(--font-display); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
@@ -764,9 +752,6 @@ table.tabela tr:hover td { background: var(--surface-2); }
 @media (max-width: 1080px) {
   .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
   .grid-5 { grid-template-columns: repeat(3, 1fr); }
-  .sessao-grid { grid-template-columns: 1fr; }
-  .sessao-mapa { grid-row: auto; }
-  .mapa-wrap { grid-template-columns: 1fr; }
   .mapa-toolbar { flex-direction: row; flex-wrap: wrap; }
   #app.com-rail { grid-template-columns: 186px 1fr; }
 }
@@ -1179,16 +1164,6 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .vg-meta-strip .espaco { flex: 1; }
 .vg-meta-strip .meta-cal { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: .86rem; color: var(--ink-dim); }
 
-/* Faixa de checklist de preparação. */
-.prep-band { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); background: var(--surface); border: 2px solid var(--border); border-left: 4px solid var(--accent); box-shadow: var(--shadow); }
-.prep-band .pb-tit { font: 700 .68rem var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--orn-ouro-escuro); }
-.prep-progresso { flex: 1; min-width: 140px; height: 8px; background: var(--bg-3); border: 1px solid var(--border); }
-.prep-progresso > span { display: block; height: 100%; background: var(--accent); }
-.prep-passos { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
-.prep-passo { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; color: var(--ink-dim); }
-.prep-passo.feito { color: var(--ok); }
-.prep-passo .marca { font-weight: 700; }
-
 /* Medalhões KPI com ícone. */
 .medalhao .ico-kpi { font-size: 1.1rem; display: block; margin-bottom: 2px; opacity: .8; }
 
@@ -1223,10 +1198,6 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .wz-traco:last-child { border-bottom: none; }
 .wz-traco b { color: var(--ink); }
 .wz-traco p { margin: 3px 0 0; font-size: .86rem; color: var(--ink-dim); text-wrap: pretty; }
-.wz-item-badges { display: flex; gap: var(--sp-1); margin-top: 4px; flex-wrap: wrap; }
-
-/* Montador de dados standalone (reusa .qr-*) num card */
-.dado-montador { padding: var(--sp-4); }
 
 /* =====================================================================
    MENU (drawer direito): rótulos de seção gravados em ouro (igual .cab-secao).
@@ -20586,7 +20557,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       }
     },
   };
-  g.DND.ajudaDados = { GLOSSARIO, ATALHOS, MANUAL_JOGADOR, MANUAL_MESTRE };
+  // (GLOSSARIO/ATALHOS/MANUAL_* são usados só aqui dentro — sem export público.)
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -21897,8 +21868,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     resultados = faces.map(() => ({ v: null }));
     const usadosPorFace = {};
     faces.forEach((f, i) => {
-      const cand = valores.find((x, xi) => x.f === f && !usadosPorFace[xi]);
-      // marcar consumido
+      // Casa cada face visual ao próximo valor não consumido daquela face.
       const idxCand = valores.findIndex((x, xi) => x.f === f && !usadosPorFace[xi]);
       if (idxCand >= 0) { usadosPorFace[idxCand] = true; resultados[i] = { v: valores[idxCand].v, crit: (f === 20 && valores[idxCand].v === 20), pif: (f === 20 && faces.length === 1 && valores[idxCand].v === 1) }; }
     });
@@ -21977,6 +21947,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     mod = modM ? parseInt(modM[0].replace(/\s+/g, ''), 10) : 0;
     adv = null; resultados = null;
     abrir();
+    sync(); // reflete o pool na bandeja (chips/expr/vantagem) — senão abre mostrando "Pool vazio"
     return true;
   }
 
@@ -22706,7 +22677,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     switch (e.key) {
       // 'r' pertence à Rolagem Rápida (quickroll) — não abrir aqui p/ evitar diálogo duplo.
       case '?': e.preventDefault(); App.navegar('ajuda', { sub: 'atalhos' }); break;
-      case 'i': if (g.DND.telas.sessao) { e.preventDefault(); App.navegar('sessao', { acao: 'iniciativa' }); } break;
+      // Sessão é tela do mestre — o atalho 'i' não deve teleportar o jogador para lá.
+      case 'i': if (App.state.papel === 'mestre' && g.DND.telas.sessao) { e.preventDefault(); App.navegar('sessao', { acao: 'iniciativa' }); } break;
       case ' ': if (App.state.tela === 'sessao' && g.DND.sessao && g.DND.sessao.proximoTurno) { e.preventDefault(); g.DND.sessao.proximoTurno(App); } break;
       // Névoa: só quando o editor tático está aberto (barra [data-fer] no DOM). A nav
       // redireciona 'mapas' → mundoHub{sub:mapas}, então não dá para checar state.tela.

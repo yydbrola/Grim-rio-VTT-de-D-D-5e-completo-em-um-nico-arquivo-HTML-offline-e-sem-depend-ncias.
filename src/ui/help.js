@@ -128,5 +128,5 @@
       }
     },
   };
-  g.DND.ajudaDados = { GLOSSARIO, ATALHOS, MANUAL_JOGADOR, MANUAL_MESTRE };
+  // (GLOSSARIO/ATALHOS/MANUAL_* são usados só aqui dentro — sem export público.)
 })(typeof window !== 'undefined' ? window : globalThis);

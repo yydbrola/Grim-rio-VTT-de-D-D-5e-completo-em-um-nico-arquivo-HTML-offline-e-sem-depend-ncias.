@@ -700,7 +700,8 @@
     switch (e.key) {
       // 'r' pertence à Rolagem Rápida (quickroll) — não abrir aqui p/ evitar diálogo duplo.
       case '?': e.preventDefault(); App.navegar('ajuda', { sub: 'atalhos' }); break;
-      case 'i': if (g.DND.telas.sessao) { e.preventDefault(); App.navegar('sessao', { acao: 'iniciativa' }); } break;
+      // Sessão é tela do mestre — o atalho 'i' não deve teleportar o jogador para lá.
+      case 'i': if (App.state.papel === 'mestre' && g.DND.telas.sessao) { e.preventDefault(); App.navegar('sessao', { acao: 'iniciativa' }); } break;
       case ' ': if (App.state.tela === 'sessao' && g.DND.sessao && g.DND.sessao.proximoTurno) { e.preventDefault(); g.DND.sessao.proximoTurno(App); } break;
       // Névoa: só quando o editor tático está aberto (barra [data-fer] no DOM). A nav
       // redireciona 'mapas' → mundoHub{sub:mapas}, então não dá para checar state.tela.

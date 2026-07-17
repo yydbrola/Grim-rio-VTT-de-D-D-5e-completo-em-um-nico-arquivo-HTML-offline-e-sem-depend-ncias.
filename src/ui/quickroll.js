@@ -209,8 +209,7 @@
     resultados = faces.map(() => ({ v: null }));
     const usadosPorFace = {};
     faces.forEach((f, i) => {
-      const cand = valores.find((x, xi) => x.f === f && !usadosPorFace[xi]);
-      // marcar consumido
+      // Casa cada face visual ao próximo valor não consumido daquela face.
       const idxCand = valores.findIndex((x, xi) => x.f === f && !usadosPorFace[xi]);
       if (idxCand >= 0) { usadosPorFace[idxCand] = true; resultados[i] = { v: valores[idxCand].v, crit: (f === 20 && valores[idxCand].v === 20), pif: (f === 20 && faces.length === 1 && valores[idxCand].v === 1) }; }
     });
@@ -289,6 +288,7 @@
     mod = modM ? parseInt(modM[0].replace(/\s+/g, ''), 10) : 0;
     adv = null; resultados = null;
     abrir();
+    sync(); // reflete o pool na bandeja (chips/expr/vantagem) — senão abre mostrando "Pool vazio"
     return true;
   }
 
