@@ -204,3 +204,61 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .magia-linha input[type="checkbox"] { flex: none; }
 .slots-linha { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
 .slots-linha .badge { font-size: .82rem; letter-spacing: .06em; }
+
+/* ==========================================================================
+   MESTRE · Padrão "Madeira & Panfleto" (identidade de consulta & cadastro)
+   Modais e drawers viram um panfleto de pergaminho sobre uma tábua de madeira.
+   App.modal → .overlay > .prancheta > .modal ; App.drawer → .drawer > .drawer-papel
+   ========================================================================== */
+/* Tábua de madeira atrás do papel (wrapper do modal). O scroll vive AQUI. */
+.prancheta {
+  width: 100%; max-width: 640px; padding: 20px;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.30) 0 2px, rgba(255,222,176,.06) 3px 5px, transparent 5px 46px, rgba(30,17,6,.16) 46px 47px, transparent 47px 92px),
+    linear-gradient(180deg, #6a4c2c, #4a3420 45%, #2e2013);
+  border: 3px solid #1c1206;
+  box-shadow: 0 10px 26px rgba(0,0,0,.5), inset 0 0 50px rgba(0,0,0,.4);
+  max-height: 92vh; overflow: auto;
+}
+.prancheta > .modal { max-width: none !important; width: 100%; margin: 0 auto; }
+/* O panfleto: cantos amassados (clip-path), leve rotação, sombra via filter (box-shadow não
+   sobrevive ao clip-path). max-height:none/overflow:visible → quem rola é a .prancheta. */
+.overlay > .prancheta > .modal {
+  border-radius: 0; border: 1px solid var(--border-strong);
+  background: linear-gradient(180deg, var(--surface), var(--surface-2, var(--surface)));
+  box-shadow: none; filter: drop-shadow(4px 6px 3px rgba(20,12,6,.55));
+  transform: rotate(-.4deg); position: relative; overflow: visible; max-height: none;
+  clip-path: polygon(0 7px, 7px 0, 100% 0, 99.3% 12%, 100% 24%, 99% 37%, 99.7% 50%, 98.8% 63%, 99.6% 76%, 99% 88%, 100% 100%, calc(100% - 7px) 100%, 0 100%);
+  padding-top: calc(var(--sp-4) + 10px);
+}
+/* Prego de cera vermelho no topo-centro. */
+.overlay > .prancheta > .modal::before {
+  content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2;
+  width: 16px; height: 16px; border-radius: 50%; border: 1px solid #4a120e;
+  background: radial-gradient(circle at 35% 32%, #d17a70, #7a1f1a 70%); box-shadow: 0 2px 3px rgba(0,0,0,.5);
+}
+/* Drawer/ficha e menu sanduíche = prancheta de madeira colada à direita; conteúdo em .drawer-papel. */
+.drawer {
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.30) 0 2px, rgba(255,222,176,.06) 3px 5px, transparent 5px 46px, rgba(30,17,6,.16) 46px 47px, transparent 47px 92px),
+    linear-gradient(180deg, #6a4c2c, #4a3420 45%, #2e2013);
+  border-left: 3px solid #1c1206;
+  padding: 16px;
+  box-shadow: -10px 0 26px rgba(0,0,0,.45), inset 0 0 50px rgba(0,0,0,.4);
+}
+.drawer-papel { /* panfleto sobre a madeira */
+  min-height: 100%;
+  background: linear-gradient(180deg, var(--surface), var(--surface-2, var(--surface)));
+  border: 1px solid var(--border-strong);
+  padding: var(--sp-4);
+  clip-path: polygon(1.5% 0, 100% 0, 100% 100%, 1.8% 100%, .3% 88%, 1.5% 76%, .5% 63%, 1.8% 50%, .5% 37%, 1.5% 24%, .3% 12%);
+  filter: drop-shadow(-3px 3px 3px rgba(20,12,6,.5));
+}
+
+/* Visão Geral (mestre): calendário completo compacto na faixa de meta + KPIs clicáveis. */
+.vg-meta-strip .cal-ctrl { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.vg-meta-strip .cal-campo { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .82rem; color: var(--ink-dim); }
+.vg-meta-strip .cal-campo input, .vg-meta-strip .cal-campo select { min-height: 34px; }
+.vg-meta-strip .cal-era { color: var(--ink-faint); font-size: .74rem; }
+.medalhao[data-nav] { transition: border-color .12s, transform .08s; }
+.medalhao[data-nav]:hover { border-color: var(--accent); transform: translateY(-2px); }

@@ -74,8 +74,9 @@
 
   function tabelas() { return (g.DND_DATA && g.DND_DATA.tabelas) || null; }
 
-  function rngDoCard(id) {
-    const seed = (seeds[id] || '').trim();
+  // Seed GLOBAL (uma para todos os geradores): vazia = ao vivo; preenchida = reproduzível.
+  function rngDoCard() {
+    const seed = (seeds.global || '').trim();
     return seed ? g.DND.prng.createRng(seed) : g.DND.prng.liveRng();
   }
 
@@ -339,7 +340,6 @@
           ${gd.controles ? gd.controles() : ''}
           <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:6px 0">
             <button class="btn btn-primary btn-sm" data-gerar="${id}">${icon('d20')} Gerar</button>
-            <input type="text" data-seed="${id}" placeholder="seed (opcional)" value="${esc(seeds[id] || '')}" style="width:9em" title="Com uma seed, o resultado é sempre o mesmo (reproduzível)">
             <button class="btn btn-sm" data-diario="${id}">${icon('diary')} → Diário</button>
           </div>
           <div data-resultado="${id}">${resultados[id] ? resultados[id].html : `<p class="ajuda-inline">Clique em ${icon('d20')} Gerar.</p>`}</div>
@@ -349,18 +349,22 @@
       const cal = (c.meta && c.meta.calendario) || { dia: 1, mes: 1, ano: 1490, notas: '' };
 
       el.innerHTML = `<div id="ferr-raiz">
-        <div class="tela-hero"><h1>🧰 Ferramentas do mestre</h1></div>
-        <p class="ajuda-inline" style="margin-bottom:var(--sp-3)">Geradores com PRNG semeável ${tip('Deixe a seed vazia para resultados ao vivo. Preencha uma seed (número ou palavra) para reproduzir o mesmo resultado depois.')} — e o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p>
+        <div class="hero">
+          <div class="hero-tit"><div class="hero-eyebrow">Mesa do mestre</div><h1>Ferramentas</h1><p class="hero-sub">Geradores com PRNG semeável — o botão ${icon('diary')} anota o resultado no diário como nota só do mestre.</p></div>
+          <div class="hero-acoes">
+            <label class="linha" style="gap:var(--sp-2);margin:0" title="Vazia = ao vivo. Preenchida (número ou palavra) = reproduzível para todos os geradores."><span class="rotulo" style="margin:0">Seed global ${tip('Deixe vazia p/ resultados ao vivo. Preencha p/ reproduzir o mesmo resultado depois — vale p/ todos os geradores.')}</span><input type="text" data-seed="global" placeholder="ao vivo" value="${esc(seeds.global || '')}" style="width:10em"></label>
+          </div>
+        </div>
         <div class="grid-3">
           ${cardGerador('loot')}
           ${cardGerador('nomes')}
           ${cardGerador('npc')}
-          ${cardGerador('encontro')}
-          ${cardGerador('clima')}
           ${cardGerador('taverna')}
           ${cardGerador('rumores')}
           ${cardGerador('panteon')}
-
+        </div>
+        <div class="cab-secao" style="margin-top:var(--sp-4)">Utilitários</div>
+        <div class="grid-3">
           <div class="card" data-card="calcxp">
             <div class="card-titulo"><span>🧮 Calculadora de XP</span></div>
             ${campo('Nº de PCs', '<input type="number" data-ctl="npcs" value="4" min="1" max="10">')}
@@ -371,17 +375,6 @@
               <button class="btn btn-sm" data-diario="calcxp">${icon('diary')} → Diário</button>
             </div>
             <div data-resultado="calcxp">${resultados.calcxp ? resultados.calcxp.html : '<p class="ajuda-inline">Preencha e calcule.</p>'}</div>
-          </div>
-
-          <div class="card" data-card="rolador">
-            <div class="card-titulo"><span>${icon('d20')} Rolador universal</span></div>
-            ${campo('Expressão', '<input type="text" data-ctl="expr" placeholder="2d6+3, 4d6dl, 1d20...">')}
-            <div class="linha" style="align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:6px 0">
-              <button class="btn btn-primary btn-sm" data-rolar>${icon('d20')} Rolar</button>
-              <input type="text" data-seed="rolador" placeholder="seed (opcional)" value="${esc(seeds.rolador || '')}" style="width:9em">
-              <button class="btn btn-sm" data-diario="rolador">${icon('diary')} → Diário</button>
-            </div>
-            <div data-resultado="rolador">${resultados.rolador ? resultados.rolador.html : '<p class="ajuda-inline">Ex.: 2d6+3. Sem seed, usa o toast animado do shell.</p>'}</div>
           </div>
 
           <div class="card" data-card="moedas">

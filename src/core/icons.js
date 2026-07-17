@@ -32,6 +32,7 @@
     npcgen: ['🎭', 'NPC'], loot: ['💰', 'Tesouro'], names: ['🪪', 'Nomes'], monsters: ['👹', 'Encontro'],
     rumor: ['🗣️', 'Rumores'], weather: ['🌦️', 'Clima'], scale: ['⚖️', 'Comparar'], star: ['⭐', 'Favorito'],
     info: ['ℹ️', 'Info'], village: ['🏘️', 'Assentamento'], deity: ['🙏', 'Divindade'],
+    tools: ['🧰', 'Ferramentas'],
   };
 
   // nome → markup INTERNO de um glifo monolinha (viewBox 0 0 24 24). icon() embrulha
@@ -113,6 +114,7 @@
     brush: '<path d="M4 20 C4 16 6 15 8 15 L9 16 C9 18 8 20 4 20 Z"/><line x1="9" y1="15" x2="18" y2="6"/><path d="M16 4 L20 8 L18 10 L14 6 Z"/>',
     broom: '<line x1="12" y1="21" x2="12" y2="13"/><line x1="9" y1="13" x2="15" y2="13"/><path d="M12 13 C8 12 6 8 7 4"/><path d="M12 13 C10 11 8 8 9 5"/><path d="M12 13 C12 9 12 6 12 4"/><path d="M12 13 C14 11 16 8 15 5"/><path d="M12 13 C16 12 18 8 17 4"/>',
     keyboard: '<rect x="3" y="7" width="18" height="11"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="6" y1="11" x2="7" y2="11"/><line x1="10" y1="11" x2="11" y2="11"/><line x1="14" y1="11" x2="15" y2="11"/><line x1="18" y1="11" x2="18" y2="11"/>',
+    tools: '<path d="M4 9 H20 V19 H4 Z"/><path d="M9 9 V7 A3 3 0 0 1 15 7 V9"/><line x1="4" y1="13" x2="20" y2="13"/><rect x="10" y="11" width="4" height="4"/>',
   };
   // Aliases: chaves que compartilham conceito/emoji com um glifo já definido.
   ICONES_SVG.crown = ICONES_SVG.castle;   // 👑 coroa

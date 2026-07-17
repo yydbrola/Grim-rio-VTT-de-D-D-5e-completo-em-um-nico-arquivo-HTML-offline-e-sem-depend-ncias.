@@ -94,9 +94,11 @@ t('ficha mostra card de reputação com facções', temRep);
 // 4) Calendário: criar evento
 App.state.papel = 'mestre';
 App.navegar('visao-geral');
-// Dashboard: o "+ Novo" do card compacto de Eventos abre o editor direto.
+// Dashboard é panorama: criar evento vive na seção expandida ("Ver tudo" → +Novo).
+const verEventos = w.document.querySelector('[data-vg-expandir="eventos"]');
+if (verEventos) verEventos.click();
 let novoEv = w.document.querySelector('[data-vg-novo="eventos"]');
-t('botão novo evento existe', !!novoEv);
+t('botão novo evento existe (na seção expandida)', !!novoEv);
 if (novoEv) {
   novoEv.click();
   const tit = w.document.querySelector('#ev-titulo');

@@ -34,15 +34,16 @@
     ] },
   ];
   const GRUPOS_MESTRE = [
-    { rotulo: '', itens: [
+    { rotulo: 'Visão Geral', itens: [
       { id: 'visao-geral', rotulo: 'Visão Geral', icone: icon('castle') },
+      { id: 'ferramentas', rotulo: 'Ferramentas', icone: icon('tools') },
     ] },
     { rotulo: 'Narrativa', itens: [
       { id: 'roteiro', rotulo: 'Roteiro', icone: icon('web'), novo: true },
       { id: 'cronica', rotulo: 'Crônica', icone: icon('diary') },
     ] },
+    // NPCs foi fundido no hub Mundo (5ª sub-aba) — deixa de ser item próprio do rail.
     { rotulo: 'Mundo', itens: [
-      { id: 'npcs', rotulo: 'NPCs', icone: icon('mask') },
       { id: 'mundoHub', rotulo: 'Mundo', icone: icon('world') },
     ] },
     { rotulo: 'Mesa', itens: [
@@ -177,12 +178,13 @@
     const ov = document.createElement('div');
     ov.className = 'overlay';
     ov.id = 'modal-overlay';
-    ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    // Padrão "Madeira & Panfleto": .overlay > .prancheta (tábua) > .modal (panfleto).
+    ov.innerHTML = `<div class="prancheta"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
     ov.addEventListener('click', (e) => { if (e.target === ov) App.fecharModal(); });
     document.body.appendChild(ov);
     const foco = ov.querySelector('input, select, textarea, button');
     if (foco) foco.focus();
-    if (onMount) onMount(ov.firstElementChild);
+    if (onMount) onMount(ov.querySelector('.modal'));
   };
   App.fecharModal = function () {
     const m = document.getElementById('modal-overlay');
@@ -200,7 +202,8 @@
     d.id = 'drawer';
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-label', titulo);
-    d.innerHTML = `<div class="drawer-titulo"><h2>${esc(titulo)}</h2><button class="btn btn-ghost btn-icon" aria-label="Fechar" onclick="App.fecharDrawer()">${icon('close')}</button></div>${html}`;
+    // Padrão "Madeira & Panfleto": .drawer (tábua) > .drawer-papel (panfleto) > conteúdo.
+    d.innerHTML = `<div class="drawer-papel"><div class="drawer-titulo"><h2>${esc(titulo)}</h2><button class="btn btn-ghost btn-icon" aria-label="Fechar" onclick="App.fecharDrawer()">${icon('close')}</button></div>${html}</div>`;
     document.body.appendChild(ov);
     document.body.appendChild(d);
     // NÃO autofocar o 1º campo: quando um campo fica no fim (ex.: config de IA no menu), o foco
@@ -496,7 +499,6 @@
         </div>
         <button class="btn" onclick="App.abrirSaveHub()">${icon('save')} Salvar / Carregar</button>
         <hr>
-        ${App.state.papel === 'mestre' ? `<button class="btn" onclick="App.navegar('ferramentas')">🧰 Ferramentas do Mestre</button>` : ''}
         <button class="btn" onclick="App.navegar('ajuda')">${icon('help')} Manuais e ajuda</button>
         <button class="btn" onclick="App.navegar('diagnostico')">${icon('stethoscope')} Painel de Diagnóstico</button>
         <button class="btn" onclick="App.alternarTema()">🌗 Tema ${document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro'}</button>

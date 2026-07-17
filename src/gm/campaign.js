@@ -202,35 +202,7 @@
       consumirAbrir(App);
       const cal = c.meta.calendario || { dia: 1, mes: 1, ano: 1490 };
 
-      // ---- Checklist de prep ----
-      const st = checklistStatus(c);
-      const chaves = Object.keys(c.prepChecklist || { pcs: 1, npcs: 1, local: 1, missao: 1, encontro: 1 });
-      const passos = {
-        pcs: { rotulo: 'Criar os personagens dos jogadores', dica: 'Pelo menos 1 PC na campanha.', nav: 'criar', btn: `${icon('plus')} Criar PC` },
-        npcs: { rotulo: 'Dar vida a pelo menos 2 NPCs', dica: 'Um aliado e um antagonista já bastam.', nav: 'npcs', criar: 1, btn: `${icon('plus')} Criar NPC` },
-        local: { rotulo: 'Anotar um local com mapa', dica: 'Cadastre um local no gazetteer e vincule um mapa.', nav: (c.mapas || []).length ? null : 'mapas', btn: (c.mapas || []).length ? `${icon('plus')} Criar local` : `${icon('compass')} Criar mapa` },
-        missao: { rotulo: 'Esboçar a primeira missão', dica: 'Um gancho, dois objetivos e uma recompensa.', nav: 'missoes', criar: 1, btn: `${icon('plus')} Criar missão` },
-        encontro: { rotulo: 'Preparar um encontro', dica: 'Monte o combate no Modo Sessão.', nav: 'sessao', btn: `${icon('sword')} Preparar` },
-      };
-      const feitos = chaves.filter((k) => st[k]).length;
-      const ROT_CURTO = { pcs: 'Personagens', npcs: 'NPCs-chave', local: 'Local + mapa', missao: 'Primeira missão', encontro: 'Encontro' };
-      const checklistHtml = `
-        <div class="prep-band" id="vg-checklist" title="Os 5 passos para a primeira sessão — cada ✓ acende sozinho quando o conteúdo existe.">
-          <span class="pb-tit">Preparo da próxima sessão</span>
-          <span class="prep-progresso"><span style="width:${Math.round((feitos / Math.max(1, chaves.length)) * 100)}%"></span></span>
-          <div class="prep-passos">
-            ${chaves.map((k) => {
-              const p = passos[k];
-              if (!p) return '';
-              const rot = ROT_CURTO[k] || p.rotulo;
-              return st[k]
-                ? `<span class="prep-passo feito" title="${esc(p.rotulo)}"><span class="marca">✓</span> ${esc(rot)}</span>`
-                : `<button class="prep-passo" data-passo="${esc(k)}" title="${esc(p.dica)}" style="background:none;border:none;cursor:pointer;font:inherit"><span class="marca">○</span> ${esc(rot)}</button>`;
-            }).join('')}
-            ${feitos === chaves.length ? `<button class="btn btn-sm btn-primary" data-nav="sessao">${icon('party')} Modo Sessão</button>` : ''}
-          </div>
-        </div>`;
-
+      // Prep-band/checklist removido no redesign do mestre (dashboard = panorama; criação vive em cada tab).
       // ---- Cards compactos de resumo (grade 5-col) ----
       const previewLinhas = (arr, nomeFn, vazioTxt, seloFn) => arr.length
         ? arr.slice(0, 3).map((x) => `<div class="vg-linha"><span class="marcador">◆</span> ${esc(nomeFn(x))}${seloFn ? `<span class="selo">${esc(seloFn(x))}</span>` : ''}</div>`).join('') + (arr.length > 3 ? `<div class="vg-linha vg-mais">+${arr.length - 3} mais…</div>` : '')
@@ -243,7 +215,6 @@
             try { const d = g.DND.calc.derivar(pc); const atual = pc.pv.atual == null ? d.pvMax : pc.pv.atual; pvTxt = atual + '/' + d.pvMax; } catch (e) {}
             return `<button class="btn btn-ghost vg-linha" data-pc="${esc(pc.id)}" style="width:100%;text-align:left"><span class="marcador">◆</span> <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(pc.identidade.nome || 'Sem nome')}</span><span class="selo">${esc(pvTxt)}</span></button>`;
           }).join('') + (c.personagens.length > 3 ? `<div class="vg-linha vg-mais">+${c.personagens.length - 3} mais…</div>` : '') : '<div class="vg-linha vg-vazio">Nenhum herói ainda.</div>'}</div>
-          <div class="vg-mini-acoes"><button class="btn btn-sm" data-nav="criar">${icon('plus')} Novo personagem</button></div>
         </div>`;
 
       const ativas = (c.missoes || []).filter((m) => m.estado === 'ativa');
@@ -251,7 +222,7 @@
         <div class="card vg-mini">
           <div class="card-titulo"><h3>${icon('pin')} Missões ativas <span class="badge">${ativas.length}</span></h3></div>
           <div class="vg-mini-corpo">${previewLinhas(ativas, (m) => m.titulo || '(sem título)', 'Nenhuma missão ativa.')}</div>
-          <div class="vg-mini-acoes"><button class="btn btn-sm btn-ghost" data-nav="missoes">Ver todas</button><button class="btn btn-sm" data-nav="missoes" data-criar="1">${icon('plus')} Nova</button></div>
+          <div class="vg-mini-acoes"><button class="btn btn-sm btn-ghost" data-nav="missoes">Ver todas</button></div>
         </div>`;
 
       const diarioRec = (c.diario || []).slice().sort((a, b) => String(b.quando || '').localeCompare(String(a.quando || ''))).slice(0, 3);
@@ -331,13 +302,13 @@
       };
 
       // ---- Cards compactos do dashboard (grade 5 colunas) ----
-      const miniDetalhe = (chave, icone, titulo, arr, nomeFn, vazioTxt, novoAttr) => `
+      // Sem "+ Novo" no mini-card (dashboard = panorama): criar vive na seção expandida ("Ver tudo").
+      const miniDetalhe = (chave, icone, titulo, arr, nomeFn, vazioTxt) => `
         <div class="card vg-mini">
           <div class="card-titulo"><h3>${icone} ${titulo} <span class="badge">${arr.length}</span></h3></div>
           <div class="vg-mini-corpo">${previewLinhas(arr, nomeFn, vazioTxt)}</div>
           <div class="vg-mini-acoes">
             <button class="btn btn-sm btn-ghost" data-vg-expandir="${chave}">Ver tudo</button>
-            <button class="btn btn-sm" ${novoAttr}>${icon('plus')} Novo</button>
           </div>
         </div>`;
 
@@ -349,7 +320,8 @@
         const mo = p.moedas || {};
         return s + (mo.po || 0) + (mo.pl || 0) * 10 + (mo.pp || 0) / 10 + (mo.pe || 0) / 2 + (mo.pc || 0) / 100;
       }, 0));
-      const medalhao = (ico, v, r) => `<div class="medalhao"><span class="ico-kpi">${ico}</span><div class="num">${v}</div><div class="rot">${r}</div></div>`;
+      // KPIs clicáveis: cada medalhão navega para a tab correspondente (via bindNav [data-nav]).
+      const medalhao = (ico, v, r, nav) => `<div class="medalhao"${nav ? ` role="button" tabindex="0" data-nav="${nav}" style="cursor:pointer" title="Ir para ${esc(r)}"` : ''}><span class="ico-kpi">${ico}</span><div class="num">${v}</div><div class="rot">${r}</div></div>`;
 
       el.innerHTML = `
         <div class="card proclamacao">
@@ -361,26 +333,35 @@
           <hr class="procl-regua">
           <input type="text" id="vg-premissa" class="procl-premissa" value="${esc(c.meta.premissa || '')}" placeholder="1–2 frases que resumem a campanha" aria-label="Premissa" style="width:100%;border:none;background:transparent;padding:0;font-family:inherit">
           <div class="vg-meta-strip">
-            <span class="meta-cal">${icon('calendar')} Dia ${parseInt(cal.dia, 10) || 1} · Mês ${parseInt(cal.mes, 10) || 1}, ${parseInt(cal.ano, 10) || 1490}</span>
-            <label class="linha" style="gap:2px;margin:0" title="Número da sessão em andamento"><span class="rotulo" style="margin:0">Sessão</span><input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}" style="width:56px;min-height:34px;text-align:center"></label>
-            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Dia</span><input type="number" id="vg-dia" min="1" value="${parseInt(cal.dia, 10) || 1}" style="width:52px;min-height:34px;text-align:center"></label>
-            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Mês</span><input type="number" id="vg-mes" min="1" max="12" value="${parseInt(cal.mes, 10) || 1}" style="width:52px;min-height:34px;text-align:center"></label>
-            <label class="linha" style="gap:2px;margin:0"><span class="rotulo" style="margin:0">Ano</span><input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}" style="width:68px;min-height:34px;text-align:center"></label>
-            <button class="btn btn-sm" id="vg-avancar-1" title="Avança o calendário e verifica prazos de missões ativas">+1 dia</button>
-            <button class="btn btn-sm btn-ghost" id="vg-avancar-n" title="Avançar vários dias">+N…</button>
+            <span class="meta-cal">${icon('calendar')}</span>
+            <div class="cal-ctrl">
+              <button class="btn btn-sm btn-ghost" id="vg-recuar-1" aria-label="Recuar um dia" title="Recuar um dia">◀</button>
+              <label class="cal-campo">Dia <input type="number" id="vg-dia" min="1" value="${parseInt(cal.dia, 10) || 1}" style="width:56px"></label>
+              <label class="cal-campo">Mês <select id="vg-mes" style="width:auto">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((mn) => `<option value="${mn}" ${(parseInt(cal.mes, 10) || 1) === mn ? 'selected' : ''}>${mn}</option>`).join('')}</select></label>
+              <label class="cal-campo">Ano <input type="number" id="vg-ano" value="${parseInt(cal.ano, 10) || 1490}" style="width:74px"><span class="cal-era">CV</span></label>
+              <button class="btn btn-sm btn-ghost" id="vg-avancar-1" aria-label="Avançar um dia" title="Avança o calendário e verifica prazos de missões ativas">▶</button>
+            </div>
+            <label class="cal-campo" title="Número da sessão em andamento">Sessão <input type="number" id="vg-sessao" min="0" value="${parseInt(c.meta.sessaoAtual, 10) || 0}" style="width:52px"></label>
             <span class="espaco"></span>
-            <button class="btn btn-sm btn-primary" id="vg-gerar-aventura" title="Gera uma aventura inicial (premissa, locais, NPCs, missões) e insere na campanha">${icon('sparkle')} Gerar aventura</button>
+            <button class="btn btn-sm btn-primary" id="vg-gerar-aventura" title="Gera uma aventura (escolha o nível N1–N5) e insere na campanha">${icon('sparkle')} Gerar aventura</button>
             <button class="btn btn-sm" id="vg-exportar-mundo" title="Compila deidades, facções, assentamentos, locais e NPCs num documento imprimível">${icon('world')} Exportar mundo</button>
           </div>
         </div>
         <div class="medalhoes medalhoes-5" id="vg-medalhoes">
-          ${medalhao(icon('wizard'), pcsTodos.length, 'Personagens')}
-          ${medalhao(icon('scroll'), parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão')}
-          ${medalhao(icon('sword'), nivelMedio || '—', 'Nível médio')}
-          ${medalhao(icon('moon'), parseInt(cal.dia, 10) || 1, 'Dia in-game')}
-          ${medalhao(icon('coin'), ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo')}
+          ${medalhao(icon('wizard'), pcsTodos.length, 'Personagens', 'sessao')}
+          ${medalhao(icon('scroll'), parseInt(c.meta.sessaoAtual, 10) || 0, 'Sessão', 'sessao')}
+          ${medalhao(icon('sword'), nivelMedio || '—', 'Nível médio', 'sessao')}
+          ${medalhao(icon('moon'), parseInt(cal.dia, 10) || 1, 'Dia in-game', 'cronica')}
+          ${medalhao(icon('coin'), ouroGrupo.toLocaleString('pt-BR'), 'Ouro do grupo', 'mundoHub')}
         </div>
-        ${checklistHtml}
+        <div class="linha" style="gap:var(--sp-2);margin-top:var(--sp-3);flex-wrap:wrap" id="vg-rapidas">
+          <span class="rotulo-bloco" style="margin:0">⚡ Rápidas</span>
+          <button class="btn btn-sm" data-nav="ferramentas">${icon('mask')} NPC relâmpago</button>
+          <button class="btn btn-sm" data-nav="ferramentas">${icon('coin')} Loot</button>
+          <button class="btn btn-sm" data-nav="ferramentas">${icon('rumor')} Rumor</button>
+          <span class="espaco"></span>
+          <button class="btn btn-sm btn-ghost" data-nav="ferramentas">${icon('tools')} Todas as ferramentas →</button>
+        </div>
         <div class="cab-secao">O Grupo</div>
         <div class="grid-3 vg-dashboard">
           ${pcsHtml}
@@ -402,11 +383,11 @@
         </div>
         ${secaoExpandida && secoesFull[secaoExpandida] ? `<div class="vg-secao-full" id="vg-secao-full">${secoesFull[secaoExpandida]}</div>` : ''}`;
 
-      bindVisaoGeral(el, App, passos);
+      bindVisaoGeral(el, App);
     },
   };
 
-  function bindVisaoGeral(el, App, passos) {
+  function bindVisaoGeral(el, App) {
     const { esc } = U();
     bindNav(el, App);
 
@@ -423,18 +404,6 @@
       c.meta.calendario[chave] = parseInt(v, 10) || c.meta.calendario[chave];
     });
     commitCal('#vg-dia', 'dia'); commitCal('#vg-mes', 'mes'); commitCal('#vg-ano', 'ano');
-
-    // Checklist: navegar para a tela certa (ou abrir editor de local).
-    el.querySelectorAll('[data-passo]').forEach((b) => {
-      b.onclick = () => {
-        const p = passos[b.dataset.passo];
-        if (!p) return;
-        if (b.dataset.passo === 'local' && !p.nav) { editorLocal(App, null); return; }
-        const params = {};
-        if (p.criar) params.criar = 1;
-        App.navegar(p.nav, params);
-      };
-    });
 
     // PCs clicáveis → ficha.
     el.querySelectorAll('[data-pc]').forEach((b) => {
@@ -454,10 +423,7 @@
     // CRUD facções / locais / tesouro / panteão / assentamentos / eventos (dentro da seção expandida).
     const bindBtn = (sel, fn) => { const b = el.querySelector(sel); if (b) b.onclick = fn; };
     bindBtn('#vg-avancar-1', () => avancarDias(App, 1));
-    bindBtn('#vg-avancar-n', () => {
-      const n = parseInt(prompt('Avançar quantos dias?', '7'), 10);
-      if (n > 0) avancarDias(App, n);
-    });
+    bindBtn('#vg-recuar-1', () => recuarDias(App, 1));
     el.querySelectorAll('[data-ed-faccao]').forEach((b) => { b.onclick = () => editorFaccao(App, b.dataset.edFaccao); });
     el.querySelectorAll('[data-ed-local]').forEach((b) => { b.onclick = () => editorLocal(App, b.dataset.edLocal); });
     el.querySelectorAll('[data-ed-tesouro]').forEach((b) => { b.onclick = () => editorTesouro(App, b.dataset.edTesouro); });
@@ -465,7 +431,50 @@
     el.querySelectorAll('[data-ed-assentamento]').forEach((b) => { b.onclick = () => editorAssentamento(App, b.dataset.edAssentamento); });
     el.querySelectorAll('[data-ed-evento]').forEach((b) => { b.onclick = () => editorEvento(App, b.dataset.edEvento); });
     bindBtn('#vg-exportar-mundo', () => exportarMundo(App));
-    bindBtn('#vg-gerar-aventura', () => { if (g.DND.aventura) g.DND.aventura.abrir(App); });
+    bindBtn('#vg-gerar-aventura', () => abrirNivelAventura(App));
+  }
+
+  // Recuar o calendário em n dias (o avançar/avancarDias só vai p/ frente).
+  function recuarDias(App, n) {
+    if (!n || n < 1) return;
+    App.commit(`Recuar ${n} dia${n > 1 ? 's' : ''}`, (c) => {
+      const cal = c.meta.calendario = c.meta.calendario || { dia: 1, mes: 1, ano: 1490, notas: '', eventos: [] };
+      let abs = Math.max(1, diaAbsoluto(cal) - n);
+      cal.ano = Math.floor((abs - 1) / 360);
+      const resto = ((abs - 1) % 360) + 1;
+      cal.mes = Math.floor((resto - 1) / 30) + 1;
+      cal.dia = ((resto - 1) % 30) + 1;
+    });
+    App.toast(`${icon('calendar')} O calendário recuou ${n} dia${n > 1 ? 's' : ''}.`, '');
+  }
+
+  // ✦ Gerar aventura — seletor de nível N1–N5 (casca). A geração completa por nível
+  // (encontros curados N1–N2 + IA 2 passes N3–N5) chega na Entrega 4; aqui cada nível
+  // abre o gerador atual (aventura.js) como ponto de partida.
+  const NIVEIS_AVENTURA = [
+    ['N1', 'Encontro', '1 combate pronto (1–3 nós).'],
+    ['N2', 'Encontro+', 'Combate com mapa e mini-chefe (3–6 nós).'],
+    ['N3', 'NPC & evento', 'Gancho com NPC e um evento (4–8 nós).'],
+    ['N4', 'Início de aventura', 'Ramificações, elenco e locais — sem final (10–20 nós).'],
+    ['N5', 'Aventura completa', 'Arco fechado com clímax (30–50 nós).'],
+  ];
+  function abrirNivelAventura(App) {
+    const { esc } = U();
+    App.modal(`
+      <div class="modal-titulo"><h2>${icon('sparkle')} Gerar aventura</h2></div>
+      <p class="ajuda-inline" style="margin:0 0 var(--sp-3)">Escolha a escala. Quanto maior, mais nós e conteúdo (locais, NPCs, missões) entram na campanha e no Roteiro.</p>
+      <div class="coluna" style="gap:var(--sp-2)">
+        ${NIVEIS_AVENTURA.map(([n, tit, desc]) => `<button class="btn wz-item" data-nivel-av="${n}" style="text-align:left;width:100%"><b>${n} · ${esc(tit)}</b><span class="wz-item-sub">${esc(desc)}</span></button>`).join('')}
+      </div>
+      <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn" onclick="App.fecharModal()">Cancelar</button></div>`, (m) => {
+      m.querySelectorAll('[data-nivel-av]').forEach((b) => {
+        b.onclick = () => {
+          App.fecharModal();
+          // TODO (Entrega 4): usar b.dataset.nivelAv p/ dimensionar a geração (curada N1–N2, IA N3–N5).
+          if (g.DND.aventura) g.DND.aventura.abrir(App);
+        };
+      });
+    });
   }
 
   // ---- Editor de evento do calendário (roadmap #7) ----

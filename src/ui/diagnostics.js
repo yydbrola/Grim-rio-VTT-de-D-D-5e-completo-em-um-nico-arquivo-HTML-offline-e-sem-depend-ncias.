@@ -710,15 +710,16 @@
       const fechado = !document.getElementById('palette-overlay');
       return aberto && fechado ? true : 'não abriu/fechou';
     });
-    add('Toggle de papel filtra a trilha do jogador (sem NPCs/Sessão)', () => {
+    add('Toggle de papel filtra a trilha do jogador (sem Roteiro/Sessão)', () => {
       // PURO via App._navGrupos: chamar App.render() aqui reconstruía a shell NO MEIO do render
       // do painel (o el ficava órfão e a tela terminava no Compêndio) — asserção nunca re-renderiza.
       if (!g.App || !g.App._navGrupos) return 'App._navGrupos ausente';
       const rotulos = g.App._navGrupos('jogador').reduce((acc, gr) => acc.concat(gr.itens.map((i) => i.rotulo)), []).join('|');
       if (!rotulos) return 'navegação do jogador vazia';
       const doMestre = g.App._navGrupos('mestre').reduce((acc, gr) => acc.concat(gr.itens.map((i) => i.rotulo)), []).join('|');
-      if (doMestre.indexOf('NPCs') < 0) return 'controle: mestre deveria ver NPCs';
-      return rotulos.indexOf('NPCs') < 0 && rotulos.indexOf('Sessão') < 0 ? true : 'jogador vê navegação de mestre';
+      // NPCs foi fundido no hub Mundo; o controle usa Roteiro (item só-do-mestre).
+      if (doMestre.indexOf('Roteiro') < 0) return 'controle: mestre deveria ver Roteiro';
+      return rotulos.indexOf('Roteiro') < 0 && rotulos.indexOf('Sessão') < 0 ? true : 'jogador vê navegação de mestre';
     });
     add('Atribuição CC-BY-4.0 presente na UI', () => {
       if (!temDom) return 'sem DOM';
