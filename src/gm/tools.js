@@ -581,6 +581,9 @@
   }
 
   function avancarCalendario(App, dias) {
+    // Delega à ação canônica (calendário + EXPIRAÇÃO DE MISSÕES): antes esta tela só
+    // mexia na data e as missões com prazo nunca expiravam por aqui. Fallback ao puro.
+    if (g.DND.gmCalendario && g.DND.gmCalendario.avancarDias) { g.DND.gmCalendario.avancarDias(App, dias); return; }
     App.commit('Avançar calendário (+' + dias + ' dia' + (dias > 1 ? 's' : '') + ')', (cc) => {
       cc.meta.calendario = cc.meta.calendario || { dia: 1, mes: 1, ano: 1490, notas: '' };
       avancarDias(cc.meta.calendario, dias);

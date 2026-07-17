@@ -64,5 +64,5 @@
       `</svg>`;
   }
 
-  g.DND.avatar = { iniciais, tokenMonstro: iniciais };
+  g.DND.avatar = { iniciais, tokenMonstro: iniciais, letrasDe };
 })(typeof window !== 'undefined' ? window : globalThis);

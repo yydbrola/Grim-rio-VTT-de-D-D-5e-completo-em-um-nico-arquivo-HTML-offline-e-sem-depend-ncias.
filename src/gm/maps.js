@@ -405,8 +405,10 @@
   // Atalho F do shell: alterna a ferramenta Névoa ↔ ferramenta anterior. No-op fora do editor de mapa.
   function alternarFog(App) {
     if (typeof document === 'undefined') return;
-    if (!App || !App.state || App.state.tela !== 'mapas') return;
-    if (!document.querySelector('[data-fer]')) return; // só com o editor tático aberto
+    if (!App || !App.state) return;
+    // A barra [data-fer] só existe no editor tático — sinal confiável de "editor aberto".
+    // (A navegação redireciona 'mapas' → mundoHub{sub:mapas}, então state.tela nunca é 'mapas'.)
+    if (!document.querySelector('[data-fer]')) return;
     if (EDITOR.ferramenta === 'nevoa') EDITOR.ferramenta = EDITOR.anterior || 'pintar';
     else { EDITOR.anterior = EDITOR.ferramenta; EDITOR.ferramenta = 'nevoa'; }
     App.toast('Ferramenta: ' + (EDITOR.ferramenta === 'nevoa' ? 'Névoa' : 'anterior restaurada'));

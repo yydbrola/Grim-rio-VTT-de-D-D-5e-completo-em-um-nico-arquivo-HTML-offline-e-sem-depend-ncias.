@@ -702,7 +702,9 @@
       case '?': e.preventDefault(); App.navegar('ajuda', { sub: 'atalhos' }); break;
       case 'i': if (g.DND.telas.sessao) { e.preventDefault(); App.navegar('sessao', { acao: 'iniciativa' }); } break;
       case ' ': if (App.state.tela === 'sessao' && g.DND.sessao && g.DND.sessao.proximoTurno) { e.preventDefault(); g.DND.sessao.proximoTurno(App); } break;
-      case 'f': if (App.state.tela === 'mapas' && g.DND.mapas && g.DND.mapas.alternarFog) { e.preventDefault(); g.DND.mapas.alternarFog(App); } break;
+      // Névoa: só quando o editor tático está aberto (barra [data-fer] no DOM). A nav
+      // redireciona 'mapas' → mundoHub{sub:mapas}, então não dá para checar state.tela.
+      case 'f': if (g.DND.mapas && g.DND.mapas.alternarFog && document.querySelector('[data-fer]')) { e.preventDefault(); g.DND.mapas.alternarFog(App); } break;
     }
   });
 

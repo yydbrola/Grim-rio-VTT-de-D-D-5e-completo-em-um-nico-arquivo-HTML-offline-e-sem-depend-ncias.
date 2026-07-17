@@ -37,6 +37,19 @@
 
   function def(refTipo) { return REGISTRO[refTipo] || null; }
   function listaDe(c, d) { return (d.lista ? d.lista(c) : (c && c[d.colecao]) || []) || []; }
+
+  // Índice id→entidade por refTipo, construído UMA vez. Passado a resolver/refChip
+  // para trocar o find() linear (O(n) por chip) por get() O(1) — mata o O(n²)/O(n³)
+  // de telas que renderizam muitos chips (hub Mundo). Opcional: sem ele, cai no find.
+  function indicePorId(c) {
+    const idx = {};
+    for (const tipo in REGISTRO) {
+      const m = new Map();
+      for (const e of listaDe(c, REGISTRO[tipo])) if (e && e.id) m.set(e.id, e);
+      idx[tipo] = m;
+    }
+    return idx;
+  }
   function nomeDe(ent, d) {
     if (!ent) return '';
     if (d && d.nomeDe) { const n = d.nomeDe(ent); if (n) return n; }
@@ -45,20 +58,21 @@
 
   // resolve {refTipo, refId, nomeSnapshot} → { ent, nome, rotuloTipo, icone, removido, mestreOnly }.
   // Tolera alvo removido (usa nomeSnapshot). Mesma forma do antigo resolverRef do roteiro.
-  function resolver(c, ref) {
+  function resolver(c, ref, idx) {
     if (!ref || !ref.refTipo) return null;
     const d = def(ref.refTipo);
     if (!d) return { ent: null, nome: ref.nomeSnapshot || '(?)', rotuloTipo: '?', icone: 'tag', removido: true, mestreOnly: false };
-    const ent = listaDe(c, d).find((x) => x.id === ref.refId) || null;
+    const ent = (idx && idx[ref.refTipo] ? (idx[ref.refTipo].get(ref.refId) || null)
+      : listaDe(c, d).find((x) => x.id === ref.refId)) || null;
     const nome = ent ? (nomeDe(ent, d) || ref.nomeSnapshot || '(sem nome)') : (ref.nomeSnapshot || '(removido)');
     return { ent, nome, rotuloTipo: d.rotulo, icone: d.icone, removido: !ent, mestreOnly: ent ? !!ent.mestreOnly : false };
   }
 
   // Chip clicável (elemento button com data-ref-abrir); o clique é tratado por delegação no shell.
   // Se a entidade sumiu, vira um span inerte. NÃO aninhar dentro de outro elemento clicável (guarda G1).
-  function refChip(refTipo, id, c, opts) {
+  function refChip(refTipo, id, c, opts, idx) {
     opts = opts || {};
-    const r = resolver(c, { refTipo: refTipo, refId: id, nomeSnapshot: opts.nome });
+    const r = resolver(c, { refTipo: refTipo, refId: id, nomeSnapshot: opts.nome }, idx);
     const d = def(refTipo);
     const glifo = ico(d ? d.icone : 'tag');
     const nome = esc((r && r.nome) || opts.nome || '(?)');
@@ -68,5 +82,5 @@
     return `<button type="button" class="ref-chip" data-ref-abrir data-ref-tipo="${esc(refTipo)}" data-ref-id="${esc(id)}" title="Abrir ${esc(r.rotuloTipo)}">${glifo} ${nome}</button>`;
   }
 
-  g.DND.entidades = { REGISTRO, def, resolver, refChip, nomeDe, listaDe };
+  g.DND.entidades = { REGISTRO, def, resolver, refChip, nomeDe, listaDe, indicePorId };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2371,6 +2371,19 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   function def(refTipo) { return REGISTRO[refTipo] || null; }
   function listaDe(c, d) { return (d.lista ? d.lista(c) : (c && c[d.colecao]) || []) || []; }
+
+  // Índice id→entidade por refTipo, construído UMA vez. Passado a resolver/refChip
+  // para trocar o find() linear (O(n) por chip) por get() O(1) — mata o O(n²)/O(n³)
+  // de telas que renderizam muitos chips (hub Mundo). Opcional: sem ele, cai no find.
+  function indicePorId(c) {
+    const idx = {};
+    for (const tipo in REGISTRO) {
+      const m = new Map();
+      for (const e of listaDe(c, REGISTRO[tipo])) if (e && e.id) m.set(e.id, e);
+      idx[tipo] = m;
+    }
+    return idx;
+  }
   function nomeDe(ent, d) {
     if (!ent) return '';
     if (d && d.nomeDe) { const n = d.nomeDe(ent); if (n) return n; }
@@ -2379,20 +2392,21 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 
   // resolve {refTipo, refId, nomeSnapshot} → { ent, nome, rotuloTipo, icone, removido, mestreOnly }.
   // Tolera alvo removido (usa nomeSnapshot). Mesma forma do antigo resolverRef do roteiro.
-  function resolver(c, ref) {
+  function resolver(c, ref, idx) {
     if (!ref || !ref.refTipo) return null;
     const d = def(ref.refTipo);
     if (!d) return { ent: null, nome: ref.nomeSnapshot || '(?)', rotuloTipo: '?', icone: 'tag', removido: true, mestreOnly: false };
-    const ent = listaDe(c, d).find((x) => x.id === ref.refId) || null;
+    const ent = (idx && idx[ref.refTipo] ? (idx[ref.refTipo].get(ref.refId) || null)
+      : listaDe(c, d).find((x) => x.id === ref.refId)) || null;
     const nome = ent ? (nomeDe(ent, d) || ref.nomeSnapshot || '(sem nome)') : (ref.nomeSnapshot || '(removido)');
     return { ent, nome, rotuloTipo: d.rotulo, icone: d.icone, removido: !ent, mestreOnly: ent ? !!ent.mestreOnly : false };
   }
 
   // Chip clicável (elemento button com data-ref-abrir); o clique é tratado por delegação no shell.
   // Se a entidade sumiu, vira um span inerte. NÃO aninhar dentro de outro elemento clicável (guarda G1).
-  function refChip(refTipo, id, c, opts) {
+  function refChip(refTipo, id, c, opts, idx) {
     opts = opts || {};
-    const r = resolver(c, { refTipo: refTipo, refId: id, nomeSnapshot: opts.nome });
+    const r = resolver(c, { refTipo: refTipo, refId: id, nomeSnapshot: opts.nome }, idx);
     const d = def(refTipo);
     const glifo = ico(d ? d.icone : 'tag');
     const nome = esc((r && r.nome) || opts.nome || '(?)');
@@ -2402,7 +2416,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return `<button type="button" class="ref-chip" data-ref-abrir data-ref-tipo="${esc(refTipo)}" data-ref-id="${esc(id)}" title="Abrir ${esc(r.rotuloTipo)}">${glifo} ${nome}</button>`;
   }
 
-  g.DND.entidades = { REGISTRO, def, resolver, refChip, nomeDe, listaDe };
+  g.DND.entidades = { REGISTRO, def, resolver, refChip, nomeDe, listaDe, indicePorId };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -9645,7 +9659,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       `</svg>`;
   }
 
-  g.DND.avatar = { iniciais, tokenMonstro: iniciais };
+  g.DND.avatar = { iniciais, tokenMonstro: iniciais, letrasDe };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -13836,25 +13850,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* ==== src/gm/campaign.js ==== */
-/* Ferramentas de campanha do mestre (§14): visão geral (dashboard + checklist
-   de prep + facções/locais/tesouro), galeria de NPCs (com grafo de relações),
-   quest tracker de missões e diário da campanha. */
+/* Ferramentas de campanha do mestre (§14): visão geral (dashboard + facções/
+   locais/tesouro), hub do Mundo (com grafo de relações), crônica de missões e
+   diário da campanha. */
 (function (g) {
   'use strict';
   g.DND = g.DND || {};
 
   // ================= Lógica pura (funciona em Node, sem document) =================
-
-  // Checklist de prep (§5): condições REAIS da campanha, calculadas ao vivo.
-  function checklistStatus(c) {
-    return {
-      pcs: (c.personagens || []).length > 0,
-      npcs: (c.npcs || []).length >= 2,
-      local: (c.locais || []).some((l) => l && l.mapaId),
-      missao: (c.missoes || []).length > 0,
-      encontro: (c.encontros || []).length > 0,
-    };
-  }
 
   // Nome aleatório das tabelas (nunca Math.random — rng vem de DND.prng).
   function gerarNome(rng, tabelas, cultura) {
@@ -13863,13 +13866,6 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     const lista = rng.chance(0.5) ? t.fem : t.masc;
     return rng.pick(lista) + ' ' + rng.pick(t.familia);
   }
-
-  function iniciais(nome) {
-    const partes = String(nome || '?').trim().split(/\s+/).slice(0, 2);
-    return partes.map((p) => (p[0] || '').toUpperCase()).join('') || '?';
-  }
-
-  g.DND.gmCampanha = { checklistStatus, gerarNome, iniciais };
 
   // ================= Telas (só navegador) =================
   if (typeof document === 'undefined') return;
@@ -13912,6 +13908,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     if (expiradas.length) App.toast(`⏳ Missõe${expiradas.length > 1 ? 's expiradas' : ' expirada'}: ${expiradas.join(', ')}. O que acontece agora é decisão sua.`, 'erro');
     else App.toast(`${icon('calendar')} ${n} dia${n > 1 ? 's' : ''} se passa${n > 1 ? 'ram' : ''} no mundo.`, 'ok');
   }
+  // Ação canônica de avançar o tempo (calendário + expiração de missões). A tela
+  // Ferramentas delega aqui para não divergir da Visão Geral (antes só mexia na data).
+  g.DND.gmCalendario = { avancarDias, diaAbsoluto };
   const ATITUDES = [
     { id: 'aliada', rotulo: 'Aliada' },
     { id: 'neutra', rotulo: 'Neutra' },
@@ -15023,7 +15022,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     npcs.forEach((n) => {
       const p = pos[n.id];
       nos += `<g data-npc="${esc(n.id)}" role="button" tabindex="0" style="cursor:pointer" aria-label="Abrir ${esc(n.nome || 'NPC')}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="22" fill="#6b5b95" stroke="currentColor" stroke-width="1.5"/>
-        <text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">${esc(iniciais(n.nome))}</text>
+        <text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">${esc(g.DND.avatar.letrasDe(n.nome))}</text>
         <text x="${p.x.toFixed(1)}" y="${(p.y + 38).toFixed(1)}" font-size="11" text-anchor="middle" fill="currentColor">${esc((n.nome || '(sem nome)').slice(0, 18))}</text></g>`;
     });
     const temRel = npcs.some((n) => (n.relacoes || []).length);
@@ -15579,15 +15578,27 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
       }
 
-      const chip = (tipo, id) => (E ? E.refChip(tipo, id, c) : '');
+      // Índices O(1) construídos UMA vez por render: id→entidade (para os chips) e
+      // parentId→filhos (para as interconexões). Antes cada card re-escaneava as
+      // coleções e cada chip fazia outro find linear → O(n²)/O(n³) no hub.
+      const idx = E ? E.indicePorId(c) : null;
+      const agrupar = (arr, chaveFn) => { const m = new Map(); (arr || []).forEach((x) => { const k = chaveFn(x); if (k == null) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
+      const npcPorLocal = agrupar(c.npcs, (n) => n.localId);
+      const npcPorFaccao = agrupar(c.npcs, (n) => n.faccaoId);
+      const npcPorDeidade = agrupar(c.npcs, (n) => n.deidadeId);
+      const missaoPorLocal = agrupar(c.missoes, (m) => m.localId);
+      const assentPorLocal = agrupar(c.assentamentos, (a) => a.localId);
+      const faccaoPorDeidade = agrupar(c.faccoes, (f) => f.deidadeId);
+
+      const chip = (tipo, id) => (E ? E.refChip(tipo, id, c, null, idx) : '');
       const chipsLinha = (chips) => (chips ? `<div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);flex-wrap:wrap">${chips}</div>` : '');
       const truncar = (t, n) => { t = String(t || ''); return t.length > n ? esc(t.slice(0, n)) + '…' : esc(t); };
 
       // ---- Cards por coleção (interconexão via refChip do registro central) ----
       const cardLocal = (l) => {
-        const chips = (c.npcs || []).filter((n) => n.localId === l.id).map((n) => chip('npc', n.id))
-          .concat((c.missoes || []).filter((m) => m.localId === l.id).map((m) => chip('missao', m.id)))
-          .concat((c.assentamentos || []).filter((a) => a.localId === l.id).map((a) => chip('assentamento', a.id))).join('');
+        const chips = (npcPorLocal.get(l.id) || []).map((n) => chip('npc', n.id))
+          .concat((missaoPorLocal.get(l.id) || []).map((m) => chip('missao', m.id)))
+          .concat((assentPorLocal.get(l.id) || []).map((a) => chip('assentamento', a.id))).join('');
         return `<div class="card opcao-cartao" data-mn-local="${esc(l.id)}" role="button" tabindex="0" style="cursor:pointer">
           <div class="card-titulo"><h3>${esc(l.nome || '(sem nome)')}</h3>${l.mapaId ? `<span class="badge">${icon('compass')} ${esc(nomePorId(c.mapas, l.mapaId) || 'mapa')}</span>` : ''}</div>
           ${l.descricao ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${truncar(l.descricao, 140)}</p>` : ''}
@@ -15599,7 +15610,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         return `<span class="badge ${cls}">${esc(atitude || 'neutra')}</span>`;
       };
       const cardFaccao = (f) => {
-        const chips = (c.npcs || []).filter((n) => n.faccaoId === f.id).map((n) => chip('npc', n.id))
+        const chips = (npcPorFaccao.get(f.id) || []).map((n) => chip('npc', n.id))
           .concat(f.deidadeId ? [chip('deidade', f.deidadeId)] : [])
           .concat(f.localBaseId ? [chip('local', f.localBaseId)] : []).join('');
         return `<div class="card opcao-cartao" data-mn-faccao="${esc(f.id)}" role="button" tabindex="0" style="cursor:pointer">
@@ -15609,8 +15620,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         </div>`;
       };
       const cardDeidade = (d2) => {
-        const chips = (c.npcs || []).filter((n) => n.deidadeId === d2.id).map((n) => chip('npc', n.id))
-          .concat((c.faccoes || []).filter((f) => f.deidadeId === d2.id).map((f) => chip('faccao', f.id))).join('');
+        const chips = (npcPorDeidade.get(d2.id) || []).map((n) => chip('npc', n.id))
+          .concat((faccaoPorDeidade.get(d2.id) || []).map((f) => chip('faccao', f.id))).join('');
         return `<div class="card opcao-cartao" data-mn-deidade="${esc(d2.id)}" role="button" tabindex="0" style="cursor:pointer">
           <div class="card-titulo"><h3>${esc(d2.nome || '(sem nome)')}</h3><span class="badge">${esc(d2.alinhamento || 'N')}</span></div>
           ${d2.titulos ? `<p class="subtipo" style="margin:0 0 4px">${truncar(d2.titulos, 90)}</p>` : ''}
@@ -15634,11 +15645,11 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
           ${r.descricao ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${truncar(r.descricao, 120)}</p>` : ''}
         </div>`;
       const cardNpc = (n) => {
-        const fac = (c.faccoes || []).find((f) => f.id === n.faccaoId);
+        const fac = n.faccaoId && idx ? idx.faccao.get(n.faccaoId) : (n.faccaoId ? (c.faccoes || []).find((f) => f.id === n.faccaoId) : null);
         const chips = (n.localId ? [chip('local', n.localId)] : []).concat(fac ? [chip('faccao', fac.id)] : []).join('');
         return `<div class="card opcao-cartao" data-mn-npc="${esc(n.id)}" role="button" tabindex="0" style="cursor:pointer">
           <div class="linha" style="gap:var(--sp-3);align-items:center">
-            <span class="mon-token" aria-hidden="true" style="border-radius:50%;color:var(--accent-2)">${esc(iniciais(n.nome || '?'))}</span>
+            <span class="mon-token" aria-hidden="true" style="border-radius:50%;color:var(--accent-2)">${esc(g.DND.avatar.letrasDe(n.nome || '?'))}</span>
             <div style="flex:1;min-width:0"><b>${esc(n.nome || '(sem nome)')}</b> ${n.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}<div class="subtipo">${esc(n.papel || 'sem papel definido')}</div></div>
             ${fac ? badgeAtitude(fac.atitude) : ''}
           </div>
@@ -16164,8 +16175,10 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   // Atalho F do shell: alterna a ferramenta Névoa ↔ ferramenta anterior. No-op fora do editor de mapa.
   function alternarFog(App) {
     if (typeof document === 'undefined') return;
-    if (!App || !App.state || App.state.tela !== 'mapas') return;
-    if (!document.querySelector('[data-fer]')) return; // só com o editor tático aberto
+    if (!App || !App.state) return;
+    // A barra [data-fer] só existe no editor tático — sinal confiável de "editor aberto".
+    // (A navegação redireciona 'mapas' → mundoHub{sub:mapas}, então state.tela nunca é 'mapas'.)
+    if (!document.querySelector('[data-fer]')) return;
     if (EDITOR.ferramenta === 'nevoa') EDITOR.ferramenta = EDITOR.anterior || 'pintar';
     else { EDITOR.anterior = EDITOR.ferramenta; EDITOR.ferramenta = 'nevoa'; }
     App.toast('Ferramenta: ' + (EDITOR.ferramenta === 'nevoa' ? 'Névoa' : 'anterior restaurada'));
@@ -19825,6 +19838,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   }
 
   function avancarCalendario(App, dias) {
+    // Delega à ação canônica (calendário + EXPIRAÇÃO DE MISSÕES): antes esta tela só
+    // mexia na data e as missões com prazo nunca expiravam por aqui. Fallback ao puro.
+    if (g.DND.gmCalendario && g.DND.gmCalendario.avancarDias) { g.DND.gmCalendario.avancarDias(App, dias); return; }
     App.commit('Avançar calendário (+' + dias + ' dia' + (dias > 1 ? 's' : '') + ')', (cc) => {
       cc.meta.calendario = cc.meta.calendario || { dia: 1, mes: 1, ano: 1490, notas: '' };
       avancarDias(cc.meta.calendario, dias);
@@ -21220,6 +21236,24 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       const tipos = ['personagem', 'npc', 'faccao', 'local', 'assentamento', 'reino', 'deidade', 'missao', 'mapa', 'evento'];
       const faltando = tipos.filter((t) => !E.def(t) || typeof E.def(t).abrir !== 'function');
       return faltando.length ? 'tipos sem abrir: ' + faltando.join(',') : true;
+    });
+    add('Integração: indicePorId dá o MESMO resolver que o find linear (otimização O(1))', () => {
+      const E = g.DND.entidades;
+      if (!E || !E.indicePorId) return 'indicePorId ausente';
+      const c = S.novaCampanha('t');
+      c.locais.push(Object.assign(S.novoLocal(), { nome: 'Cripta' }));
+      c.npcs.push(Object.assign(S.novoNpc(), { nome: 'Kael' }));
+      const loc = c.locais[0], npc = c.npcs[0];
+      const idx = E.indicePorId(c);
+      if (!idx.local || idx.local.get(loc.id) !== loc) return 'índice não mapeia local';
+      // Com e sem índice devem coincidir (presente, removido e nome).
+      const a = E.resolver(c, { refTipo: 'npc', refId: npc.id }, idx);
+      const b = E.resolver(c, { refTipo: 'npc', refId: npc.id });
+      if (!a || a.nome !== b.nome || a.removido || a.ent !== npc) return 'resolver com índice divergiu';
+      const semIdx = E.resolver(c, { refTipo: 'local', refId: 'zzz' }, idx);
+      if (!semIdx || !semIdx.removido) return 'índice não tolerou id ausente';
+      const chip = E.refChip('local', loc.id, c, null, idx);
+      return chip.indexOf('data-ref-abrir') >= 0 ? true : 'refChip com índice não gerou chip clicável';
     });
     add('Integração: abrir(tipo) navega para a tela/params certos (fakeApp)', () => {
       const E = g.DND.entidades;
@@ -22977,7 +23011,9 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       case '?': e.preventDefault(); App.navegar('ajuda', { sub: 'atalhos' }); break;
       case 'i': if (g.DND.telas.sessao) { e.preventDefault(); App.navegar('sessao', { acao: 'iniciativa' }); } break;
       case ' ': if (App.state.tela === 'sessao' && g.DND.sessao && g.DND.sessao.proximoTurno) { e.preventDefault(); g.DND.sessao.proximoTurno(App); } break;
-      case 'f': if (App.state.tela === 'mapas' && g.DND.mapas && g.DND.mapas.alternarFog) { e.preventDefault(); g.DND.mapas.alternarFog(App); } break;
+      // Névoa: só quando o editor tático está aberto (barra [data-fer] no DOM). A nav
+      // redireciona 'mapas' → mundoHub{sub:mapas}, então não dá para checar state.tela.
+      case 'f': if (g.DND.mapas && g.DND.mapas.alternarFog && document.querySelector('[data-fer]')) { e.preventDefault(); g.DND.mapas.alternarFog(App); } break;
     }
   });
 

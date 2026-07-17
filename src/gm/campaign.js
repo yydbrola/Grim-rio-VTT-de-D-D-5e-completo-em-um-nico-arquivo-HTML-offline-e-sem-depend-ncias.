@@ -1,22 +1,11 @@
-/* Ferramentas de campanha do mestre (§14): visão geral (dashboard + checklist
-   de prep + facções/locais/tesouro), galeria de NPCs (com grafo de relações),
-   quest tracker de missões e diário da campanha. */
+/* Ferramentas de campanha do mestre (§14): visão geral (dashboard + facções/
+   locais/tesouro), hub do Mundo (com grafo de relações), crônica de missões e
+   diário da campanha. */
 (function (g) {
   'use strict';
   g.DND = g.DND || {};
 
   // ================= Lógica pura (funciona em Node, sem document) =================
-
-  // Checklist de prep (§5): condições REAIS da campanha, calculadas ao vivo.
-  function checklistStatus(c) {
-    return {
-      pcs: (c.personagens || []).length > 0,
-      npcs: (c.npcs || []).length >= 2,
-      local: (c.locais || []).some((l) => l && l.mapaId),
-      missao: (c.missoes || []).length > 0,
-      encontro: (c.encontros || []).length > 0,
-    };
-  }
 
   // Nome aleatório das tabelas (nunca Math.random — rng vem de DND.prng).
   function gerarNome(rng, tabelas, cultura) {
@@ -25,13 +14,6 @@
     const lista = rng.chance(0.5) ? t.fem : t.masc;
     return rng.pick(lista) + ' ' + rng.pick(t.familia);
   }
-
-  function iniciais(nome) {
-    const partes = String(nome || '?').trim().split(/\s+/).slice(0, 2);
-    return partes.map((p) => (p[0] || '').toUpperCase()).join('') || '?';
-  }
-
-  g.DND.gmCampanha = { checklistStatus, gerarNome, iniciais };
 
   // ================= Telas (só navegador) =================
   if (typeof document === 'undefined') return;
@@ -74,6 +56,9 @@
     if (expiradas.length) App.toast(`⏳ Missõe${expiradas.length > 1 ? 's expiradas' : ' expirada'}: ${expiradas.join(', ')}. O que acontece agora é decisão sua.`, 'erro');
     else App.toast(`${icon('calendar')} ${n} dia${n > 1 ? 's' : ''} se passa${n > 1 ? 'ram' : ''} no mundo.`, 'ok');
   }
+  // Ação canônica de avançar o tempo (calendário + expiração de missões). A tela
+  // Ferramentas delega aqui para não divergir da Visão Geral (antes só mexia na data).
+  g.DND.gmCalendario = { avancarDias, diaAbsoluto };
   const ATITUDES = [
     { id: 'aliada', rotulo: 'Aliada' },
     { id: 'neutra', rotulo: 'Neutra' },
@@ -1185,7 +1170,7 @@
     npcs.forEach((n) => {
       const p = pos[n.id];
       nos += `<g data-npc="${esc(n.id)}" role="button" tabindex="0" style="cursor:pointer" aria-label="Abrir ${esc(n.nome || 'NPC')}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="22" fill="#6b5b95" stroke="currentColor" stroke-width="1.5"/>
-        <text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">${esc(iniciais(n.nome))}</text>
+        <text x="${p.x.toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#fff">${esc(g.DND.avatar.letrasDe(n.nome))}</text>
         <text x="${p.x.toFixed(1)}" y="${(p.y + 38).toFixed(1)}" font-size="11" text-anchor="middle" fill="currentColor">${esc((n.nome || '(sem nome)').slice(0, 18))}</text></g>`;
     });
     const temRel = npcs.some((n) => (n.relacoes || []).length);
@@ -1741,15 +1726,27 @@
         else if (App.state.params.abrir) { const id = App.state.params.abrir; delete App.state.params.abrir; setTimeout(() => editorNpc(App, id), 0); }
       }
 
-      const chip = (tipo, id) => (E ? E.refChip(tipo, id, c) : '');
+      // Índices O(1) construídos UMA vez por render: id→entidade (para os chips) e
+      // parentId→filhos (para as interconexões). Antes cada card re-escaneava as
+      // coleções e cada chip fazia outro find linear → O(n²)/O(n³) no hub.
+      const idx = E ? E.indicePorId(c) : null;
+      const agrupar = (arr, chaveFn) => { const m = new Map(); (arr || []).forEach((x) => { const k = chaveFn(x); if (k == null) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
+      const npcPorLocal = agrupar(c.npcs, (n) => n.localId);
+      const npcPorFaccao = agrupar(c.npcs, (n) => n.faccaoId);
+      const npcPorDeidade = agrupar(c.npcs, (n) => n.deidadeId);
+      const missaoPorLocal = agrupar(c.missoes, (m) => m.localId);
+      const assentPorLocal = agrupar(c.assentamentos, (a) => a.localId);
+      const faccaoPorDeidade = agrupar(c.faccoes, (f) => f.deidadeId);
+
+      const chip = (tipo, id) => (E ? E.refChip(tipo, id, c, null, idx) : '');
       const chipsLinha = (chips) => (chips ? `<div class="linha" style="gap:var(--sp-1);margin-top:var(--sp-2);flex-wrap:wrap">${chips}</div>` : '');
       const truncar = (t, n) => { t = String(t || ''); return t.length > n ? esc(t.slice(0, n)) + '…' : esc(t); };
 
       // ---- Cards por coleção (interconexão via refChip do registro central) ----
       const cardLocal = (l) => {
-        const chips = (c.npcs || []).filter((n) => n.localId === l.id).map((n) => chip('npc', n.id))
-          .concat((c.missoes || []).filter((m) => m.localId === l.id).map((m) => chip('missao', m.id)))
-          .concat((c.assentamentos || []).filter((a) => a.localId === l.id).map((a) => chip('assentamento', a.id))).join('');
+        const chips = (npcPorLocal.get(l.id) || []).map((n) => chip('npc', n.id))
+          .concat((missaoPorLocal.get(l.id) || []).map((m) => chip('missao', m.id)))
+          .concat((assentPorLocal.get(l.id) || []).map((a) => chip('assentamento', a.id))).join('');
         return `<div class="card opcao-cartao" data-mn-local="${esc(l.id)}" role="button" tabindex="0" style="cursor:pointer">
           <div class="card-titulo"><h3>${esc(l.nome || '(sem nome)')}</h3>${l.mapaId ? `<span class="badge">${icon('compass')} ${esc(nomePorId(c.mapas, l.mapaId) || 'mapa')}</span>` : ''}</div>
           ${l.descricao ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${truncar(l.descricao, 140)}</p>` : ''}
@@ -1761,7 +1758,7 @@
         return `<span class="badge ${cls}">${esc(atitude || 'neutra')}</span>`;
       };
       const cardFaccao = (f) => {
-        const chips = (c.npcs || []).filter((n) => n.faccaoId === f.id).map((n) => chip('npc', n.id))
+        const chips = (npcPorFaccao.get(f.id) || []).map((n) => chip('npc', n.id))
           .concat(f.deidadeId ? [chip('deidade', f.deidadeId)] : [])
           .concat(f.localBaseId ? [chip('local', f.localBaseId)] : []).join('');
         return `<div class="card opcao-cartao" data-mn-faccao="${esc(f.id)}" role="button" tabindex="0" style="cursor:pointer">
@@ -1771,8 +1768,8 @@
         </div>`;
       };
       const cardDeidade = (d2) => {
-        const chips = (c.npcs || []).filter((n) => n.deidadeId === d2.id).map((n) => chip('npc', n.id))
-          .concat((c.faccoes || []).filter((f) => f.deidadeId === d2.id).map((f) => chip('faccao', f.id))).join('');
+        const chips = (npcPorDeidade.get(d2.id) || []).map((n) => chip('npc', n.id))
+          .concat((faccaoPorDeidade.get(d2.id) || []).map((f) => chip('faccao', f.id))).join('');
         return `<div class="card opcao-cartao" data-mn-deidade="${esc(d2.id)}" role="button" tabindex="0" style="cursor:pointer">
           <div class="card-titulo"><h3>${esc(d2.nome || '(sem nome)')}</h3><span class="badge">${esc(d2.alinhamento || 'N')}</span></div>
           ${d2.titulos ? `<p class="subtipo" style="margin:0 0 4px">${truncar(d2.titulos, 90)}</p>` : ''}
@@ -1796,11 +1793,11 @@
           ${r.descricao ? `<p style="margin:0;font-size:.88rem;color:var(--ink-dim)">${truncar(r.descricao, 120)}</p>` : ''}
         </div>`;
       const cardNpc = (n) => {
-        const fac = (c.faccoes || []).find((f) => f.id === n.faccaoId);
+        const fac = n.faccaoId && idx ? idx.faccao.get(n.faccaoId) : (n.faccaoId ? (c.faccoes || []).find((f) => f.id === n.faccaoId) : null);
         const chips = (n.localId ? [chip('local', n.localId)] : []).concat(fac ? [chip('faccao', fac.id)] : []).join('');
         return `<div class="card opcao-cartao" data-mn-npc="${esc(n.id)}" role="button" tabindex="0" style="cursor:pointer">
           <div class="linha" style="gap:var(--sp-3);align-items:center">
-            <span class="mon-token" aria-hidden="true" style="border-radius:50%;color:var(--accent-2)">${esc(iniciais(n.nome || '?'))}</span>
+            <span class="mon-token" aria-hidden="true" style="border-radius:50%;color:var(--accent-2)">${esc(g.DND.avatar.letrasDe(n.nome || '?'))}</span>
             <div style="flex:1;min-width:0"><b>${esc(n.nome || '(sem nome)')}</b> ${n.mestreOnly ? `<span title="Só o mestre vê">${icon('lock')}</span>` : ''}<div class="subtipo">${esc(n.papel || 'sem papel definido')}</div></div>
             ${fac ? badgeAtitude(fac.atitude) : ''}
           </div>

@@ -628,5 +628,55 @@ w.document.querySelector('[data-classe="guerreiro"]').click();
   t('homebrew recém-criado é buscável (memo do Fuse invalida)', cardsIds().indexOf('hb-zoltar') >= 0, 'cards=' + cardsIds().slice(0, 3).join(','));
 }
 
+// 22) Calendário das FERRAMENTAS expira missões (antes só a Visão Geral fazia) — via o botão real
+{
+  App.state.papel = 'mestre';
+  App.commit('seed missao com prazo', (c) => {
+    c.meta.calendario = { dia: 1, mes: 1, ano: 1490, notas: '', eventos: [] };
+    const m = S.novaMissao();
+    m.titulo = 'Selar a cripta'; m.estado = 'ativa'; m.prazoDias = 5;
+    m.dataInicio = { dia: 1, mes: 1, ano: 1490 };
+    c.missoes.push(m);
+  });
+  const missaoId = App.state.campanha.missoes[App.state.campanha.missoes.length - 1].id;
+  const estadoDe = () => (App.state.campanha.missoes.find((x) => x.id === missaoId) || {}).estado;
+  t('missão começa ativa', estadoDe() === 'ativa', estadoDe());
+  App.navegar('ferramentas');
+  await new Promise((r) => setTimeout(r, 40));
+  const btnSemana = w.document.querySelector('[data-cal="7"]'); // +1 semana = 7 dias > prazo 5
+  t('botão +1 semana existe na tela Ferramentas', !!btnSemana);
+  if (btnSemana) {
+    btnSemana.click(); // ANTES: só mexia na data; missão nunca expirava por aqui
+    t('avançar o calendário pelas Ferramentas expira a missão vencida', estadoDe() === 'expirada', estadoDe());
+  }
+  t('ferramentas.avancarDias (util puro) preservado', typeof w.DND.ferramentas.avancarDias === 'function');
+}
+
+// 23) Névoa no editor de mapa: alternarFog agora funciona (a nav é mundoHub, não 'mapas')
+{
+  App.state.papel = 'mestre';
+  App.commit('novo mapa p/ névoa', (c) => { c.mapas.push(S.novoMapa('Mapa Névoa', 'masmorra', 8, 6, 77)); });
+  const mapaId = App.state.campanha.mapas[App.state.campanha.mapas.length - 1].id;
+  App.navegar('mapas', { abrir: mapaId }); // redireciona p/ mundoHub{sub:mapas,abrir}
+  await new Promise((r) => setTimeout(r, 60));
+  const btnNevoa = () => w.document.querySelector('[data-fer="nevoa"]');
+  t('editor de mapa abriu (barra [data-fer] presente)', !!w.document.querySelector('[data-fer]'), 'tela=' + App.state.tela);
+  t('estado real: mundoHub{sub:mapas} (não "mapas")', App.state.tela === 'mundoHub' && App.state.params.sub === 'mapas', App.state.tela + '/' + (App.state.params && App.state.params.sub));
+  const b = btnNevoa();
+  if (b) {
+    const antes = b.getAttribute('aria-pressed');
+    w.DND.mapas.alternarFog(App); // o BUG era: checava state.tela==='mapas' → nunca ativava
+    t('alternarFog ativa a ferramenta Névoa', btnNevoa().getAttribute('aria-pressed') === 'true', 'antes=' + antes + ' depois=' + btnNevoa().getAttribute('aria-pressed'));
+    w.DND.mapas.alternarFog(App); // volta à anterior
+    t('alternarFog restaura a ferramenta anterior', btnNevoa().getAttribute('aria-pressed') === 'false');
+  }
+  // Fora do editor é no-op (sem [data-fer] no DOM).
+  App.navegar('visao-geral');
+  await new Promise((r) => setTimeout(r, 40));
+  let erro = null;
+  try { w.DND.mapas.alternarFog(App); } catch (e) { erro = e.message; }
+  t('alternarFog é no-op fora do editor (não lança)', erro === null, erro || '');
+}
+
 console.log(fails ? `\n${fails} FALHAS` : '\nSMOKE FEATURES OK');
 process.exit(fails ? 1 : 0);

@@ -341,6 +341,24 @@
       const faltando = tipos.filter((t) => !E.def(t) || typeof E.def(t).abrir !== 'function');
       return faltando.length ? 'tipos sem abrir: ' + faltando.join(',') : true;
     });
+    add('Integração: indicePorId dá o MESMO resolver que o find linear (otimização O(1))', () => {
+      const E = g.DND.entidades;
+      if (!E || !E.indicePorId) return 'indicePorId ausente';
+      const c = S.novaCampanha('t');
+      c.locais.push(Object.assign(S.novoLocal(), { nome: 'Cripta' }));
+      c.npcs.push(Object.assign(S.novoNpc(), { nome: 'Kael' }));
+      const loc = c.locais[0], npc = c.npcs[0];
+      const idx = E.indicePorId(c);
+      if (!idx.local || idx.local.get(loc.id) !== loc) return 'índice não mapeia local';
+      // Com e sem índice devem coincidir (presente, removido e nome).
+      const a = E.resolver(c, { refTipo: 'npc', refId: npc.id }, idx);
+      const b = E.resolver(c, { refTipo: 'npc', refId: npc.id });
+      if (!a || a.nome !== b.nome || a.removido || a.ent !== npc) return 'resolver com índice divergiu';
+      const semIdx = E.resolver(c, { refTipo: 'local', refId: 'zzz' }, idx);
+      if (!semIdx || !semIdx.removido) return 'índice não tolerou id ausente';
+      const chip = E.refChip('local', loc.id, c, null, idx);
+      return chip.indexOf('data-ref-abrir') >= 0 ? true : 'refChip com índice não gerou chip clicável';
+    });
     add('Integração: abrir(tipo) navega para a tela/params certos (fakeApp)', () => {
       const E = g.DND.entidades;
       if (!E) return 'módulo entidades ausente';
