@@ -470,6 +470,51 @@
       if (d.missoes[0].npcKeys.length !== 1 || d.missoes[0].npcKeys[0] !== 'n1') return 'npcKeys inválido não filtrado';
       return true;
     });
+    // ---- ✦ roteiroGen (N1–N5): núcleo PURO — nunca chama App.commit/navegar ----
+    add('roteiroGen: esqueleto determinístico, dentro do orçamento, ≤4 saídas, roteiro válido', () => {
+      const RG = g.DND.roteiroGen;
+      if (!RG) return 'módulo roteiroGen ausente';
+      const a = RG._esqueletoFallback(g.DND.prng.createRng('e4'), 'N5', { tema: 'x', npc: 'K', local: 'L', encontro: null });
+      const b = RG._esqueletoFallback(g.DND.prng.createRng('e4'), 'N5', { tema: 'x', npc: 'K', local: 'L', encontro: null });
+      if (JSON.stringify(a) !== JSON.stringify(b)) return 'não é determinístico (mesma seed ≠ mesmo grafo)';
+      const orc = RG.ORCAMENTO.N5;
+      if (a.nos.length < orc[0] || a.nos.length > orc[1]) return 'fora do orçamento N5: ' + a.nos.length;
+      const porNo = {};
+      a.arestas.forEach((ar) => { porNo[ar.de] = (porNo[ar.de] || 0) + 1; });
+      if (Object.keys(porNo).some((k) => porNo[k] > RG.LIMITES.MAX_SAIDAS)) return 'nó com mais de 4 saídas';
+      const rot = RG._paraRoteiro(a, 'T');
+      if (rot.nodos.length !== a.nos.length) return 'paraRoteiro perdeu nós';
+      const ids = new Set(rot.nodos.map((n) => n.id));
+      if (rot.arestas.some((ar) => !ids.has(ar.de) || !ids.has(ar.para))) return 'aresta órfã no roteiro gerado';
+      // N4 fica ABERTO (sem nó "end"); N5 fecha com finais.
+      const n4 = RG._esqueletoFallback(g.DND.prng.createRng('e4'), 'N4', {});
+      if (n4.nos.some((n) => n.tipo === 'end')) return 'N4 não deveria ter final';
+      if (!a.nos.some((n) => n.tipo === 'end')) return 'N5 deveria ter finais';
+      return true;
+    });
+    add('roteiroGen: encontro curado referencia o bestiário e escala pelo grupo', () => {
+      const RG = g.DND.roteiroGen;
+      if (!RG) return 'módulo roteiroGen ausente';
+      const e = RG._encontroCurado(g.DND.prng.createRng('enc'), null, { nivel: 3, nPcs: 4 });
+      if (!e) return 'sem encontro (tabelas ausentes?)';
+      const m = (g.DND_DATA.monstros || []).find((x) => x.id === e.monstroId);
+      if (!m) return 'monstro fora do bestiário: ' + e.monstroId;
+      if (!(e.qtd >= 1 && e.xpAjust > 0)) return 'escala inválida: ' + JSON.stringify(e);
+      // não pode passar MUITO do alvo (médio–difícil): tolera até o limiar mortal do grupo
+      const L = g.DND.calc.LIMIAR_ENCONTRO[2].map((x) => x * 4);
+      return e.xpAjust <= L[3] * 1.5 ? true : 'encontro estourou o alvo: ' + e.xpAjust;
+    });
+    add('roteiroGen: limite de 200 nós/campanha bloqueia e 150 avisa', () => {
+      const RG = g.DND.roteiroGen;
+      if (!RG) return 'módulo roteiroGen ausente';
+      const c = S.novaCampanha('t');
+      const rot = c.roteiros[0];
+      for (let i = 0; i < 149; i++) rot.nodos.push(S.novoNodo('exposition', 0, 0));
+      const p1 = RG._permitido(c, 3);   // 149+3 → ok, mas com AVISO (≥150)
+      const p2 = RG._permitido(c, 60);  // 149+60 > 200 → BLOQUEIA
+      if (!(p1.ok && p1.aviso)) return 'aviso de 150 não disparou: ' + JSON.stringify(p1);
+      return !p2.ok ? true : 'limite de 200 não bloqueou';
+    });
     add('resolverRecurso aceita dado (dX) para recursos com valor de dado', () => {
       // valor 'd8' deve retornar 'd8' (recurso de superioridade etc.)
       const r = C.derivar(S.novoPersonagem()); // só garante que deriva sem erro

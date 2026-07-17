@@ -446,30 +446,34 @@
     App.toast(`${icon('calendar')} O calendário recuou ${n} dia${n > 1 ? 's' : ''}.`, '');
   }
 
-  // ✦ Gerar aventura — seletor de nível N1–N5 (casca). A geração completa por nível
-  // (encontros curados N1–N2 + IA 2 passes N3–N5) chega na Entrega 4; aqui cada nível
-  // abre o gerador atual (aventura.js) como ponto de partida.
+  // ✦ Gerar aventura — seletor de nível N1–N5. N1–N2 sorteiam encontros CURADOS
+  // (offline); N3–N5 geram por IA em 2 passes (fallback offline) e populam o Mundo.
+  // A geração vive em g.DND.roteiroGen (gerador.js); o resultado cai no Roteiro.
   const NIVEIS_AVENTURA = [
-    ['N1', 'Encontro', '1 combate pronto (1–3 nós).'],
-    ['N2', 'Encontro+', 'Combate com mapa e mini-chefe (3–6 nós).'],
-    ['N3', 'NPC & evento', 'Gancho com NPC e um evento (4–8 nós).'],
-    ['N4', 'Início de aventura', 'Ramificações, elenco e locais — sem final (10–20 nós).'],
-    ['N5', 'Aventura completa', 'Arco fechado com clímax (30–50 nós).'],
+    ['N1', 'Encontro', '1 combate pronto, curado offline (1–3 nós).'],
+    ['N2', 'Encontro+', 'Combate com mini-chefe e recuo (3–6 nós).'],
+    ['N3', 'NPC & evento', 'Gancho com NPC e um evento; popula o Mundo (4–8 nós).'],
+    ['N4', 'Início de aventura', 'Ramificações e elenco — SEM final (10–20 nós).'],
+    ['N5', 'Aventura completa', 'Arcos encadeados com clímax e finais (30–50 nós).'],
   ];
   function abrirNivelAventura(App) {
     const { esc } = U();
     App.modal(`
       <div class="modal-titulo"><h2>${icon('sparkle')} Gerar aventura</h2></div>
-      <p class="ajuda-inline" style="margin:0 0 var(--sp-3)">Escolha a escala. Quanto maior, mais nós e conteúdo (locais, NPCs, missões) entram na campanha e no Roteiro.</p>
+      <p class="ajuda-inline" style="margin:0 0 var(--sp-3)">Escolha a escala. Tudo vira um grafo no <b>Roteiro</b>; N3+ também criam NPCs, locais e missões no Mundo. N3–N5 usam IA quando ativa (2 passes) — senão, o gerador offline.</p>
+      <label class="campo"><span class="rotulo">Tema / tom (opcional — guia a geração)</span>
+        <input type="text" id="av-tema" placeholder="ex.: horror gótico numa vila costeira"></label>
       <div class="coluna" style="gap:var(--sp-2)">
         ${NIVEIS_AVENTURA.map(([n, tit, desc]) => `<button class="btn wz-item" data-nivel-av="${n}" style="text-align:left;width:100%"><b>${n} · ${esc(tit)}</b><span class="wz-item-sub">${esc(desc)}</span></button>`).join('')}
       </div>
       <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn" onclick="App.fecharModal()">Cancelar</button></div>`, (m) => {
       m.querySelectorAll('[data-nivel-av]').forEach((b) => {
         b.onclick = () => {
+          const tema = (m.querySelector('#av-tema').value || '').trim();
           App.fecharModal();
-          // TODO (Entrega 4): usar b.dataset.nivelAv p/ dimensionar a geração (curada N1–N2, IA N3–N5).
-          if (g.DND.aventura) g.DND.aventura.abrir(App);
+          if (g.DND.roteiroGen) {
+            Promise.resolve(g.DND.roteiroGen.gerar(App, b.dataset.nivelAv, { tema })).catch((e) => App.toast('Falha ao gerar: ' + e.message, 'erro'));
+          } else if (g.DND.aventura) g.DND.aventura.abrir(App);
         };
       });
     });

@@ -1344,6 +1344,46 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .turno-popup .btn { width: 100%; text-align: left; margin-top: 6px; }
 .turno-popup .btn:first-of-type { margin-top: 0; }
 
+/* =====================================================================
+   MESTRE · Roteiro — gerenciador, biblioteca lateral de madeira e
+   identidade por categoria de nó.
+   ===================================================================== */
+.roteiro-grid { display: grid; grid-template-columns: 200px 1fr; gap: var(--sp-3); align-items: stretch; }
+@media (max-width: 900px) { .roteiro-grid { grid-template-columns: 1fr; } .lib-mad { max-height: 220px; } }
+/* Biblioteca de nós: tábua de madeira (mesma moldura do rail). */
+.lib-mad {
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.30) 0 2px, rgba(255,222,176,.06) 3px 5px, transparent 5px 46px, rgba(30,17,6,.16) 46px 47px, transparent 47px 92px),
+    linear-gradient(180deg, #6a4c2c, #4a3420 45%, #2e2013);
+  border: 3px solid #1c1206;
+  box-shadow: inset 0 0 50px rgba(0,0,0,.4);
+  padding: var(--sp-2);
+  overflow-y: auto;
+}
+.lib-cat { margin-bottom: var(--sp-2); }
+.lib-cat > summary { cursor: pointer; list-style: none; font: 700 .7rem var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--madeira-rotulo, #f0dcae); padding: 6px 8px; border: 1px solid rgba(0,0,0,.35); background: rgba(0,0,0,.22); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.lib-cat > summary::-webkit-details-marker { display: none; }
+.lib-cat > summary::after { content: "▸"; float: right; }
+.lib-cat[open] > summary { color: var(--accent); }
+.lib-cat[open] > summary::after { content: "▾"; }
+.lib-leque { display: flex; flex-direction: column; gap: 4px; padding: 6px 2px 2px; }
+.no-lib-item .li-tx { min-width: 0; flex: 1; }
+.no-lib-item .li-desc { display: block; font: 400 .68rem var(--font-body); color: var(--ink-dim); line-height: 1.25; }
+/* Miniatura de grafo nos cards do gerenciador. */
+.roteiro-mini { display: block; width: 100%; height: 110px; border: 1px solid var(--border); background: var(--bg-2); }
+/* Limites de texto: título 2 linhas, resumo 3 linhas — altura do nó nunca cresce. */
+.no-body .nt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.no-body .ns { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.no .nt-edit { width: 100%; min-height: 30px; font: 700 .85rem var(--font-display); padding: 2px 4px; }
+.nt-conta { font: 400 .66rem var(--font-mono); color: var(--ink-faint); }
+.no.arraste-ghost { opacity: .6; pointer-events: none; }
+/* Identidade por categoria: fio esquerdo colorido reforça o badge. */
+.no.cat-fluxo { border-left: 4px solid var(--info); }
+.no.cat-narrativa { border-left: 4px solid var(--accent); }
+.no.cat-mecanica { border-left: 4px solid var(--accent-2); }
+.no.cat-logica { border-left: 4px solid var(--ok); }
+.no.cat-entidade { border-left: 4px solid #6b5b95; }
+
 /* Visão Geral (mestre): calendário completo compacto na faixa de meta + KPIs clicáveis. */
 .vg-meta-strip .cal-ctrl { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .vg-meta-strip .cal-campo { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .82rem; color: var(--ink-dim); }
@@ -14212,30 +14252,34 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     App.toast(`${icon('calendar')} O calendário recuou ${n} dia${n > 1 ? 's' : ''}.`, '');
   }
 
-  // ✦ Gerar aventura — seletor de nível N1–N5 (casca). A geração completa por nível
-  // (encontros curados N1–N2 + IA 2 passes N3–N5) chega na Entrega 4; aqui cada nível
-  // abre o gerador atual (aventura.js) como ponto de partida.
+  // ✦ Gerar aventura — seletor de nível N1–N5. N1–N2 sorteiam encontros CURADOS
+  // (offline); N3–N5 geram por IA em 2 passes (fallback offline) e populam o Mundo.
+  // A geração vive em g.DND.roteiroGen (gerador.js); o resultado cai no Roteiro.
   const NIVEIS_AVENTURA = [
-    ['N1', 'Encontro', '1 combate pronto (1–3 nós).'],
-    ['N2', 'Encontro+', 'Combate com mapa e mini-chefe (3–6 nós).'],
-    ['N3', 'NPC & evento', 'Gancho com NPC e um evento (4–8 nós).'],
-    ['N4', 'Início de aventura', 'Ramificações, elenco e locais — sem final (10–20 nós).'],
-    ['N5', 'Aventura completa', 'Arco fechado com clímax (30–50 nós).'],
+    ['N1', 'Encontro', '1 combate pronto, curado offline (1–3 nós).'],
+    ['N2', 'Encontro+', 'Combate com mini-chefe e recuo (3–6 nós).'],
+    ['N3', 'NPC & evento', 'Gancho com NPC e um evento; popula o Mundo (4–8 nós).'],
+    ['N4', 'Início de aventura', 'Ramificações e elenco — SEM final (10–20 nós).'],
+    ['N5', 'Aventura completa', 'Arcos encadeados com clímax e finais (30–50 nós).'],
   ];
   function abrirNivelAventura(App) {
     const { esc } = U();
     App.modal(`
       <div class="modal-titulo"><h2>${icon('sparkle')} Gerar aventura</h2></div>
-      <p class="ajuda-inline" style="margin:0 0 var(--sp-3)">Escolha a escala. Quanto maior, mais nós e conteúdo (locais, NPCs, missões) entram na campanha e no Roteiro.</p>
+      <p class="ajuda-inline" style="margin:0 0 var(--sp-3)">Escolha a escala. Tudo vira um grafo no <b>Roteiro</b>; N3+ também criam NPCs, locais e missões no Mundo. N3–N5 usam IA quando ativa (2 passes) — senão, o gerador offline.</p>
+      <label class="campo"><span class="rotulo">Tema / tom (opcional — guia a geração)</span>
+        <input type="text" id="av-tema" placeholder="ex.: horror gótico numa vila costeira"></label>
       <div class="coluna" style="gap:var(--sp-2)">
         ${NIVEIS_AVENTURA.map(([n, tit, desc]) => `<button class="btn wz-item" data-nivel-av="${n}" style="text-align:left;width:100%"><b>${n} · ${esc(tit)}</b><span class="wz-item-sub">${esc(desc)}</span></button>`).join('')}
       </div>
       <div class="linha" style="justify-content:flex-end;margin-top:var(--sp-3)"><button class="btn" onclick="App.fecharModal()">Cancelar</button></div>`, (m) => {
       m.querySelectorAll('[data-nivel-av]').forEach((b) => {
         b.onclick = () => {
+          const tema = (m.querySelector('#av-tema').value || '').trim();
           App.fecharModal();
-          // TODO (Entrega 4): usar b.dataset.nivelAv p/ dimensionar a geração (curada N1–N2, IA N3–N5).
-          if (g.DND.aventura) g.DND.aventura.abrir(App);
+          if (g.DND.roteiroGen) {
+            Promise.resolve(g.DND.roteiroGen.gerar(App, b.dataset.nivelAv, { tema })).catch((e) => App.toast('Falha ao gerar: ' + e.message, 'erro'));
+          } else if (g.DND.aventura) g.DND.aventura.abrir(App);
         };
       });
     });
@@ -16912,6 +16956,7 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
   const NODE_DEFS = {
     start: {
       categoria: 'fluxo', rotulo: 'Início', icone: '▸', entradas: 0,
+      desc: 'Onde a aventura começa — premissa e gancho.',
       saidas: [{ key: 'out', rotulo: 'Começo', cor: COR.info }],
       payloadDefault: { titulo: 'Início', premissa: '' },
       campos: [
@@ -16920,7 +16965,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ],
     },
     end: {
-      categoria: 'fluxo', rotulo: 'Final', icone: '◼', entradas: 1, saidas: [],
+      categoria: 'fluxo', rotulo: 'Fim', icone: '◼', entradas: 1, saidas: [],
+      desc: 'Desfecho de um caminho (bom, ruim, secreto…).',
       payloadDefault: { texto: '', categoria: 'Neutro' },
       campos: [
         { key: 'categoria', rotulo: 'Tipo de final', tipo: 'select', opcoes: ['Bom', 'Ruim', 'Neutro', 'Secreto', 'TPK'] },
@@ -16928,12 +16974,14 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ],
     },
     jump: {
-      categoria: 'fluxo', rotulo: 'Salto / Portal', icone: '↪', entradas: 1, saidas: [],
+      categoria: 'fluxo', rotulo: 'Transição / Retorno', icone: '↪', entradas: 1, saidas: [],
+      desc: 'Salta para outro nó do grafo (loop ou atalho).',
       payloadDefault: { alvoNodoId: '' },
       campos: [{ key: 'alvoNodoId', rotulo: 'Ir para o nó', tipo: 'select-nodo' }],
     },
     exposition: {
-      categoria: 'narrativa', rotulo: 'Exposição', icone: '❝', entradas: 1,
+      categoria: 'narrativa', rotulo: 'Cena', icone: '❝', entradas: 1,
+      desc: 'O que o mestre descreve quando a cena abre.',
       saidas: [{ key: 'next', rotulo: 'Seguinte', cor: COR.neutro }],
       payloadDefault: { titulo: '', texto: '' },
       campos: [
@@ -16942,7 +16990,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ],
     },
     'dialogue-hub': {
-      categoria: 'narrativa', rotulo: 'Hub de Diálogo', icone: '💬', entradas: 1, dinamico: true,
+      categoria: 'narrativa', rotulo: 'Diálogo', icone: '💬', entradas: 1, dinamico: true,
+      desc: 'Fala de NPC; cada resposta vira uma saída.',
       saidas: (no) => (no.payload.respostas || []).map((r, i) => ({ key: 'r' + i, rotulo: r || ('Resposta ' + (i + 1)), cor: COR.gold })),
       payloadDefault: { npc: '', fala: '', respostas: ['', ''] },
       campos: [
@@ -16951,8 +17000,29 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         { key: 'respostas', rotulo: 'Respostas (uma por linha) — cada uma vira uma saída', tipo: 'lista' },
       ],
     },
+    'read-aloud': {
+      categoria: 'narrativa', rotulo: 'Leitura em voz alta', icone: '📜', entradas: 1,
+      desc: 'Texto pronto para ler aos jogadores, palavra por palavra.',
+      saidas: [{ key: 'next', rotulo: 'Seguinte', cor: COR.neutro }],
+      payloadDefault: { titulo: '', texto: '' },
+      campos: [
+        { key: 'titulo', rotulo: 'Título', tipo: 'text' },
+        { key: 'texto', rotulo: 'Texto (ler em voz alta)', tipo: 'textarea', placeholder: '"A porta range e o cheiro de sal invade a cripta…"' },
+      ],
+    },
+    flashback: {
+      categoria: 'narrativa', rotulo: 'Flashback', icone: '🕯', entradas: 1,
+      desc: 'Cena do passado que recontextualiza o presente.',
+      saidas: [{ key: 'next', rotulo: 'Volta ao presente', cor: COR.neutro }],
+      payloadDefault: { titulo: '', texto: '' },
+      campos: [
+        { key: 'titulo', rotulo: 'Título', tipo: 'text' },
+        { key: 'texto', rotulo: 'O que aconteceu', tipo: 'textarea' },
+      ],
+    },
     'skill-check': {
-      categoria: 'mecanica', rotulo: 'Teste de Perícia', icone: '🎯', entradas: 1,
+      categoria: 'mecanica', rotulo: 'Teste', icone: '🎯', entradas: 1,
+      desc: 'Teste de perícia com CD; saídas por resultado.',
       saidas: [
         { key: 'critico', rotulo: 'Crítico', cor: COR.gold },
         { key: 'sucesso', rotulo: 'Sucesso', cor: COR.ok },
@@ -16961,25 +17031,50 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ],
       payloadDefault: { atributo: 'Percepção', cd: 15 },
       campos: [
+        { key: 'titulo', rotulo: 'Título (opcional)', tipo: 'text' },
         { key: 'atributo', rotulo: 'Atributo / Perícia', tipo: 'text' },
         { key: 'cd', rotulo: 'Classe de Dificuldade (CD)', tipo: 'number' },
       ],
     },
     combat: {
       categoria: 'mecanica', rotulo: 'Combate', icone: '⚔️', entradas: 1,
+      desc: 'Encontro de combate; vitória e derrota ramificam.',
       saidas: [
         { key: 'vitoria', rotulo: 'Vitória', cor: COR.ok },
         { key: 'derrota', rotulo: 'Derrota / TPK', cor: COR.err },
       ],
       payloadDefault: { inimigos: '', cr: '', terreno: '' },
       campos: [
+        { key: 'titulo', rotulo: 'Título (opcional)', tipo: 'text' },
         { key: 'inimigos', rotulo: 'Inimigos', tipo: 'text', placeholder: '3 goblins + 1 chefe' },
         { key: 'cr', rotulo: 'Dificuldade (CR)', tipo: 'text' },
         { key: 'terreno', rotulo: 'Terreno / ambiente', tipo: 'text' },
       ],
     },
+    roll: {
+      categoria: 'mecanica', rotulo: 'Rolagem', icone: '🎲', entradas: 1,
+      desc: 'Rolagem solta (dano, azar, clima) sem teste.',
+      saidas: [{ key: 'next', rotulo: 'Seguinte', cor: COR.neutro }],
+      payloadDefault: { expr: '1d20', motivo: '' },
+      campos: [
+        { key: 'expr', rotulo: 'Expressão', tipo: 'text', placeholder: '2d6+3' },
+        { key: 'motivo', rotulo: 'Para quê', tipo: 'text', placeholder: 'dano da queda' },
+      ],
+    },
+    reward: {
+      categoria: 'mecanica', rotulo: 'Recompensa', icone: '💰', entradas: 1,
+      desc: 'XP, ouro e itens entregues neste ponto.',
+      saidas: [{ key: 'next', rotulo: 'Seguinte', cor: COR.neutro }],
+      payloadDefault: { xp: '', ouro: '', itens: '' },
+      campos: [
+        { key: 'xp', rotulo: 'XP', tipo: 'text', placeholder: '450 (por PC)' },
+        { key: 'ouro', rotulo: 'Ouro', tipo: 'text', placeholder: '120 po' },
+        { key: 'itens', rotulo: 'Itens', tipo: 'textarea', placeholder: 'Poção de cura ×2, mapa rasgado…' },
+      ],
+    },
     'random-table': {
-      categoria: 'mecanica', rotulo: 'Tabela Aleatória', icone: '🎲', entradas: 1, dinamico: true,
+      categoria: 'logica', rotulo: 'Tabela aleatória', icone: '🎴', entradas: 1, dinamico: true,
+      desc: 'Rola e ramifica por faixa (1-3 → A, 4-6 → B…).',
       saidas: (no) => (no.payload.faixas || []).map((f, i) => ({ key: 'f' + i, rotulo: (f && f.faixa) || ('Faixa ' + (i + 1)), cor: COR.neutro })),
       payloadDefault: { expr: '1d6', faixas: [{ faixa: '1-3', rotulo: 'A' }, { faixa: '4-6', rotulo: 'B' }] },
       campos: [
@@ -16988,7 +17083,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ],
     },
     'set-flag': {
-      categoria: 'logica', rotulo: 'Definir Flag', icone: '⚙', entradas: 1,
+      categoria: 'logica', rotulo: 'Flag', icone: '⚙', entradas: 1,
+      desc: 'Grava uma variável do enredo (matou_o_rei…).',
       saidas: [{ key: 'next', rotulo: 'Seguinte', cor: COR.neutro }],
       payloadDefault: { variavel: '', operacao: 'definir', valor: 'true' },
       campos: [
@@ -16998,7 +17094,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ],
     },
     condition: {
-      categoria: 'logica', rotulo: 'Condição (If/Else)', icone: '◇', entradas: 1,
+      categoria: 'logica', rotulo: 'Ramificação', icone: '◇', entradas: 1,
+      desc: 'If/else sobre uma flag — o enredo bifurca.',
       saidas: [
         { key: 'verdadeiro', rotulo: 'Verdadeiro', cor: COR.ok },
         { key: 'falso', rotulo: 'Falso', cor: COR.warn },
@@ -17011,7 +17108,8 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       ],
     },
     time: {
-      categoria: 'logica', rotulo: 'Avanço de Tempo', icone: '⏳', entradas: 1,
+      categoria: 'logica', rotulo: 'Temporizador', icone: '⏳', entradas: 1,
+      desc: 'Passa tempo no mundo (horas, dias, semanas).',
       saidas: [{ key: 'next', rotulo: 'Seguinte', cor: COR.neutro }],
       payloadDefault: { quantidade: 1, unidade: 'dias' },
       campos: [
@@ -17021,11 +17119,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     },
     entity: {
       categoria: 'entidade', rotulo: 'Entidade', icone: '👤', entradas: 1,
+      desc: 'Vincula NPC, facção, item, local… do Mundo.',
       saidas: [{ key: 'out', rotulo: 'Contexto', cor: COR.gold }],
       payloadDefault: {},
       campos: [], // editado por picker dedicado (ref)
     },
   };
+  const ORDEM_CATS = ['fluxo', 'narrativa', 'mecanica', 'logica', 'entidade'];
 
   const CAT_ROTULO = { fluxo: 'Fluxo', narrativa: 'Narrativa', mecanica: 'Mecânica', logica: 'Lógica', entidade: 'Entidade' };
   // FALLBACK apenas: usado só quando DND.entidades não cobre o refTipo (resolverRef).
@@ -17067,9 +17167,13 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     switch (no.tipo) {
       case 'start': return (p.premissa || '').trim();
       case 'exposition': return (p.texto || '').trim();
+      case 'read-aloud': return p.texto ? `> *"${String(p.texto).trim()}"*` : '';
+      case 'flashback': return p.texto ? `_Flashback:_ ${String(p.texto).trim()}` : '';
       case 'dialogue-hub': return (p.npc ? `**${p.npc}:** ` : '') + (p.fala ? `"${p.fala}"` : '');
       case 'skill-check': return `**Teste:** ${p.atributo || '—'} (CD ${p.cd != null ? p.cd : '—'}).`;
       case 'combat': return `**Combate:** ${p.inimigos || '—'}${p.cr ? ` (CR ${p.cr})` : ''}${p.terreno ? ` — ${p.terreno}` : ''}.`;
+      case 'roll': return `**Rolar ${p.expr || '1d20'}**${p.motivo ? ` — ${p.motivo}` : ''}.`;
+      case 'reward': return `**Recompensa:** ${[p.xp && 'XP ' + p.xp, p.ouro, p.itens].filter(Boolean).join(' · ') || '—'}.`;
       case 'random-table': return `**Rolar ${p.expr || '1d6'}.**`;
       case 'set-flag': return `> Define \`${p.variavel || '?'}\` ${p.operacao || 'definir'} ${p.valor != null ? p.valor : ''}`;
       case 'condition': return `> Se \`${p.variavel || '?'}\` ${p.comparador || '=='} ${p.valor != null ? p.valor : ''}:`;
@@ -17181,26 +17285,32 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     return lista.find((r) => r.id === EDITOR.roteiroId) || lista[0];
   }
 
-  function resumoNodo(no, c) {
-    const { esc } = g.DND.ui; const p = no.payload || {};
+  // Resumo em TEXTO cru (máx 140 chars no card; completo vai no tooltip/editor).
+  function resumoTexto(no, c) {
+    const p = no.payload || {};
     if (no.tipo === 'entity') {
       const r = resolverRef(c, no.ref);
-      if (!r) return '<span class="ns">clique 2× para vincular uma entidade</span>';
-      // Informativo (Tipo · Nome resolvido pelo registro). O cartão NÃO navega — clique
-      // seleciona e dblclick edita; o "Abrir" vive no drawer do editor de entidade.
-      return `<div class="ns">${esc(r.rotuloTipo)} · ${esc(r.nome)}${r.removido ? ' · <b>removida</b>' : (r.mestreOnly ? ' · oculto' : '')}</div>`;
+      if (!r) return '';
+      return `${r.rotuloTipo} · ${r.nome}${r.removido ? ' · removida' : (r.mestreOnly ? ' · oculto' : '')}`;
     }
     const partes = {
-      start: p.premissa, exposition: p.texto,
+      start: p.premissa, exposition: p.texto, 'read-aloud': p.texto, flashback: p.texto,
       'dialogue-hub': p.fala, 'skill-check': `${p.atributo || ''} · CD ${p.cd != null ? p.cd : '—'}`,
       combat: `${p.inimigos || ''}${p.cr ? ' · CR ' + p.cr : ''}`,
+      roll: `${p.expr || ''}${p.motivo ? ' · ' + p.motivo : ''}`,
+      reward: [p.xp && 'XP ' + p.xp, p.ouro, p.itens].filter(Boolean).join(' · '),
       'random-table': p.expr, 'set-flag': `${p.variavel || '?'} ${p.operacao || ''} ${p.valor != null ? p.valor : ''}`,
       condition: `${p.variavel || '?'} ${p.comparador || ''} ${p.valor != null ? p.valor : ''}`,
       time: `${p.quantidade != null ? p.quantidade : '?'} ${p.unidade || ''}`,
       end: p.categoria, jump: '', exp: '',
     };
-    const s = partes[no.tipo];
-    return s ? `<div class="ns">${esc(String(s)).slice(0, 90)}</div>` : '';
+    return String(partes[no.tipo] || '').trim();
+  }
+  function resumoNodo(no, c) {
+    const { esc } = g.DND.ui;
+    if (no.tipo === 'entity' && !resolverRef(c, no.ref)) return '<span class="ns">clique 2× para vincular uma entidade</span>';
+    const s = resumoTexto(no, c);
+    return s ? `<div class="ns">${esc(s.slice(0, 140))}</div>` : '';
   }
 
   function htmlNodo(no, c) {
@@ -17218,21 +17328,184 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       </div>`;
     }).join('');
     const inH = def.entradas ? `<span class="no-porta entrada" data-no="${no.id}" data-porta="in"></span>` : '';
+    // Altura estável: título 2 linhas + resumo 3 (line-clamp); texto COMPLETO no tooltip.
+    const resumoT = resumoTexto(no, c);
+    const tooltip = esc(tit + (resumoT ? ' — ' + resumoT : ''));
+    // Nó recém-criado nasce em edição inline (título; máx 48). 2× abre o drawer completo.
+    const tituloHtml = EDITOR._inlineEdit === no.id
+      ? `<input class="nt-edit" data-nt-edit="${no.id}" value="${esc(tit)}" maxlength="48" aria-label="Título do nó">`
+      : `<div class="nt">${esc(tit)}</div>`;
     return `<div class="no cat-${def.categoria}${sel ? ' selecionado' : ''}" data-no="${no.id}" style="left:${no.x}px;top:${no.y}px">
       <div class="no-head" data-arrasto="${no.id}">
         <span class="no-badge">${esc(CAT_ROTULO[def.categoria] || '')}</span>
         <span class="no-ic">${def.icone || ''}</span>
       </div>
-      <div class="no-body">
-        <div class="nt">${esc(tit)}</div>
+      <div class="no-body" title="${tooltip}">
+        ${tituloHtml}
         ${resumoNodo(no, c)}
       </div>
       ${inH}${outsH}
     </div>`;
   }
 
+  // Miniatura do grafo (SVG puro a partir de nodos/arestas) — cards do gerenciador.
+  function miniaturaSvg(rot) {
+    const ns = rot.nodos || [];
+    if (!ns.length) return '<div class="roteiro-mini" style="display:grid;place-items:center;color:var(--ink-faint);font-size:.78rem">grafo vazio</div>';
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    ns.forEach((n) => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x + 190); maxY = Math.max(maxY, n.y + 70); });
+    const W = Math.max(1, maxX - minX), H = Math.max(1, maxY - minY);
+    const CORES = { fluxo: 'var(--info)', narrativa: 'var(--accent)', mecanica: 'var(--accent-2)', logica: 'var(--ok)', entidade: '#6b5b95' };
+    const byId = {}; ns.forEach((n) => { byId[n.id] = n; });
+    const traco = Math.max(2, Math.round(W / 160));
+    const linhas = (rot.arestas || []).map((a) => {
+      const d = byId[a.de], p = byId[a.para];
+      if (!d || !p) return '';
+      return `<line x1="${d.x - minX + 95}" y1="${d.y - minY + 30}" x2="${p.x - minX + 95}" y2="${p.y - minY + 30}" stroke="var(--border-strong)" stroke-width="${traco}"/>`;
+    }).join('');
+    const rects = ns.map((n) => {
+      const cat = (NODE_DEFS[n.tipo] || {}).categoria || 'narrativa';
+      return `<rect x="${n.x - minX}" y="${n.y - minY}" width="190" height="60" style="fill:${CORES[cat]}" opacity=".85"/>`;
+    }).join('');
+    return `<svg class="roteiro-mini" viewBox="-10 -10 ${W + 20} ${H + 20}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${linhas}${rects}</svg>`;
+  }
+
+  // Clona um roteiro (ou JSON importado) REMAPEANDO todos os ids — evita colisão.
+  function clonarRemapeado(rotLike, nome) {
+    const Sx = S();
+    const novo = Sx.novoRoteiro(nome || ((rotLike.nome || 'Roteiro') + ' (cópia)'));
+    const idMap = {};
+    (rotLike.nodos || []).forEach((n) => {
+      const nn = Sx.novoNodo(NODE_DEFS[n.tipo] ? n.tipo : 'exposition', Math.round(n.x || 0), Math.round(n.y || 0));
+      nn.payload = JSON.parse(JSON.stringify(n.payload || {}));
+      if (n.ref) nn.ref = JSON.parse(JSON.stringify(n.ref));
+      idMap[n.id] = nn.id;
+      novo.nodos.push(nn);
+    });
+    (rotLike.arestas || []).forEach((a) => {
+      if (!idMap[a.de] || !idMap[a.para]) return; // aresta órfã descartada
+      novo.arestas.push(Sx.novaAresta(idMap[a.de], a.deHandle || 'out', idMap[a.para], 'in'));
+    });
+    return novo;
+  }
+
+  // ⤒ Importar JSON de roteiro: o mestre escolhe SUBSTITUIR ou MESCLAR com o ato atual.
+  function modalImportar(App, rotId) {
+    App.modal(`<div class="modal-titulo"><h2>⤒ Importar roteiro</h2></div>
+      <label class="campo"><span class="rotulo">Arquivo .json (exportado pelo Grimório)</span><input type="file" id="imp-file" accept=".json,application/json"></label>
+      <div class="linha" style="gap:var(--sp-3);flex-wrap:wrap">
+        <label class="linha" style="gap:var(--sp-1)"><input type="radio" name="imp-modo" value="mesclar" checked> Mesclar com o ato atual</label>
+        <label class="linha" style="gap:var(--sp-1)"><input type="radio" name="imp-modo" value="substituir"> Substituir o ato atual</label>
+      </div>
+      <p class="ajuda-inline">Os ids são sempre remapeados na importação — nada colide com o que já existe. Mesclar desloca os nós importados em +80px.</p>
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="imp-ok">Importar</button></div>`, (m) => {
+      m.querySelector('#imp-ok').onclick = () => {
+        const f = m.querySelector('#imp-file').files[0];
+        if (!f) { App.toast('Escolha um arquivo .json.', 'erro'); return; }
+        const modo = m.querySelector('input[name="imp-modo"]:checked').value;
+        const rd = new FileReader();
+        rd.onload = () => {
+          let obj = null;
+          try { obj = JSON.parse(rd.result); } catch (e) { App.toast('JSON inválido.', 'erro'); return; }
+          if (!obj || !Array.isArray(obj.nodos) || !Array.isArray(obj.arestas)) { App.toast('Não parece um roteiro do Grimório (precisa de nodos/arestas).', 'erro'); return; }
+          const limpo = clonarRemapeado(obj, obj.nome);
+          App.fecharModal();
+          App.commit('Importar roteiro (' + modo + ')', (cc) => {
+            const r = cc.roteiros.find((x) => x.id === rotId);
+            if (!r) return;
+            if (modo === 'substituir') { r.nodos = limpo.nodos; r.arestas = limpo.arestas; }
+            else {
+              limpo.nodos.forEach((n) => { n.x += 80; n.y += 80; r.nodos.push(n); });
+              limpo.arestas.forEach((a) => r.arestas.push(a));
+            }
+          });
+          App.toast('Roteiro importado (' + limpo.nodos.length + ' nós, modo ' + modo + ').', 'ok');
+        };
+        rd.readAsText(f);
+      };
+    });
+  }
+
+  function renomearRoteiro(App, rotId, nomeAtual) {
+    const { esc } = g.DND.ui;
+    App.modal(`<div class="modal-titulo"><h2>Renomear roteiro</h2></div>
+      <label class="campo"><span class="rotulo">Nome</span><input id="rot-rn" value="${esc(nomeAtual)}" maxlength="60"></label>
+      <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="rot-rn-ok">Salvar</button></div>`, (m) => {
+      m.querySelector('#rot-rn-ok').onclick = () => {
+        const nome = m.querySelector('#rot-rn').value.trim() || 'Roteiro';
+        App.commit('Renomear roteiro', (cc) => { const r = cc.roteiros.find((x) => x.id === rotId); if (r) r.nome = nome; });
+        App.fecharModal();
+      };
+    });
+  }
+
+  // ---------- Gerenciador (galeria de Atos/sidequests) ----------
+  function renderGaleria(el, App, c) {
+    const { esc } = g.DND.ui;
+    const total = (c.roteiros || []).reduce((s, r) => s + (r.nodos || []).length, 0);
+    el.innerHTML = `
+      <div class="hero">
+        <div class="hero-tit"><div class="hero-eyebrow">Narrativa</div><h1>Roteiros</h1>
+          <p class="hero-sub">Atos e sidequests da campanha como grafos de cenas, testes e ramificações. ${total} nó${total === 1 ? '' : 's'} no total${total >= 150 ? ' — <b>perto do limite de 200; considere quebrar em arcos</b>' : ''}.</p></div>
+        <div class="hero-acoes">${total >= 150 ? '<span class="badge badge-cond">⚠ ' + total + '/200 nós</span>' : ''}<button class="btn btn-primary" id="rot-novo">＋ Novo roteiro</button></div>
+      </div>
+      <div class="grid-3">${(c.roteiros || []).map((r) => `
+        <div class="card opcao-cartao">
+          ${miniaturaSvg(r)}
+          <div class="card-titulo" style="margin-top:var(--sp-2)"><h3>${esc(r.nome)}</h3><span class="badge">${(r.nodos || []).length} nós</span></div>
+          <div class="linha" style="gap:var(--sp-1);flex-wrap:wrap">
+            <button class="btn btn-sm btn-primary" data-abrir-rot="${esc(r.id)}" style="flex:1">Abrir</button>
+            <button class="btn btn-sm" data-ren-rot="${esc(r.id)}">Renomear</button>
+            <button class="btn btn-sm" data-dup-rot="${esc(r.id)}">Duplicar</button>
+            <button class="btn btn-sm btn-ghost" data-del-rot="${esc(r.id)}" aria-label="Excluir ${esc(r.nome)}">${icon('trash', { label: 'Excluir' })}</button>
+          </div>
+        </div>`).join('')}
+      </div>`;
+    el.querySelector('#rot-novo').onclick = () => {
+      App.modal(`<div class="modal-titulo"><h2>＋ Novo roteiro</h2></div>
+        <label class="campo"><span class="rotulo">Nome (Ato, capítulo ou sidequest)</span><input id="rot-nn" placeholder="Ato II — A Capela Submersa" maxlength="60"></label>
+        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="rot-nn-ok">Criar</button></div>`, (m) => {
+        const inp = m.querySelector('#rot-nn'); inp.focus();
+        m.querySelector('#rot-nn-ok').onclick = () => {
+          const nome = inp.value.trim() || 'Roteiro ' + ((c.roteiros || []).length + 1);
+          App.fecharModal();
+          App.commit('Novo roteiro', (cc) => {
+            const novo = S().novoRoteiro(nome);
+            cc.roteiros.push(novo);
+            EDITOR.roteiroId = novo.id; EDITOR.vista = 'editor'; EDITOR.sel = null;
+          });
+        };
+      });
+    };
+    el.querySelectorAll('[data-abrir-rot]').forEach((b) => {
+      b.onclick = () => { EDITOR.roteiroId = b.dataset.abrirRot; EDITOR.vista = 'editor'; EDITOR.sel = null; App.renderConteudo(); };
+    });
+    el.querySelectorAll('[data-ren-rot]').forEach((b) => {
+      b.onclick = () => { const r = c.roteiros.find((x) => x.id === b.dataset.renRot); renomearRoteiro(App, b.dataset.renRot, r ? r.nome : ''); };
+    });
+    el.querySelectorAll('[data-dup-rot]').forEach((b) => {
+      b.onclick = () => {
+        const r = c.roteiros.find((x) => x.id === b.dataset.dupRot);
+        if (!r) return;
+        App.commit('Duplicar roteiro', (cc) => { cc.roteiros.push(clonarRemapeado(r, r.nome + ' (cópia)')); });
+        App.toast('Roteiro duplicado.', 'ok');
+      };
+    });
+    el.querySelectorAll('[data-del-rot]').forEach((b) => {
+      b.onclick = () => {
+        const r = c.roteiros.find((x) => x.id === b.dataset.delRot);
+        App.confirmar('Excluir roteiro', `Excluir "${r ? r.nome : '?'}"${r && (r.nodos || []).length ? ` e seus ${r.nodos.length} nós` : ''} para sempre?`, () => {
+          App.commit('Excluir roteiro', (cc) => { cc.roteiros = cc.roteiros.filter((x) => x.id !== b.dataset.delRot); });
+          if (EDITOR.roteiroId === b.dataset.delRot) EDITOR.roteiroId = null;
+        }, 'Excluir');
+      };
+    });
+  }
+
+  let libAberta = 'fluxo'; // categoria aberta na biblioteca (leque exclusivo)
+
   function render(el, App) {
-    const { esc, estadoVazio } = g.DND.ui;
+    const { estadoVazio } = g.DND.ui;
     const c = App.state.campanha;
     if (!c) { el.innerHTML = g.DND.ui.estadoErro('Nenhuma campanha carregada.'); return; }
     if (App.state.papel === 'jogador') {
@@ -17242,6 +17515,12 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     EDITOR._app = App;
     // default defensivo (compat: save point pré-v5 pode não ter roteiros)
     if (!Array.isArray(c.roteiros)) c.roteiros = [];
+    // Deep-link {abrir: roteiroId} (usado pelo ✦ Gerar aventura) → direto ao editor.
+    if (App.state.params && App.state.params.abrir) {
+      EDITOR.roteiroId = App.state.params.abrir;
+      delete App.state.params.abrir;
+      EDITOR.vista = 'editor'; EDITOR.sel = null;
+    }
     if (!c.roteiros.length) {
       el.innerHTML = estadoVazio(icon('sparkle'), 'Nenhum roteiro ainda',
         'Um roteiro estrutura sua campanha como um grafo de cenas, testes e ramificações.',
@@ -17250,23 +17529,23 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       if (b) b.onclick = () => App.commit('Criar roteiro', (cc) => { cc.roteiros = cc.roteiros || []; cc.roteiros.push(S().novoRoteiro('Enredo principal')); });
       return;
     }
+    // Ao abrir o Roteiro, mostra o GERENCIADOR (galeria); o editor vive atrás de "Abrir".
+    if (EDITOR.vista !== 'editor') { renderGaleria(el, App, c); return; }
     const rot = roteiroAtual(c);
     EDITOR.roteiroId = rot.id;
+    renderEditor(el, App, c, rot);
+  }
 
-    const libGrupos = {};
-    Object.keys(NODE_DEFS).forEach((k) => {
-      const d = NODE_DEFS[k];
-      (libGrupos[d.categoria] = libGrupos[d.categoria] || []).push([k, d]);
-    });
+  function renderEditor(el, App, c, rot) {
+    const { esc, estadoVazio } = g.DND.ui;
 
     el.innerHTML = `
       <div class="tela-hero" style="padding-bottom:var(--sp-2)">
         <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
+          <button class="btn btn-sm" id="rot-voltar">← Roteiros</button>
           <select id="rot-sel" aria-label="Roteiro" style="min-width:150px;font-weight:bold">
             ${(c.roteiros).map((r) => `<option value="${r.id}" ${r.id === rot.id ? 'selected' : ''}>${esc(r.nome)}</option>`).join('')}
           </select>
-          <button class="btn btn-sm" id="rot-novo" title="Novo roteiro">+ Roteiro</button>
-          <button class="btn btn-sm btn-ghost" id="rot-renomear">Renomear</button>
           <span class="badge">${(rot.nodos || []).length} nós · ${(rot.arestas || []).length} arestas</span>
         </div>
         <div class="linha" style="gap:var(--sp-2);flex-wrap:wrap;align-items:center">
@@ -17276,27 +17555,34 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
             <button class="btn btn-sm btn-ghost" id="rot-zoom-mais">+</button>
             <button class="btn btn-sm" id="rot-zoom-fit">Ajustar</button>
           </span>
-          <button class="btn btn-sm" id="rot-json">⧉ Baixar JSON</button>
+          <button class="btn btn-sm" id="rot-importar">⤒ Importar</button>
+          <button class="btn btn-sm" id="rot-json">⤓ Exportar</button>
           <button class="btn btn-sm btn-primary" id="rot-md">✒ Exportar História</button>
         </div>
       </div>
-      <div class="mapa-wrap">
-        <div class="mapa-toolbar">
-          ${Object.keys(libGrupos).map((cat) => `<div class="grupo"><h4>${esc(CAT_ROTULO[cat] || cat)}</h4>
-            <div class="coluna" style="gap:var(--sp-1)">${libGrupos[cat].map(([k, d]) =>
-              `<button class="no-lib-item" data-add="${k}" title="Adicionar ${esc(d.rotulo)}"><span class="sw cat-${cat}"></span>${esc(d.rotulo)}</button>`).join('')}</div></div>`).join('')}
-          <div class="grupo"><h4>Seleção</h4>
-            <button class="btn btn-sm" id="rot-editar" ${EDITOR.sel ? '' : 'disabled'}>Editar</button>
-            <button class="btn btn-sm btn-danger" id="rot-apagar" ${EDITOR.sel ? '' : 'disabled'}>Apagar (Del)</button>
-            <p class="ajuda-inline">Arraste o topo do nó para mover. Arraste de uma porta de saída até uma entrada para ligar.</p>
-          </div>
-        </div>
+      <div class="roteiro-grid">
+        <aside class="lib-mad" aria-label="Biblioteca de nós — arraste ou clique para adicionar">
+          ${ORDEM_CATS.map((cat) => `<details class="lib-cat" data-cat="${cat}" ${libAberta === cat ? 'open' : ''}>
+            <summary>${esc(CAT_ROTULO[cat] || cat)}</summary>
+            <div class="lib-leque">${Object.keys(NODE_DEFS).filter((k) => NODE_DEFS[k].categoria === cat).map((k) => {
+              const d = NODE_DEFS[k];
+              return `<button class="no-lib-item" data-add="${k}" draggable="true" title="Adicionar ${esc(d.rotulo)} (arraste para o canvas ou clique)"><span class="sw cat-${cat}"></span><span class="li-tx"><b>${esc(d.rotulo)}</b><span class="li-desc">${esc(d.desc || '')}</span></span></button>`;
+            }).join('')}</div>
+          </details>`).join('')}
+        </aside>
         <div class="roteiro-canvas" id="rot-canvas">
           <svg class="roteiro-edges" id="rot-edges" aria-hidden="true"></svg>
           <div class="roteiro-world" id="rot-world">
             ${(rot.nodos || []).map((n) => htmlNodo(n, c)).join('')}
           </div>
         </div>
+      </div>
+      <div class="linha" style="justify-content:space-between;align-items:center;margin-top:var(--sp-2);flex-wrap:wrap;gap:var(--sp-2)">
+        <p class="ajuda-inline" style="margin:0">Arraste (ou clique) um tipo da biblioteca para criar o nó — ele nasce em edição; 2× abre a ficha completa. Porta de saída → entrada liga.</p>
+        <span class="linha" style="gap:var(--sp-1)">
+          <button class="btn btn-sm" id="rot-editar" ${EDITOR.sel ? '' : 'disabled'}>Editar nó</button>
+          <button class="btn btn-sm btn-danger" id="rot-apagar" ${EDITOR.sel ? '' : 'disabled'}>Apagar (Del)</button>
+        </span>
       </div>`;
 
     const canvas = el.querySelector('#rot-canvas');
@@ -17353,41 +17639,85 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
     function selecionar(sel) { EDITOR.sel = sel; refletirSelecao(); }
 
     // ----- topo / roteiro -----
+    el.querySelector('#rot-voltar').onclick = () => { EDITOR.vista = 'galeria'; EDITOR.sel = null; App.renderConteudo(); };
     el.querySelector('#rot-sel').onchange = (e) => { EDITOR.roteiroId = e.target.value; EDITOR.sel = null; App.renderConteudo(); };
-    el.querySelector('#rot-novo').onclick = () => {
-      App.commit('Novo roteiro', (cc) => { cc.roteiros.push(S().novoRoteiro('Roteiro ' + (cc.roteiros.length + 1))); EDITOR.roteiroId = cc.roteiros[cc.roteiros.length - 1].id; });
-    };
-    el.querySelector('#rot-renomear').onclick = () => {
-      App.modal(`<div class="modal-titulo"><h2>Renomear roteiro</h2></div>
-        <label class="campo"><span class="rotulo">Nome</span><input id="rot-rn" value="${esc(rot.nome)}" maxlength="60"></label>
-        <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharModal()">Cancelar</button><button class="btn btn-primary" id="rot-rn-ok">Salvar</button></div>`, (m) => {
-        m.querySelector('#rot-rn-ok').onclick = () => {
-          const nome = m.querySelector('#rot-rn').value.trim() || 'Roteiro';
-          App.commit('Renomear roteiro', (cc) => { const r = cc.roteiros.find((x) => x.id === rot.id); if (r) r.nome = nome; });
-          App.fecharModal();
-        };
+    el.querySelector('#rot-importar').onclick = () => modalImportar(App, rot.id);
+
+    // ----- biblioteca (barra lateral de madeira): leque exclusivo + clique/arraste -----
+    el.querySelectorAll('.lib-cat').forEach((d) => {
+      d.addEventListener('toggle', () => {
+        if (d.open) {
+          libAberta = d.dataset.cat;
+          el.querySelectorAll('.lib-cat').forEach((o) => { if (o !== d) o.open = false; });
+        } else if (libAberta === d.dataset.cat) libAberta = null;
+      });
+    });
+    // Criar nó: entity abre o picker; os demais NASCEM em edição inline do título.
+    const addNo = (tipo, wx, wy) => {
+      const def = NODE_DEFS[tipo];
+      App.commit('Adicionar nó: ' + def.rotulo, (cc) => {
+        const r = cc.roteiros.find((x) => x.id === rot.id);
+        const no = S().novoNodo(tipo, Math.round(wx), Math.round(wy));
+        no.payload = JSON.parse(JSON.stringify(def.payloadDefault || {}));
+        if (tipo === 'entity') no.ref = null;
+        r.nodos.push(no);
+        EDITOR.sel = { tipo: 'no', id: no.id };
+        if (tipo === 'entity') EDITOR._abrirEditorAoRender = no.id;
+        else EDITOR._inlineEdit = no.id;
       });
     };
-
-    // ----- biblioteca: adicionar nó no centro do viewport -----
     el.querySelectorAll('[data-add]').forEach((b) => {
       b.onclick = () => {
-        const tipo = b.dataset.add;
-        const def = NODE_DEFS[tipo];
         const wr = canvas.getBoundingClientRect();
         const cx = (wr.width / 2 - EDITOR.panX) / (EDITOR.zoom / 100) - 90;
         const cy = (wr.height / 2 - EDITOR.panY) / (EDITOR.zoom / 100) - 30;
-        App.commit('Adicionar nó: ' + def.rotulo, (cc) => {
-          const r = cc.roteiros.find((x) => x.id === rot.id);
-          const no = S().novoNodo(tipo, Math.round(cx), Math.round(cy));
-          no.payload = JSON.parse(JSON.stringify(def.payloadDefault || {}));
-          if (tipo === 'entity') no.ref = null;
-          r.nodos.push(no);
-          EDITOR.sel = { tipo: 'no', id: no.id };
-          if (tipo === 'entity') EDITOR._abrirEditorAoRender = no.id;
-        });
+        addNo(b.dataset.add, cx, cy);
       };
+      b.addEventListener('dragstart', (ev) => {
+        if (ev.dataTransfer) { ev.dataTransfer.setData('text/rot-tipo', b.dataset.add); ev.dataTransfer.effectAllowed = 'copy'; }
+        b.classList.add('arraste-ghost');
+      });
+      b.addEventListener('dragend', () => b.classList.remove('arraste-ghost'));
     });
+    canvas.addEventListener('dragover', (ev) => {
+      if (ev.dataTransfer && Array.from(ev.dataTransfer.types || []).indexOf('text/rot-tipo') >= 0) {
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = 'copy';
+      }
+    });
+    canvas.addEventListener('drop', (ev) => {
+      const tipo = ev.dataTransfer && ev.dataTransfer.getData('text/rot-tipo');
+      if (!tipo || !NODE_DEFS[tipo]) return;
+      ev.preventDefault();
+      const wr = canvas.getBoundingClientRect();
+      const wx = (ev.clientX - wr.left - EDITOR.panX) / (EDITOR.zoom / 100) - 90;
+      const wy = (ev.clientY - wr.top - EDITOR.panY) / (EDITOR.zoom / 100) - 30;
+      addNo(tipo, wx, wy);
+    });
+
+    // ----- edição inline do título (nó recém-criado; máx 48 chars) -----
+    const ntEdit = el.querySelector('[data-nt-edit]');
+    if (ntEdit) {
+      setTimeout(() => { try { ntEdit.focus(); ntEdit.select(); } catch (e) { /* jsdom */ } }, 0);
+      const concluir = (salvar) => {
+        if (!EDITOR._inlineEdit) return;
+        const id = ntEdit.dataset.ntEdit;
+        const val = ntEdit.value.trim().slice(0, 48);
+        EDITOR._inlineEdit = null;
+        if (salvar && val) {
+          App.commit('Título do nó', (cc) => {
+            const r = cc.roteiros.find((x) => x.id === rot.id);
+            const nn = r && r.nodos.find((n) => n.id === id);
+            if (nn) nn.payload = Object.assign({}, nn.payload, { titulo: val });
+          });
+        } else App.renderConteudo();
+      };
+      ntEdit.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); concluir(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); concluir(false); }
+      });
+      ntEdit.addEventListener('blur', () => concluir(true));
+    }
 
     // ----- seleção: editar / apagar -----
     el.querySelector('#rot-editar').onclick = () => { if (EDITOR.sel && EDITOR.sel.tipo === 'no') editarNodo(EDITOR.sel.id); };
@@ -17557,10 +17887,15 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
         if (cp.tipo === 'select-nodo') return g.DND.ui.campo(cp.rotulo, `<select id="f-${cp.key}"><option value="">—</option>${rot.nodos.filter((x) => x.id !== no.id).map((x) => `<option value="${x.id}" ${x.id === val ? 'selected' : ''}>${esc(tituloNodo(x))}</option>`).join('')}</select>`);
         if (cp.tipo === 'lista') return g.DND.ui.campo(cp.rotulo, `<textarea id="f-${cp.key}" rows="4" placeholder="uma por linha">${esc((val || []).join('\n'))}</textarea>`);
         if (cp.tipo === 'faixas') return g.DND.ui.campo(cp.rotulo, `<textarea id="f-${cp.key}" rows="4" placeholder="1-3 = Rótulo">${esc((val || []).map((f) => `${f.faixa} = ${f.rotulo}`).join('\n'))}</textarea>`);
-        return g.DND.ui.campo(cp.rotulo, `<input type="text" id="f-${cp.key}" value="${esc(val != null ? val : '')}">`);
+        // Título tem limite duro de 48 chars (contador ao vivo) — o nó nunca cresce.
+        if (cp.key === 'titulo') return g.DND.ui.campo(cp.rotulo + ' <span class="nt-conta" id="f-titulo-conta"></span>', `<input type="text" id="f-${cp.key}" value="${esc(val != null ? val : '')}" maxlength="48" placeholder="${esc(cp.placeholder || '')}">`);
+        return g.DND.ui.campo(cp.rotulo, `<input type="text" id="f-${cp.key}" value="${esc(val != null ? val : '')}" placeholder="${esc(cp.placeholder || '')}">`);
       }).join('');
       App.drawer(def.rotulo, `${campoHtml}
         <div class="linha" style="justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)"><button class="btn btn-ghost" onclick="App.fecharDrawer()">Cancelar</button><button class="btn btn-primary" id="f-salvar">Salvar</button></div>`, (dr) => {
+        const tIn = dr.querySelector('#f-titulo');
+        const tConta = dr.querySelector('#f-titulo-conta');
+        if (tIn && tConta) { const up = () => { tConta.textContent = tIn.value.length + '/48'; }; tIn.addEventListener('input', up); up(); }
         dr.querySelector('#f-salvar').onclick = () => {
           const novo = {};
           def.campos.forEach((cp) => {
@@ -19926,6 +20261,383 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* ==== src/gm/gerador.js ==== */
+/* ✦ Gerar aventura por nível (N1–N5) → grafo no Roteiro (+ entidades no Mundo).
+   N1–N2: 100% OFFLINE — sorteia encontros CURADOS (tabelas.encontrosPorBioma)
+   escalados pelo nível médio e nº de PJs (limiares oficiais de XP + multiplicador).
+   N3–N5: IA em 2 PASSES — (1) ESQUELETO do grafo; (2) PREENCHER cada nó lendo só
+   a premissa + ≤10 nós ADJACENTES + resumos de arcos anteriores (checkpoint a
+   cada 10 nós = memória hierárquica) — com FALLBACK determinístico offline por
+   estágio e por nó. N3+ também populam NPCs/locais/missões via o núcleo puro do
+   aventura.js (_gerarFallback/_sanitizar/_aplicar), tudo num único commit.
+   Limites anti-erro/custo: máx 200 nós/campanha (aviso a 150), máx 4 saídas por
+   nó, janela de 10 adjacentes, orçamento de nós por nível.
+   Núcleo PURO (orçamento/esqueleto/encontro/limites) — testável no QG. */
+(function (g) {
+  'use strict';
+  g.DND = g.DND || {};
+
+  const ORCAMENTO = { N1: [1, 3], N2: [3, 6], N3: [4, 8], N4: [10, 20], N5: [30, 50] };
+  const LIMITES = { MAX_NOS_CAMPANHA: 200, AVISO_NOS: 150, MAX_SAIDAS: 4, JANELA_ADJ: 10, ARCO: 10 };
+  // 1ª e 2ª saída de cada tipo de nó (p/ ligar arestas do esqueleto sem conhecer handles).
+  const SAIDA1 = {
+    start: 'out', exposition: 'next', 'read-aloud': 'next', flashback: 'next', 'dialogue-hub': 'r0',
+    'skill-check': 'sucesso', combat: 'vitoria', roll: 'next', reward: 'next', 'random-table': 'f0',
+    'set-flag': 'next', condition: 'verdadeiro', time: 'next', entity: 'out',
+  };
+  const SAIDA2 = { 'skill-check': 'falha', combat: 'derrota', condition: 'falso', 'dialogue-hub': 'r1', 'random-table': 'f1' };
+
+  function contarNos(c) {
+    return ((c && c.roteiros) || []).reduce(function (s, r) { return s + ((r.nodos || []).length); }, 0);
+  }
+  // Limite duro de 200 nós/campanha; aviso amarelo a partir de 150.
+  function permitido(c, adicionar) {
+    const atual = contarNos(c);
+    if (atual + adicionar > LIMITES.MAX_NOS_CAMPANHA) return { ok: false, atual: atual };
+    return { ok: true, atual: atual, aviso: (atual + adicionar) >= LIMITES.AVISO_NOS };
+  }
+
+  function nivelGrupo(c) {
+    const pcs = (c && c.personagens) || [];
+    let soma = 0, n = 0;
+    for (const pc of pcs) {
+      let nv = 1;
+      try { nv = g.DND.calc.derivar(pc).nivelTotal || 1; } catch (e) { nv = 1; }
+      soma += nv; n++;
+    }
+    return { nivel: n ? Math.max(1, Math.min(20, Math.round(soma / n))) : 1, nPcs: n || 4 };
+  }
+
+  // ---- Encontro CURADO (offline): sorteia do banco por bioma+faixa e escala a
+  // quantidade até ~médio/difícil para o grupo (multiplicador oficial de encontro).
+  function encontroCurado(rng, c, opts) {
+    opts = opts || {};
+    const T = (g.DND_DATA && g.DND_DATA.tabelas) || {};
+    const tab = T.encontrosPorBioma || {};
+    const biomas = Object.keys(tab);
+    if (!biomas.length) return null;
+    const bioma = (opts.bioma && tab[opts.bioma]) ? opts.bioma : rng.pick(biomas);
+    const nivel = Math.max(1, Math.min(20, opts.nivel || 1));
+    const faixa = nivel <= 4 ? '1-4' : (nivel <= 10 ? '5-10' : '11+');
+    const ids = tab[bioma][faixa] || tab[bioma]['1-4'] || [];
+    if (!ids.length) return null;
+    const monstros = (g.DND_DATA && g.DND_DATA.monstros) || [];
+    const id = rng.pick(ids);
+    const m = monstros.find(function (x) { return x.id === id; });
+    if (!m || !m.xp) return null;
+    const nPcs = Math.max(1, opts.nPcs || 4);
+    const L = g.DND.calc.LIMIAR_ENCONTRO[nivel - 1];
+    const alvo = ((L[1] + L[2]) / 2) * nPcs; // entre médio e difícil p/ o grupo
+    const ajustado = function (q) { return Math.round(m.xp * q * g.DND.calc.multiplicadorEncontro(q)); };
+    let qtd = 1;
+    while (qtd < 8 && ajustado(qtd + 1) <= alvo) qtd++;
+    const xpAjust = ajustado(qtd);
+    const dif = g.DND.sessao ? g.DND.sessao.classificarDificuldade(xpAjust, L.map(function (x) { return x * nPcs; })) : '';
+    return { bioma: bioma, monstroId: id, nome: m.nome, cr: m.cr, qtd: qtd, xpTotal: m.xp * qtd, xpAjust: xpAjust, dif: dif };
+  }
+
+  // ---- Esqueleto DETERMINÍSTICO offline (também é o fallback dos níveis com IA) ----
+  // Devolve {nos:[{key,tipo,titulo,payload,col,row}], arestas:[{de,handle,para}]}.
+  function esqueletoFallback(rng, nivel, ctx) {
+    ctx = ctx || {};
+    const enc = ctx.encontro || null;
+    const inimigos = enc ? (enc.qtd > 1 ? enc.qtd + '× ' + enc.nome : enc.nome) : 'inimigos à altura do grupo';
+    const local = ctx.local || (enc ? 'o(a) ' + enc.bioma : 'a estrada');
+    const npc = ctx.npc || 'um informante nervoso';
+    const T = ctx.tema ? ' — ' + ctx.tema : '';
+    const nos = [], arestas = [];
+    const add = function (key, tipo, titulo, payload, col, row) {
+      nos.push({ key: key, tipo: tipo, titulo: String(titulo).slice(0, 48), payload: payload || {}, col: col || 0, row: row || 0 });
+      return key;
+    };
+    const liga = function (de, handle, para) { arestas.push({ de: de, handle: handle, para: para }); };
+
+    if (nivel === 'N1') {
+      // Encontro pronto: cena → combate (→ recompensa).
+      add('c1', 'exposition', 'A emboscada', { titulo: 'A emboscada', texto: 'O grupo cruza ' + local + ' quando ' + inimigos + ' atacam' + T + '.' }, 0, 0);
+      add('c2', 'combat', 'Combate', { titulo: 'Combate', inimigos: inimigos, cr: enc ? String(enc.cr) : '', terreno: enc ? enc.bioma : '' }, 1, 0);
+      liga('c1', 'next', 'c2');
+      if (rng.chance(0.75)) {
+        add('c3', 'reward', 'Espólio', { xp: enc ? String(enc.xpTotal) + ' (total)' : '', ouro: '', itens: 'espólio simples dos atacantes' }, 2, 0);
+        liga('c2', 'vitoria', 'c3');
+      }
+    } else if (nivel === 'N2') {
+      // Encontro+ : cena → teste → combate → (mini-chefe) → recompensa; derrota → fim ruim.
+      add('c1', 'exposition', 'A aproximação', { titulo: 'A aproximação', texto: 'Rastros levam a ' + local + T + '. Algo grande passou por aqui.' }, 0, 0);
+      add('t1', 'skill-check', 'Chegar sem ser visto', { titulo: 'Chegar sem ser visto', atributo: 'Furtividade', cd: 13 }, 1, 0);
+      add('b1', 'combat', 'Combate', { titulo: 'Combate', inimigos: inimigos, cr: enc ? String(enc.cr) : '', terreno: enc ? enc.bioma : '' }, 2, 0);
+      add('b2', 'combat', 'O mini-chefe', { titulo: 'O mini-chefe', inimigos: enc ? enc.nome + ' alfa' : 'o líder do bando', cr: '', terreno: enc ? enc.bioma : '' }, 3, 0);
+      add('r1', 'reward', 'Recompensa', { xp: enc ? String(Math.round(enc.xpTotal * 1.5)) + ' (total)' : '', ouro: '', itens: 'o tesouro do covil' }, 4, 0);
+      add('e1', 'end', 'Recuo forçado', { categoria: 'Ruim', texto: 'O grupo recua ferido — o covil segue de pé.' }, 4, 1);
+      liga('c1', 'next', 't1');
+      liga('t1', 'sucesso', 'b1'); liga('t1', 'falha', 'b1');
+      liga('b1', 'vitoria', 'b2'); liga('b1', 'derrota', 'e1');
+      liga('b2', 'vitoria', 'r1'); liga('b2', 'derrota', 'e1');
+    } else if (nivel === 'N3') {
+      // NPC & evento: início → cena → diálogo → teste → combate → recompensa → finais.
+      add('s', 'start', 'Início' + T, { titulo: 'Início', premissa: npc + ' procura o grupo com um pedido urgente envolvendo ' + local + '.' }, 0, 0);
+      add('c1', 'exposition', 'O chamado', { titulo: 'O chamado', texto: 'Em ' + local + ', ' + npc + ' conta o que viu — e o que teme.' }, 1, 0);
+      add('d1', 'dialogue-hub', 'Conversa', { npc: npc, fala: 'Preciso da ajuda de vocês. Mas há algo que não contei…', respostas: ['Ajudar de imediato', 'Pressionar por respostas'] }, 2, 0);
+      add('t1', 'skill-check', 'Ler as entrelinhas', { titulo: 'Ler as entrelinhas', atributo: 'Intuição', cd: 14 }, 3, 0);
+      add('b1', 'combat', 'O evento irrompe', { titulo: 'O evento irrompe', inimigos: inimigos, cr: enc ? String(enc.cr) : '', terreno: enc ? enc.bioma : '' }, 4, 0);
+      add('r1', 'reward', 'Gratidão', { xp: enc ? String(enc.xpTotal) + ' (total)' : '', ouro: '50 po', itens: 'um favor de ' + npc }, 5, 0);
+      add('e1', 'end', 'Laços firmados', { categoria: 'Bom', texto: npc + ' honra a palavra — e o grupo ganha um aliado.' }, 6, 0);
+      add('e2', 'end', 'Preço alto', { categoria: 'Ruim', texto: 'O evento cobra seu preço; ' + npc + ' desaparece.' }, 6, 1);
+      liga('s', 'out', 'c1'); liga('c1', 'next', 'd1');
+      liga('d1', 'r0', 't1'); liga('d1', 'r1', 't1');
+      liga('t1', 'sucesso', 'b1'); liga('t1', 'falha', 'b1');
+      liga('b1', 'vitoria', 'r1'); liga('b1', 'derrota', 'e2');
+      liga('r1', 'next', 'e1');
+    } else {
+      // N4 (início de aventura, SEM final) e N5 (aventura completa): arcos encadeados.
+      const arcos = nivel === 'N5' ? rng.int(5, 6) : rng.int(2, 3); // N5: 5–6 arcos · N4: 2–3
+      const TEMAS_ARCO = ['A trilha fria', 'O informante', 'A armadilha', 'O covil', 'A revelação', 'O resgate'];
+      add('s', 'start', 'Início' + T, { titulo: 'Início', premissa: 'Tudo começa quando ' + npc + ' liga os rumores de ' + local + ' a algo muito maior.' }, 0, 0);
+      let prevKey = 's', prevHandle = 'out';
+      for (let a = 0; a < arcos; a++) {
+        const base = TEMAS_ARCO[a % TEMAS_ARCO.length];
+        const kC = add('a' + a + 'c', 'exposition', base, { titulo: base, texto: 'O arco "' + base + '" abre perto de ' + local + '.' }, 1, a);
+        liga(prevKey, prevHandle, kC);
+        let prox = kC, proxH = 'next', col = 2;
+        if (nivel === 'N5') {
+          const kL = add('a' + a + 'l', 'read-aloud', 'Ao chegar…', { titulo: 'Ao chegar…', texto: '"O vento muda; algo observa o grupo de perto."' }, col++, a);
+          liga(prox, proxH, kL); prox = kL; proxH = 'next';
+        }
+        const kD = add('a' + a + 'd', 'dialogue-hub', 'Conversa: ' + npc, { npc: npc, fala: 'O caminho se divide aqui. Escolham com cuidado.', respostas: ['Cooperar', 'Pressionar'] }, col++, a);
+        liga(prox, proxH, kD);
+        const kT = add('a' + a + 't', 'skill-check', 'Teste do arco', { titulo: 'Teste do arco', atributo: a % 2 ? 'Investigação' : 'Percepção', cd: 13 + (a % 3) }, col++, a);
+        liga(kD, 'r0', kT); liga(kD, 'r1', kT);
+        const kB = add('a' + a + 'b', 'combat', 'Confronto', { titulo: 'Confronto', inimigos: inimigos, cr: enc ? String(enc.cr) : '', terreno: enc ? enc.bioma : '' }, col++, a);
+        liga(kT, 'sucesso', kB); liga(kT, 'falha', kB);
+        const kR = add('a' + a + 'r', 'reward', 'Espólio do arco', { xp: '', ouro: '', itens: 'pistas para o próximo passo' }, col++, a);
+        liga(kB, 'vitoria', kR);
+        prevKey = kR; prevHandle = 'next';
+      }
+      if (nivel === 'N5') {
+        const colFim = 8;
+        add('fcond', 'condition', 'O segredo veio à tona?', { variavel: 'segredo_revelado', comparador: '==', valor: 'true' }, colFim, Math.floor(arcos / 2));
+        liga(prevKey, prevHandle, 'fcond');
+        add('fim-bom', 'end', 'Clímax e descanso', { categoria: 'Bom', texto: 'A ameaça cai; ' + local + ' respira de novo.' }, colFim + 1, 0);
+        add('fim-sec', 'end', 'O verso oculto', { categoria: 'Secreto', texto: 'O segredo muda tudo — um novo arco se insinua.' }, colFim + 1, 1);
+        add('fim-ruim', 'end', 'Queda', { categoria: 'Ruim', texto: 'O grupo falha; o mundo sente o custo.' }, colFim + 1, 2);
+        liga('fcond', 'falso', 'fim-bom'); liga('fcond', 'verdadeiro', 'fim-sec');
+        nos.filter(function (n) { return n.tipo === 'combat'; }).forEach(function (n) { liga(n.key, 'derrota', 'fim-ruim'); });
+      } else {
+        add('gancho', 'exposition', 'Gancho aberto', { titulo: 'Gancho aberto', texto: 'A história NÃO fecha aqui — o final pertence às próximas sessões.' }, 8, 0);
+        liga(prevKey, prevHandle, 'gancho');
+      }
+    }
+    return { nos: nos, arestas: arestas };
+  }
+
+  // Converte o esqueleto num roteiro REAL (ids novos; layout col/row → x/y).
+  function paraRoteiro(esq, nome) {
+    const Sx = g.DND.state;
+    const DEFS = (g.DND.roteiro && g.DND.roteiro.NODE_DEFS) || {};
+    const rot = Sx.novoRoteiro(nome || 'Aventura gerada');
+    const idPorKey = {};
+    (esq.nos || []).forEach(function (n) {
+      const tipo = DEFS[n.tipo] ? n.tipo : 'exposition';
+      const nn = Sx.novoNodo(tipo, 40 + (n.col || 0) * 240, 40 + (n.row || 0) * 180);
+      const base = DEFS[tipo] && DEFS[tipo].payloadDefault ? JSON.parse(JSON.stringify(DEFS[tipo].payloadDefault)) : {};
+      nn.payload = Object.assign(base, n.payload || {});
+      if (n.titulo && nn.payload.titulo == null) nn.payload.titulo = String(n.titulo).slice(0, 48);
+      idPorKey[n.key] = nn.id;
+      rot.nodos.push(nn);
+    });
+    (esq.arestas || []).forEach(function (a) {
+      if (!idPorKey[a.de] || !idPorKey[a.para]) return;
+      rot.arestas.push(Sx.novaAresta(idPorKey[a.de], a.handle || 'out', idPorKey[a.para], 'in'));
+    });
+    return rot;
+  }
+
+  // =============================== IA (2 passes) ===============================
+  const SIS_GEN = 'Você é um arquiteto de aventuras de RPG de fantasia (D&D 5e), escrevendo em português do Brasil. '
+    + 'Responda APENAS com JSON válido, sem comentários nem texto fora do JSON. Só narrativa — nunca invente regras ou números além dos pedidos.';
+  const SCHEMA_NO = {
+    start: '{"titulo":"...","premissa":"2-3 frases"}',
+    exposition: '{"titulo":"...","texto":"o que o mestre descreve (3-4 frases)"}',
+    'read-aloud': '{"titulo":"...","texto":"texto para ler em voz alta aos jogadores"}',
+    flashback: '{"titulo":"...","texto":"cena do passado"}',
+    'dialogue-hub': '{"npc":"nome","fala":"fala do NPC","respostas":["opção 1","opção 2"]}',
+    'skill-check': '{"titulo":"...","atributo":"perícia","cd":14}',
+    combat: '{"titulo":"...","inimigos":"quem ataca","terreno":"onde"}',
+    roll: '{"expr":"2d6","motivo":"para quê"}',
+    reward: '{"xp":"...","ouro":"...","itens":"..."}',
+    condition: '{"variavel":"flag_em_snake_case","comparador":"==","valor":"true"}',
+    'set-flag': '{"variavel":"flag_em_snake_case","operacao":"definir","valor":"true"}',
+    time: '{"quantidade":1,"unidade":"dias"}',
+    end: '{"categoria":"Bom|Ruim|Neutro|Secreto","texto":"desfecho"}',
+  };
+  function sanearPayload(tipo, pj) {
+    const DEFS = (g.DND.roteiro && g.DND.roteiro.NODE_DEFS) || {};
+    const base = (DEFS[tipo] && DEFS[tipo].payloadDefault) || {};
+    const out = {};
+    const chaves = Object.keys(base).concat(['titulo']);
+    chaves.forEach(function (k) {
+      if (pj[k] == null) return;
+      if (k === 'respostas') out[k] = Array.isArray(pj[k]) ? pj[k].slice(0, LIMITES.MAX_SAIDAS).map(function (s) { return String(s).slice(0, 60); }) : undefined;
+      else if (k === 'cd' || k === 'quantidade') out[k] = Number(pj[k]) || base[k];
+      else out[k] = String(pj[k]).slice(0, k === 'titulo' ? 48 : 400);
+    });
+    return out;
+  }
+  // Sanea o esqueleto vindo da IA: orçamento, tipos válidos, ≤4 saídas, layout BFS.
+  function sanearEsqueletoIA(obj, nivel) {
+    if (!obj || !Array.isArray(obj.nos) || !obj.nos.length) return null;
+    const DEFS = (g.DND.roteiro && g.DND.roteiro.NODE_DEFS) || {};
+    const max = ORCAMENTO[nivel][1];
+    const vistos = {};
+    const nos = obj.nos.slice(0, max).map(function (n, i) {
+      let key = String(n.key || 'n' + i);
+      while (vistos[key]) key += 'x';
+      vistos[key] = true;
+      const tipo = DEFS[n.tipo] && n.tipo !== 'entity' && n.tipo !== 'jump' ? n.tipo : 'exposition';
+      return { key: key, tipo: tipo, titulo: String(n.titulo || DEFS[tipo].rotulo).slice(0, 48), payload: { titulo: String(n.titulo || '').slice(0, 48) }, resumo: String(n.resumo || '').slice(0, 140), col: 0, row: 0 };
+    });
+    const keys = {}; nos.forEach(function (n) { keys[n.key] = n; });
+    const porNo = {};
+    const arestas = [];
+    (obj.arestas || []).forEach(function (par) {
+      const de = String((par && par[0]) || ''), para = String((par && par[1]) || '');
+      if (!keys[de] || !keys[para] || de === para) return;
+      porNo[de] = (porNo[de] || 0) + 1;
+      if (porNo[de] > LIMITES.MAX_SAIDAS) return; // poda: máx 4 saídas
+      const handle = porNo[de] === 1 ? SAIDA1[keys[de].tipo] : (SAIDA2[keys[de].tipo] || SAIDA1[keys[de].tipo]);
+      arestas.push({ de: de, handle: handle, para: para });
+    });
+    // Layout por BFS a partir do 1º nó (col = distância; row = posição na coluna).
+    const filhos = {};
+    arestas.forEach(function (a) { (filhos[a.de] = filhos[a.de] || []).push(a.para); });
+    const nivelDe = {}; const fila = [nos[0].key]; nivelDe[nos[0].key] = 0;
+    while (fila.length) {
+      const k = fila.shift();
+      (filhos[k] || []).forEach(function (f) { if (nivelDe[f] == null) { nivelDe[f] = nivelDe[k] + 1; fila.push(f); } });
+    }
+    const porCol = {};
+    nos.forEach(function (n) {
+      n.col = nivelDe[n.key] != null ? nivelDe[n.key] : 0;
+      n.row = porCol[n.col] = (porCol[n.col] || 0);
+      porCol[n.col]++;
+    });
+    return { nos: nos, arestas: arestas };
+  }
+  async function iaEsqueleto(opts) {
+    const faixa = ORCAMENTO[opts.nivel];
+    const tipos = Object.keys(SCHEMA_NO).join(', ');
+    const user = 'Gere o ESQUELETO de uma aventura (' + opts.nivel + ')' + (opts.tema ? ' com tema/tom "' + opts.tema + '"' : '') + ' como GRAFO.\n'
+      + 'Regras: entre ' + faixa[0] + ' e ' + faixa[1] + ' nós; tipos permitidos: ' + tipos + '; no máximo 4 saídas por nó; comece com um "start"'
+      + (opts.nivel === 'N4' ? '; NÃO feche com "end" — a aventura fica aberta.' : '; feche com 1 a 3 "end".')
+      + (opts.nomes ? '\nUse estas entidades da campanha: ' + opts.nomes + '.' : '')
+      + '\nJSON: {"nos":[{"key":"n1","tipo":"start","titulo":"máx 48 chars","resumo":"1 linha"}],"arestas":[["n1","n2"],["n2","n3"]]}';
+    const r = await g.DND.aiProvider.chamar([{ role: 'system', content: SIS_GEN }, { role: 'user', content: user }], { max_tokens: 1800, temperature: 0.85 });
+    return sanearEsqueletoIA(g.DND.aiPrompts.parseJson(r), opts.nivel);
+  }
+  async function iaPreencher(esq, opts, onProg) {
+    const porKey = {}; esq.nos.forEach(function (n) { porKey[n.key] = n; });
+    const adj = {};
+    esq.arestas.forEach(function (a) {
+      (adj[a.de] = adj[a.de] || []).push(a.para);
+      (adj[a.para] = adj[a.para] || []).push(a.de);
+    });
+    const resumosArcos = []; // checkpoints: memória hierárquica dos arcos anteriores
+    let arcoAtual = [];
+    for (let i = 0; i < esq.nos.length; i++) {
+      const n = esq.nos[i];
+      // Janela de backtracking: a IA relê no MÁXIMO 10 nós adjacentes (por conexão).
+      const viz = (adj[n.key] || []).slice(0, LIMITES.JANELA_ADJ)
+        .map(function (k) { const v = porKey[k]; return v ? v.tipo + ' "' + v.titulo + '"' + (v.resumo ? ': ' + v.resumo : '') : ''; })
+        .filter(Boolean);
+      const user = 'Premissa: ' + (opts.premissa || opts.tema || 'aventura de fantasia') + '.\n'
+        + (resumosArcos.length ? 'Arcos anteriores (resumo): ' + resumosArcos.join(' | ') + '.\n' : '')
+        + 'Nós adjacentes: ' + (viz.join(' ; ') || '—') + '.\n'
+        + 'Preencha SÓ este nó (' + n.tipo + ') "' + n.titulo + '". Responda JSON no formato: ' + (SCHEMA_NO[n.tipo] || SCHEMA_NO.exposition);
+      try {
+        const r = await g.DND.aiProvider.chamar([{ role: 'system', content: SIS_GEN }, { role: 'user', content: user }], { max_tokens: 420, temperature: 0.85 });
+        const pj = g.DND.aiPrompts.parseJson(r);
+        if (pj && typeof pj === 'object') n.payload = Object.assign({}, n.payload, sanearPayload(n.tipo, pj));
+      } catch (e) { /* falha por nó → mantém o stub do esqueleto (fallback) */ }
+      arcoAtual.push(n.titulo);
+      if (arcoAtual.length >= LIMITES.ARCO) { resumosArcos.push(arcoAtual.join(' → ')); arcoAtual = []; } // checkpoint a cada 10 nós
+      if (onProg) onProg(i + 1, esq.nos.length);
+    }
+  }
+
+  // =============================== Orquestração ===============================
+  function nomeDoRoteiro(nivel, tema, enc) {
+    const base = { N1: 'Encontro', N2: 'Encontro+', N3: 'NPC & evento', N4: 'Início de aventura', N5: 'Aventura' }[nivel] || 'Aventura';
+    return '✦ ' + base + (tema ? ' — ' + String(tema).slice(0, 32) : (enc ? ' — ' + enc.nome : ''));
+  }
+
+  async function gerar(App, nivel, opts) {
+    opts = opts || {};
+    const icone = g.icon || function () { return ''; };
+    const c = App.state.campanha;
+    if (!ORCAMENTO[nivel]) nivel = 'N1';
+    const perm = permitido(c, ORCAMENTO[nivel][1]);
+    if (!perm.ok) {
+      App.toast('Limite de ' + LIMITES.MAX_NOS_CAMPANHA + ' nós por campanha atingido (' + perm.atual + '). Quebre a história em arcos ou exclua roteiros antigos.', 'erro');
+      return;
+    }
+    const rng = g.DND.prng.liveRng();
+    const grupo = nivelGrupo(c);
+    const enc = encontroCurado(rng, c, { nivel: grupo.nivel, nPcs: grupo.nPcs });
+
+    // N3+ também populam o Mundo: entidades via núcleo puro do aventura.js.
+    let draftEnt = null;
+    if (nivel !== 'N1' && nivel !== 'N2' && g.DND.aventura) {
+      try {
+        draftEnt = g.DND.aventura._sanitizar(
+          g.DND.aventura._gerarFallback(rng, {}),
+          { locais: nivel === 'N5' ? 4 : 2, npcs: nivel === 'N5' ? 5 : 3, missoes: 2 });
+      } catch (e) { draftEnt = null; }
+    }
+    const nomes = {
+      npc: draftEnt && draftEnt.npcs && draftEnt.npcs[0] ? draftEnt.npcs[0].nome : null,
+      local: draftEnt && draftEnt.locais && draftEnt.locais[0] ? draftEnt.locais[0].nome : null,
+    };
+    const ctx = { tema: opts.tema, encontro: enc, npc: nomes.npc, local: nomes.local };
+
+    // N3–N5: IA em 2 passes quando ativa; QUALQUER falha cai no esqueleto offline.
+    let esq = null;
+    const usarIA = (nivel === 'N3' || nivel === 'N4' || nivel === 'N5') && g.DND.aiProvider && g.DND.aiProvider.ativa();
+    if (usarIA) {
+      App.toast(icone('sparkle') + ' Gerando por IA — passe 1/2 (esqueleto)…', '');
+      try {
+        esq = await iaEsqueleto({ nivel: nivel, tema: opts.tema, nomes: [nomes.npc, nomes.local].filter(Boolean).join(', ') });
+        if (esq) {
+          App.toast(icone('sparkle') + ' Passe 2/2 — preenchendo ' + esq.nos.length + ' nós (janela de ' + LIMITES.JANELA_ADJ + ')…', '');
+          await iaPreencher(esq, { tema: opts.tema, premissa: draftEnt && draftEnt.premissa }, null);
+        }
+      } catch (e) { esq = null; }
+      if (!esq) App.toast('IA indisponível — usando o gerador offline.', '');
+    }
+    if (!esq || !esq.nos || !esq.nos.length) esq = esqueletoFallback(rng, nivel, ctx);
+
+    const rot = paraRoteiro(esq, nomeDoRoteiro(nivel, opts.tema, enc));
+    App.commit('✦ Gerar aventura ' + nivel, function (cc) {
+      if (draftEnt) g.DND.aventura._aplicar(cc, draftEnt);
+      cc.roteiros = cc.roteiros || [];
+      cc.roteiros.push(rot);
+    });
+    if (perm.aviso) App.toast('⚠ A campanha passou de ' + LIMITES.AVISO_NOS + ' nós — considere quebrar em arcos.', '');
+    App.toast(icone('sparkle') + ' Aventura ' + nivel + ' gerada: <b>' + rot.nodos.length + ' nós</b>'
+      + (enc && (nivel === 'N1' || nivel === 'N2') ? ' (' + (enc.qtd > 1 ? enc.qtd + '× ' : '') + rot.nodos.length + ' — ' + enc.dif + ')' : '')
+      + (draftEnt ? ' + entidades no Mundo' : '') + '. Ctrl+Z desfaz tudo.', 'ok');
+    App.navegar('roteiro', { abrir: rot.id });
+  }
+
+  g.DND.roteiroGen = {
+    ORCAMENTO: ORCAMENTO, LIMITES: LIMITES,
+    _contarNos: contarNos, _permitido: permitido, _nivelGrupo: nivelGrupo,
+    _encontroCurado: encontroCurado, _esqueletoFallback: esqueletoFallback,
+    _paraRoteiro: paraRoteiro, _sanearEsqueletoIA: sanearEsqueletoIA,
+    gerar: gerar,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* ==== src/core/snapshots.js ==== */
 /* Save points de história (§17): keyframes + deltas comprimidos (lz-string),
    timeline com branching (parentId), restore que zera a pilha de undo. */
@@ -20620,6 +21332,51 @@ var e,t;e=this,t=function(){"use strict";function e(e,t){var n=Object.keys(e);if
       if (d.missoes[0].localKey !== null) return 'ref de local inválida não anulada';
       if (d.missoes[0].npcKeys.length !== 1 || d.missoes[0].npcKeys[0] !== 'n1') return 'npcKeys inválido não filtrado';
       return true;
+    });
+    // ---- ✦ roteiroGen (N1–N5): núcleo PURO — nunca chama App.commit/navegar ----
+    add('roteiroGen: esqueleto determinístico, dentro do orçamento, ≤4 saídas, roteiro válido', () => {
+      const RG = g.DND.roteiroGen;
+      if (!RG) return 'módulo roteiroGen ausente';
+      const a = RG._esqueletoFallback(g.DND.prng.createRng('e4'), 'N5', { tema: 'x', npc: 'K', local: 'L', encontro: null });
+      const b = RG._esqueletoFallback(g.DND.prng.createRng('e4'), 'N5', { tema: 'x', npc: 'K', local: 'L', encontro: null });
+      if (JSON.stringify(a) !== JSON.stringify(b)) return 'não é determinístico (mesma seed ≠ mesmo grafo)';
+      const orc = RG.ORCAMENTO.N5;
+      if (a.nos.length < orc[0] || a.nos.length > orc[1]) return 'fora do orçamento N5: ' + a.nos.length;
+      const porNo = {};
+      a.arestas.forEach((ar) => { porNo[ar.de] = (porNo[ar.de] || 0) + 1; });
+      if (Object.keys(porNo).some((k) => porNo[k] > RG.LIMITES.MAX_SAIDAS)) return 'nó com mais de 4 saídas';
+      const rot = RG._paraRoteiro(a, 'T');
+      if (rot.nodos.length !== a.nos.length) return 'paraRoteiro perdeu nós';
+      const ids = new Set(rot.nodos.map((n) => n.id));
+      if (rot.arestas.some((ar) => !ids.has(ar.de) || !ids.has(ar.para))) return 'aresta órfã no roteiro gerado';
+      // N4 fica ABERTO (sem nó "end"); N5 fecha com finais.
+      const n4 = RG._esqueletoFallback(g.DND.prng.createRng('e4'), 'N4', {});
+      if (n4.nos.some((n) => n.tipo === 'end')) return 'N4 não deveria ter final';
+      if (!a.nos.some((n) => n.tipo === 'end')) return 'N5 deveria ter finais';
+      return true;
+    });
+    add('roteiroGen: encontro curado referencia o bestiário e escala pelo grupo', () => {
+      const RG = g.DND.roteiroGen;
+      if (!RG) return 'módulo roteiroGen ausente';
+      const e = RG._encontroCurado(g.DND.prng.createRng('enc'), null, { nivel: 3, nPcs: 4 });
+      if (!e) return 'sem encontro (tabelas ausentes?)';
+      const m = (g.DND_DATA.monstros || []).find((x) => x.id === e.monstroId);
+      if (!m) return 'monstro fora do bestiário: ' + e.monstroId;
+      if (!(e.qtd >= 1 && e.xpAjust > 0)) return 'escala inválida: ' + JSON.stringify(e);
+      // não pode passar MUITO do alvo (médio–difícil): tolera até o limiar mortal do grupo
+      const L = g.DND.calc.LIMIAR_ENCONTRO[2].map((x) => x * 4);
+      return e.xpAjust <= L[3] * 1.5 ? true : 'encontro estourou o alvo: ' + e.xpAjust;
+    });
+    add('roteiroGen: limite de 200 nós/campanha bloqueia e 150 avisa', () => {
+      const RG = g.DND.roteiroGen;
+      if (!RG) return 'módulo roteiroGen ausente';
+      const c = S.novaCampanha('t');
+      const rot = c.roteiros[0];
+      for (let i = 0; i < 149; i++) rot.nodos.push(S.novoNodo('exposition', 0, 0));
+      const p1 = RG._permitido(c, 3);   // 149+3 → ok, mas com AVISO (≥150)
+      const p2 = RG._permitido(c, 60);  // 149+60 > 200 → BLOQUEIA
+      if (!(p1.ok && p1.aviso)) return 'aviso de 150 não disparou: ' + JSON.stringify(p1);
+      return !p2.ok ? true : 'limite de 200 não bloqueou';
     });
     add('resolverRecurso aceita dado (dX) para recursos com valor de dado', () => {
       // valor 'd8' deve retornar 'd8' (recurso de superioridade etc.)

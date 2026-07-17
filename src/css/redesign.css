@@ -290,6 +290,46 @@ svg.ico-svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-lineca
 .turno-popup .btn { width: 100%; text-align: left; margin-top: 6px; }
 .turno-popup .btn:first-of-type { margin-top: 0; }
 
+/* =====================================================================
+   MESTRE · Roteiro — gerenciador, biblioteca lateral de madeira e
+   identidade por categoria de nó.
+   ===================================================================== */
+.roteiro-grid { display: grid; grid-template-columns: 200px 1fr; gap: var(--sp-3); align-items: stretch; }
+@media (max-width: 900px) { .roteiro-grid { grid-template-columns: 1fr; } .lib-mad { max-height: 220px; } }
+/* Biblioteca de nós: tábua de madeira (mesma moldura do rail). */
+.lib-mad {
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.30) 0 2px, rgba(255,222,176,.06) 3px 5px, transparent 5px 46px, rgba(30,17,6,.16) 46px 47px, transparent 47px 92px),
+    linear-gradient(180deg, #6a4c2c, #4a3420 45%, #2e2013);
+  border: 3px solid #1c1206;
+  box-shadow: inset 0 0 50px rgba(0,0,0,.4);
+  padding: var(--sp-2);
+  overflow-y: auto;
+}
+.lib-cat { margin-bottom: var(--sp-2); }
+.lib-cat > summary { cursor: pointer; list-style: none; font: 700 .7rem var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--madeira-rotulo, #f0dcae); padding: 6px 8px; border: 1px solid rgba(0,0,0,.35); background: rgba(0,0,0,.22); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.lib-cat > summary::-webkit-details-marker { display: none; }
+.lib-cat > summary::after { content: "▸"; float: right; }
+.lib-cat[open] > summary { color: var(--accent); }
+.lib-cat[open] > summary::after { content: "▾"; }
+.lib-leque { display: flex; flex-direction: column; gap: 4px; padding: 6px 2px 2px; }
+.no-lib-item .li-tx { min-width: 0; flex: 1; }
+.no-lib-item .li-desc { display: block; font: 400 .68rem var(--font-body); color: var(--ink-dim); line-height: 1.25; }
+/* Miniatura de grafo nos cards do gerenciador. */
+.roteiro-mini { display: block; width: 100%; height: 110px; border: 1px solid var(--border); background: var(--bg-2); }
+/* Limites de texto: título 2 linhas, resumo 3 linhas — altura do nó nunca cresce. */
+.no-body .nt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.no-body .ns { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.no .nt-edit { width: 100%; min-height: 30px; font: 700 .85rem var(--font-display); padding: 2px 4px; }
+.nt-conta { font: 400 .66rem var(--font-mono); color: var(--ink-faint); }
+.no.arraste-ghost { opacity: .6; pointer-events: none; }
+/* Identidade por categoria: fio esquerdo colorido reforça o badge. */
+.no.cat-fluxo { border-left: 4px solid var(--info); }
+.no.cat-narrativa { border-left: 4px solid var(--accent); }
+.no.cat-mecanica { border-left: 4px solid var(--accent-2); }
+.no.cat-logica { border-left: 4px solid var(--ok); }
+.no.cat-entidade { border-left: 4px solid #6b5b95; }
+
 /* Visão Geral (mestre): calendário completo compacto na faixa de meta + KPIs clicáveis. */
 .vg-meta-strip .cal-ctrl { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .vg-meta-strip .cal-campo { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .82rem; color: var(--ink-dim); }
