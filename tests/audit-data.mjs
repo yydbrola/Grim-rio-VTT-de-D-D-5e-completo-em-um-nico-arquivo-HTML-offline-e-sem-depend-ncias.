@@ -208,8 +208,44 @@ for (const [bioma, faixas] of Object.entries(T.encontrosPorBioma || {})) {
 check('encontrosPorBioma referencia só ids existentes', refsRuins.length === 0, refsRuins.slice(0, 5).join(' '));
 check('7 biomas em encontrosPorBioma', Object.keys(T.encontrosPorBioma || {}).length >= 7, Object.keys(T.encontrosPorBioma || {}).join(','));
 
+// Sprites (retratos de PC) + ícones — integridade da arte embutida (base64).
+// Hoje só sprites tem conteúdo; icones.js é vazio por contrato (fallback → emoji).
+['data/sprites.js', 'data/icones.js'].filter((f) => fs.existsSync(path.join(ROOT, f))).forEach(load);
+{
+  const spriteIds = (typeof D.spritesIds === 'function' ? D.spritesIds() : []) || [];
+  check('sprites: mapa de retratos não-vazio', spriteIds.length >= 16, spriteIds.length);
+  const PREFIXO = 'data:image/png;base64,';
+  let ruim = null;
+  for (const id of spriteIds) {
+    const uri = D.spriteURI(id);
+    if (!uri || uri.indexOf(PREFIXO) !== 0) { ruim = id + ': não é data:image/png;base64'; break; }
+    const b64 = uri.slice(PREFIXO.length);
+    const buf = Buffer.from(b64, 'base64');
+    // round-trip detecta truncamento/corrupção; magic bytes confirmam PNG real.
+    if (buf.length < 100 || buf.toString('base64') !== b64) { ruim = id + ': base64 corrompido/truncado'; break; }
+    if (!(buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47)) { ruim = id + ': bytes não são PNG'; break; }
+  }
+  check('sprites: todo id resolve a PNG base64 íntegro (assinatura + round-trip)', ruim === null, ruim || (spriteIds.length + ' sprites'));
+  // Toda classe precisa de ao menos um retrato (spriteRetratoPC cai no da classe se não houver o combo exato).
+  const semArte = Object.keys(cls).filter((cid) => !D.spriteRetratoPC(cid, 'humano'));
+  check('sprites: toda classe tem retrato (fallback por classe)', semArte.length === 0, semArte.join(','));
+  check('spriteRetratoPC: combo exato mago-elfo resolve', D.spriteRetratoPC('mago', 'elfo') === 'pc-mago-elfo');
+  check('spriteRetratoPC: classe inexistente → null (graceful)', D.spriteRetratoPC('__nao_existe__', 'humano') === null);
+  // Ícones: contrato de fallback + integridade de qualquer arte futura.
+  const icoIds = (typeof D.iconesIds === 'function' ? D.iconesIds() : []) || [];
+  let icoRuim = null;
+  for (const k of icoIds) {
+    const uri = D.iconeURI(k);
+    if (!uri || !/^data:image\/png;base64,/.test(uri)) { icoRuim = k + ': URI inválida'; break; }
+    const b64 = uri.replace(/^data:image\/png;base64,/, '');
+    if (Buffer.from(b64, 'base64').toString('base64') !== b64) { icoRuim = k + ': base64 corrompido'; break; }
+  }
+  check('ícones: iconeURI(desconhecido) → null (contrato de fallback → emoji)', D.iconeURI('__nao_existe__') === null);
+  check('ícones: todo id (se houver) decodifica base64', icoRuim === null, icoRuim || (icoIds.length + ' ícones'));
+}
+
 // Proibições
-for (const fpath of ['data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.spells.extra.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js'].filter((f) => fs.existsSync(path.join(ROOT, f)))) {
+for (const fpath of ['data/srd.classes.js','data/srd.races.js','data/srd.backgrounds.js','data/srd.spells.js','data/srd.spells.extra.js','data/srd.equipment.js','data/srd.monsters.js','data/srd.monsters.extra.js','data/srd.world.js','data/tables.js','data/sprites.js','data/icones.js'].filter((f) => fs.existsSync(path.join(ROOT, f)))) {
   const src = fs.readFileSync(path.join(ROOT, fpath), 'utf8');
   check(`${fpath}: sem Math.random`, !/Math\.random\s*\(/.test(src));
   check(`${fpath}: sem </` + 'script> literal', !src.includes('</' + 'script>'));

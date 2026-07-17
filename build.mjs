@@ -61,6 +61,7 @@ const JS_FILES = [
 // Blocos de dados elegíveis a virar irmãos se o HTML passar de ~2MB.
 const SPLITTABLE = new Set(['data/srd.monsters.js', 'data/srd.monsters.extra.js', 'data/srd.spells.js', 'data/srd.spells.extra.js', 'data/sprites.js', 'data/icones.js']);
 const SIZE_LIMIT = 2 * 1024 * 1024;
+const SOFT_LIMIT = 2000 * 1024; // margem de aviso: perto do split silencioso, o single-file corre risco
 
 const present = JS_FILES.filter((f) => {
   if (exists(f)) return true;
@@ -99,7 +100,15 @@ if (Buffer.byteLength(html) > SIZE_LIMIT) {
   }
 }
 fs.writeFileSync(path.join(ROOT, 'dist/index.html'), html);
+const bytes = Buffer.byteLength(html);
+const margemKB = (SIZE_LIMIT - bytes) / 1024;
 console.log(
-  `[build] dist/index.html: ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB` +
-    (siblings.length ? ` + irmãos: ${siblings.map((s) => path.basename(s)).join(', ')}` : ' (autocontido)')
+  `[build] dist/index.html: ${(bytes / 1024).toFixed(0)} KB` +
+    (siblings.length ? ` + irmãos: ${siblings.map((s) => path.basename(s)).join(', ')}` : ` (autocontido, margem ${margemKB.toFixed(0)} KB)`)
 );
+// Guardrail: o split é silencioso e quebra a promessa single-file para o usuário — avisa alto.
+if (siblings.length) {
+  console.warn(`[build] ⚠ inline passou de ${(SIZE_LIMIT / 1024).toFixed(0)} KB e foi QUEBRADO em ${siblings.length} irmão(s) — single-file perdido. Reduza dados inline ou revise SPLITTABLE.`);
+} else if (bytes > SOFT_LIMIT) {
+  console.warn(`[build] ⚠ margem apertada: só ${margemKB.toFixed(0)} KB até o split silencioso (soft-cap ${(SOFT_LIMIT / 1024).toFixed(0)} KB). Conteúdo inline novo pode quebrar o single-file.`);
+}
